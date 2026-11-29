@@ -1,6 +1,6 @@
 # Design notes
 
-Design decisions with their evidence. Most follow the installed EmDash source (`node_modules/emdash/src`, version 1.4.0); host paths are relative to that directory.
+Design decisions with their evidence. Most follow the EmDash source of the 1.4.0 peer floor (`node_modules/emdash/src` of an install at that version); host paths are relative to that directory.
 
 ## EmDash APIs
 
@@ -463,4 +463,4 @@ Design decisions with their evidence. Most follow the installed EmDash source (`
 | `attw` | Run with `--profile esm-only`: the package is ESM only (`"type": "module"`, Astro and EmDash load it as ESM), so the `node10` and CommonJS `require` columns are ignored; `node16` from ESM and `bundler` are green for all six entry points. |
 | Words `crawler` and `robots` | Present in the bot exclusion data build, the agents data files and `docs/bots.md`, and also in the HTTP header `x-robots-tag` and `<meta name="robots">` of the shared page, the data source names `ai.robots.txt` and `crawler-user-agents` in `src/agents/rules.ts`, exclusion sentences ("Known crawlers and automated clients are not counted.") in the receipt and `docs/AGENTS.md`, and the bot rows of this file. None is a report, setting or tab; `tests/docs.test.ts` enforces that rule. |
 | Fixture hosts | Site hosts are. Public referrer and search provider hosts stay in the referrer and Search fixtures because the channel rules classify exactly those; the third party bot user agent lists (`uas.json`, `agent-data/`) are excluded because their URLs are the bots' own info pages. |
-| Latest emdash in CI | The job runs `pnpm add -D "emdash@>=1.4.0 <2"` after the frozen install, so the lockfile changes only inside that CI run. |
+| EmDash versions in CI | The CI job runs every check against the dev copy (`emdash` `~1.6.0` from the lockfile), then installs the 1.4.0 peer floor into `node_modules` only (`pnpm add -w -D emdash@1.4.0`, then `git checkout` of the manifests) and runs the typecheck and tests again. `emdash-latest.yml` does the same with the newest release once a week. The lockfile changes only inside those runs. |

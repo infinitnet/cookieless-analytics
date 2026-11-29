@@ -27,7 +27,7 @@ const DESCRIPTION =
 describe("package metadata", () => {
 	it("name, version, author, license and repository", () => {
 		expect(pkg.name).toBe("@infinitnet/cookieless-analytics");
-		expect(pkg.version).toBe("1.4.0");
+		expect(pkg.version).toBe("1.4.1");
 		expect(VERSION).toBe(pkg.version);
 		// The credit line in the admin footer shows the version with a v prefix (Header and Settings).
 		for (const f of ["src/admin/components/Header.tsx", "src/admin/pages/Settings.tsx"]) expect(readFileSync(f, "utf8"), f).toContain("{PRODUCT_NAME}</a> v{VERSION}");
@@ -84,7 +84,7 @@ describe("package metadata", () => {
 		// npm 10 prints an array, npm 11 an object keyed by package name.
 		const raw = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })) as Packed[] | Record<string, Packed>;
 		const info = Array.isArray(raw) ? raw[0] : Object.values(raw)[0];
-		expect(info?.filename).toBe("infinitnet-cookieless-analytics-1.4.0.tgz");
+		expect(info?.filename).toBe("infinitnet-cookieless-analytics-1.4.1.tgz");
 		const top = new Set(info?.files.map((f) => f.path.split("/")[0]));
 		expect([...top].sort()).toEqual(["LICENSE", "NOTICE", "README.md", "THIRD_PARTY_NOTICES.md", "dist", "package.json", "scripts", "src"]);
 		expect(info?.files.filter((f) => f.path.startsWith("packages/"))).toEqual([]);
@@ -221,9 +221,16 @@ describe("release workflows", () => {
 	const ci = readFileSync(".github/workflows/ci.yml", "utf8");
 	const release = readFileSync(".github/workflows/release.yml", "utf8");
 
-	it("CI typechecks, tests, builds and checks the package against the emdash 1.4.0 floor (tests/github.test.ts has the shape)", () => {
-		for (const step of ["pnpm install --frozen-lockfile", "pnpm typecheck", "pnpm test", "pnpm build", "publint", "attw", '= "1.4.0"']) expect(ci).toContain(step);
-		expect(readFileSync("pnpm-lock.yaml", "utf8")).toMatch(/emdash@1\.4\.0/);
+	it("CI typechecks, tests, builds and checks the package against the emdash dev copy and the peer floor (tests/github.test.ts has the shape)", () => {
+		const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { peerDependencies: Record<string, string>; devDependencies: Record<string, string> };
+		const floor = /^>=(\d+\.\d+\.\d+) <2$/.exec(pkg.peerDependencies.emdash ?? "")?.[1];
+		const dev = /^~(\d+\.\d+)\.\d+$/.exec(pkg.devDependencies.emdash ?? "")?.[1];
+		expect(floor).toBe("1.4.0");
+		expect(dev).toBe("1.6");
+		for (const step of ["pnpm install --frozen-lockfile", "pnpm typecheck", "pnpm test", "pnpm build", "publint", "attw", `pnpm add -w -D emdash@${floor}`, `= "${floor}"`]) expect(ci).toContain(step);
+		// The root importer resolves the dev copy to a release of that minor.
+		const minor = (dev ?? "").replace(".", String.raw`\.`);
+		expect(readFileSync("pnpm-lock.yaml", "utf8")).toMatch(new RegExp(String.raw`\n {6}emdash:\n {8}specifier: ~${minor}\.\d+\n {8}version: ${minor}\.\d+\(`));
 	});
 
 	it("a version tag publishes @infinitnet/cookieless-analytics with provenance and releases on infinitnet/cookieless-analytics", () => {

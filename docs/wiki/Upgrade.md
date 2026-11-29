@@ -48,7 +48,7 @@ No setting needs to change for an upgrade. On Workers Free, check that `capacity
 
 ## Limits
 
-- Peer range: `emdash` `>=1.4.0 <2`. CI checks 1.4.0 and the latest 1.x release. Stay on that range.
+- Peer range: `emdash` `>=1.4.0 <2`. CI checks 1.4.0 and 1.6 on every change, and the newest 1.x release once a week. Stay on that range.
 
 ## Gotchas
 

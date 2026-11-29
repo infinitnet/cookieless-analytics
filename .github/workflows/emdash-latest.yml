@@ -1,7 +1,8 @@
 name: EmDash latest
 
-# CI tests the plugin against the lowest EmDash it supports (the 1.4.0 peer floor). This workflow tests it against the
-# newest release of EmDash, once a week and on demand, and opens one issue when that stops working.
+# CI tests the plugin against the dev copy of EmDash and the lowest EmDash it supports (the 1.4.0 peer floor).
+# This workflow tests it against the newest release of EmDash, once a week and on demand, and opens one issue when
+# that stops working.
 on:
   schedule:
     - cron: "17 5 * * 1"
@@ -30,7 +31,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # The newest emdash goes into node_modules only. The manifest and lockfile are restored afterwards, so the
-      # checks that pin the 1.4.0 floor in them keep describing the repository, and what runs is the code against the new host.
+      # checks that pin the dev copy and the floor in them keep describing the repository, and what runs is the code against the new host.
       - name: Install the newest emdash
         id: emdash
         run: |

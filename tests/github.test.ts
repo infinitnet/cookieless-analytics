@@ -91,6 +91,21 @@ describe("CI workflow", () => {
 		for (const s of job[0]?.steps.filter((x) => x.name?.startsWith("Companion")) ?? []) expect(s.if, s.name).toBeUndefined();
 	});
 
+	it("last, installs the emdash peer floor into node_modules only and typechecks and tests again", () => {
+		const steps = job[0]?.steps ?? [];
+		const floor = steps.findIndex((s) => !!s.run?.includes("pnpm add -w -D emdash@"));
+		const companion = steps.map((s, i) => (s.name?.startsWith("Companion") ? i : -1)).filter((i) => i >= 0);
+		expect(companion.length).toBeGreaterThan(0);
+		expect(floor).toBeGreaterThan(Math.max(...companion));
+		const run = steps[floor]?.run ?? "";
+		const order = ["pnpm add -w -D emdash@1.4.0", "git checkout -- package.json pnpm-lock.yaml pnpm-workspace.yaml", '= "1.4.0"', "pnpm typecheck", "pnpm test"];
+		const at = order.map((s) => run.indexOf(s));
+		expect(at.every((i) => i >= 0), JSON.stringify(at)).toBe(true);
+		expect([...at].sort((a, b) => a - b)).toEqual(at);
+		// A dependency bump must pass on the floor too.
+		expect(steps[floor]?.if).toBeUndefined();
+	});
+
 	it("the release workflow uses the same Node and publishes the checked tarball on a version tag", () => {
 		const rel = load<Workflow>(".github/workflows/release.yml");
 		expect(rel.on).toEqual({ push: { tags: ["v*.*.*"] } });
@@ -192,7 +207,7 @@ describe("Dependabot and auto-merge", () => {
 		for (const u of npm) expect(Object.values(u.groups).some((g) => g["applies-to"] === "security-updates"), u.directory).toBe(true);
 	});
 
-	it("one npm entry covers the workspace, and it keeps emdash on the peer floor", () => {
+	it("one npm entry covers the workspace, and it leaves emdash to the hand-run EmDash upgrade", () => {
 		expect(npm.find((u) => u.directory === "/")?.ignore?.map((i) => i["dependency-name"])).toEqual(["emdash", "typescript"]);
 		expect(npm).toHaveLength(1);
 	});

@@ -1,6 +1,6 @@
 {
   "name": "@infinitnet/cookieless-analytics",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Cookieless Analytics by Infinitnet is a self-hosted, cookieless web analytics plugin for EmDash CMS with real sessions, no cookies and a page script of about 3 KB gzipped.",
   "keywords": [
     "cookieless analytics",
@@ -126,7 +126,7 @@
     "@types/react-dom": "^19.0.0",
     "astro": "^7.3.2",
     "better-sqlite3": "^13.2.0",
-    "emdash": "~1.4.0",
+    "emdash": "~1.6.0",
     "jsdom": "^31.0.1",
     "kysely": "^0.29.0",
     "oxc-parser": "0.159.0",

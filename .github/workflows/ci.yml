@@ -28,8 +28,6 @@ jobs:
           node-version: "24"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Tests run against the emdash 1.4.0 peer floor
-        run: test "$(node -p 'require("./node_modules/emdash/package.json").version')" = "1.4.0"
       - name: Typecheck (five projects and the panel types)
         run: pnpm typecheck
       - run: pnpm test
@@ -63,5 +61,14 @@ jobs:
         run: |
           pnpm --filter @infinitnet/cookieless-analytics-companion run bundle
           tar tzvf packages/companion/dist/*.tar.gz
+      # The steps above run against the dev copy of emdash from the lockfile. The peer floor goes into node_modules only,
+      # the tracked manifests are restored, and the typecheck and tests run again against it.
+      - name: Typecheck and tests on the emdash 1.4.0 peer floor
+        run: |
+          pnpm add -w -D emdash@1.4.0 --config.minimumReleaseAge=0
+          git checkout -- package.json pnpm-lock.yaml pnpm-workspace.yaml
+          test "$(node -p 'require("./node_modules/emdash/package.json").version')" = "1.4.0"
+          pnpm typecheck
+          pnpm test
       # Built-in patterns over the tree and file names (credentials, author hostnames): the private denylist
       # is not available in CI, and older commits hold reviewed false positives of the patterns.

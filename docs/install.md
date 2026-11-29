@@ -302,7 +302,7 @@ A native plugin runs inside your site's process with the same access as the site
 5. Open the admin. The footer shows the installed version.
 6. Check: load one page of the site, then open the Data page. The page view is listed, and no `write_error` count appears. Or run the storage canary, which posts one synthetic page view and reads it back through the agent API: `CA_API_KEY=<read:analytics key> node scripts/smoke-storage.mjs --base https://<host>`. It costs about 3 rows written and leaves one visit to a `/ca-smoke-<random>` path in the reports.
 
-Stay on the same EmDash range: the peer range is `>=1.4.0 <2`, and CI checks 1.4.0 and the latest 1.x release.
+Stay on the same EmDash range: the peer range is `>=1.4.0 <2`. CI checks 1.4.0 and 1.6 on every change, and the newest 1.x release once a week.
 
 ## Related
 
