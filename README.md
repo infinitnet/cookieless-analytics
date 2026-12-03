@@ -140,6 +140,10 @@ Cookieless Analytics Companion is a setup assistant in the EmDash plugin registr
 
 Details: [packages/companion/README.md](packages/companion/README.md) and the wiki page [Registry companion](https://github.com/infinitnet/cookieless-analytics/wiki/Registry-Companion).
 
+### WordPress and WooCommerce plugin
+
+The [Infinitnet Cookieless Analytics for WooCommerce](https://wordpress.org/plugins/infinitnet-cookieless-analytics/) plugin connects a WordPress site to this install. It prints the page script, offers the opt-out control as a shortcode and a block, and with WooCommerce sends the store funnel and revenue (orders, refunds, cancellations) to your reports. WordPress keeps no analytics data. Every number is stored here, in your own database. Register the site under Definitions first, then follow the plugin's setup on the [Infinitnet page](https://infinitnet.io/cookieless-analytics-wordpress-plugin/) or in its [WordPress.org listing](https://wordpress.org/plugins/infinitnet-cookieless-analytics/). Source: [infinitnet/cookieless-analytics-wp](https://github.com/infinitnet/cookieless-analytics-wp).
+
 ## Features
 
 <table>
@@ -222,6 +226,8 @@ Hosted on your EmDash install, measuring every site you register. For a plain As
 
 Every report, filter, dashboard and the agent API then work for that site. [Client sites](docs/client-sites.md)
 
+A WordPress site can use the [WordPress plugin](#wordpress-and-woocommerce-plugin) instead of the script tag.
+
 <details>
 <summary>The script tag</summary>
 
@@ -250,6 +256,8 @@ Visitors are never summed across sites. [Multi-site](docs/multi-site.md), [Dashb
 For e-commerce and SaaS checkouts. Cookieless Analytics reports orders, revenue, refunds and net revenue by first-touch channel, campaign and entry page, and revenue per funnel step.
 
 Orders arrive from the page or a payment webhook, with a duplicate guard by order id. [Revenue](docs/revenue.md)
+
+WooCommerce stores get this from the [WordPress plugin](#wordpress-and-woocommerce-plugin).
 
 ### SEO and content teams
 
