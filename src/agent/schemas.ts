@@ -222,7 +222,7 @@ export const METRICS: Record<string, string> = {
 	returned_from_search: "Measured search sessions that a later arrival from a search engine joined and whose landing page view (the first) was left for the back and forward cache (measured sessions only).",
 	avg_engaged: "Mean active time per measured session in seconds (Search Satisfaction reports): time with interaction, not the time the page was open.",
 	measured_rate: "measured / sessions: the share of sessions with a measurable end.",
-	score: "(long_clicks - bad_experiences - pogo_sticks) / measured, equal to pct_long - pct_bad - pogo_stick_rate; null without measured sessions. low_sample is true on totals, rows and previous when measured is under data.min_measured. Ranks best and worst pages (satisfaction params.rank).",
+	score: "(long_clicks - bad_experiences - pogo_sticks) / measured, equal to pct_long - pct_bad - pogo_stick_rate; null without measured sessions. low_sample is true on totals, rows and previous when measured is under data.min_measured. Ranks best and worst pages (satisfaction params.rank). As an impact target: delta in points, delta_pct null, low_sample per window.",
 	pct_long: "long_clicks / measured.",
 	pct_short: "short_clicks / measured.",
 	pct_bad: "bad_experiences / measured.",
@@ -428,13 +428,15 @@ export const SEO_CATALOG = {
 		metrics: IMPACT_METRICS,
 		periodRule:
 			"The annotation day D is in neither window. after = [D + 1, min(D + window, last complete day)], before = the same number of days ending at D - 1; the last complete day is yesterday, and for search targets also the newest final search day. complete is false while the after window is shorter than window.",
+		scoreRule:
+			"The Search Satisfaction score (metric score of the Search Satisfaction report) is a signed fraction shown in points: delta is the difference (0.04 is 4 points) and delta_pct is null. The answer adds low_sample { before, after } (a window with fewer measured sessions than min_measured, the setting satisfactionMinMeasured) and min_measured. A path scope, params.path and params.key filter the landing page (entry) for every Search Satisfaction metric but back_nav_rate.",
 		caution: SEO_TEXT.caution,
 	},
 	annotationImpacts: {
 		params: ["window", "kind", "scopeKind", "q", "withSearch"],
 		maxRows: MAX_IMPACT_ROWS,
 		maxRowsSmallProfile: MAX_IMPACT_ROWS_SMALL,
-		rule: "One row per annotation of the range, newest first (limit, offset; total counts every match), each measured on its target (or visitors of its scope, Search clicks for a query scope with withSearch) over equal windows as in impact, with verdict up, down, flat, too_early or no_data, good (true when the change is good news; a fall is good for lower-is-better metrics) and overlaps (annotations of an overlapping scope inside the windows). kind and scopeKind filter; q keeps annotations whose title, kind, scope or source slug contains the text (case-insensitive, at most 100 characters). withSearch measures Search targets and needs read:search. Reads only.",
+		rule: "One row per annotation of the range, newest first (limit, offset; total counts every match), each measured on its target (or visitors of its scope, Search clicks for a query scope with withSearch) over equal windows as in impact, with verdict up, down, flat, too_early or no_data, good (true when the change is good news; a fall is good for lower-is-better metrics) and overlaps (annotations of an overlapping scope inside the windows). Rates and averages are flat under a 5 percent move; the Search Satisfaction score is flat under 2 points and no_data when either window is low_sample. A row whose before window starts before the detailed data of a target read from session rows (Search Satisfaction) has before and after null, the notice raw_only and verdict no_data. kind and scopeKind filter; q keeps annotations whose title, kind, scope or source slug contains the text (case-insensitive, at most 100 characters). withSearch measures Search targets and needs read:search. Reads only.",
 	},
 } as const;
 

@@ -237,6 +237,16 @@ describe("agent endpoints", () => {
 		expect((await h.call("agent/v1/annotations", { token: r, input: { q: "x".repeat(101) } })).json).toMatchObject({ ok: false, error: "invalid_input" });
 	});
 
+	it("accepts the Search Satisfaction score as an annotation target and refuses it on another report", async () => {
+		const h = await agentHarness(env, settings);
+		const w = await h.key(["write:annotations"]);
+		const target = { report: "satisfaction", metric: "score" };
+		const posted = await h.call("agent/v1/annotations", { method: "POST", token: w, input: { text: "Title rewrite", path: "/blog", target } });
+		expect(posted.status, posted.text).toBe(200);
+		expect(posted.json.data.target).toEqual(target);
+		expect((await h.call("agent/v1/annotations", { method: "POST", token: w, input: { text: "x", target: { report: "overview", metric: "score" } } })).status).toBe(400);
+	});
+
 	it("search sync and backfill call the Search sources, or answer search_unavailable", async () => {
 		const none = await agentHarness(env, settings);
 		const t = await none.key(["sync:search"]);

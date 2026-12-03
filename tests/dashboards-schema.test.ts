@@ -172,6 +172,13 @@ describe("SEO and impact tiles", () => {
 		expect(t({ report: "impact", kind: "table", metric: "sessions", params: { annotation: "latest", report: "overview" } })).toBe(false);
 	});
 
+	it("impact tiles on the Search Satisfaction score: kpi and line over satisfaction, never over another report", () => {
+		expect(t({ report: "impact", kind: "kpi", metric: "score", params: { annotation: "latest", report: "satisfaction", window: 28 } })).toBe(true);
+		expect(t({ report: "impact", kind: "line", metrics: ["score"], params: { at: "2026-03-10", report: "satisfaction" } })).toBe(true);
+		expect(t({ report: "impact", kind: "kpi", metric: "score", params: { annotation: "latest", report: "overview" } })).toBe(false);
+		expect(t({ report: "impact", kind: "line", metrics: ["score"], params: { annotation: "latest", report: "search_overview" } })).toBe(false);
+	});
+
 	it("a dashboard saved before the SEO views still validates (v 1, optional params)", () => {
 		expect(readDashboard({ id: "abcdefabcdef", site: "default", v: 1, created: 1, updated: 1, ...dashInput() }).v).toBe(1);
 	});

@@ -33,7 +33,7 @@ async function simulateDay(every: number, taskMs = 2_000) {
 	const kv = new MemoryKv();
 	let ran: string[] = [];
 	const handlers = Object.fromEntries(
-		(["rollup", "retention", "salts", "search", "revenue", "mail", "search-continue", "search-continue-next"] as CronJob[]).map((n) => [
+		(["rollup", "retention", "salts", "search", "revenue", "mail", "alerts", "search-continue", "search-continue-next"] as CronJob[]).map((n) => [
 			n,
 			async () => {
 				ran.push(n);
@@ -63,8 +63,9 @@ async function simulateDay(every: number, taskMs = 2_000) {
 }
 
 describe("cron", () => {
-	it("declares the five jobs with their schedules", () => {
-		expect(CRON_JOBS).toEqual({ rollup: "*/30 * * * *", retention: "17 * * * *", salts: "5 0 * * *", search: "7 */1 * * *", revenue: "25,55 * * * *", mail: "15,35,45 * * * *" });
+	it("declares the seven jobs with their schedules", () => {
+		expect(CRON_JOBS).toEqual({ rollup: "*/30 * * * *", retention: "17 * * * *", salts: "5 0 * * *", search: "7 */1 * * *", revenue: "25,55 * * * *", mail: "15,35,45 * * * *", alerts: "40 * * * *" });
+		expect(HEAVY_JOBS.has("alerts")).toBe(true);
 	});
 
 	it("no two plugin tasks are due in the same minute over 24 hours", () => {
@@ -78,6 +79,8 @@ describe("cron", () => {
 		expect(due.get(23 * 60 + 55)).toEqual(["revenue"]);
 		// The mail task at minutes 15, 35 and 45 of every hour, alone.
 		for (const h of [0, 7, 23]) for (const m of [15, 35, 45]) expect(due.get(h * 60 + m)).toEqual(["mail"]);
+		// The alerts task at minute 40 of every hour, alone.
+		for (const h of [0, 7, 23]) expect(due.get(h * 60 + 40)).toEqual(["alerts"]);
 	});
 
 	it("declares the cron hook with a 55 s timeout", () => {
@@ -88,7 +91,7 @@ describe("cron", () => {
 	});
 
 	it("maps each job name to one handler and ignores and logs unknown names", async () => {
-		const names: CronJob[] = ["rollup", "retention", "salts", "search", "revenue", "mail", "search-continue", "search-continue-next"];
+		const names: CronJob[] = ["rollup", "retention", "salts", "search", "revenue", "mail", "alerts", "search-continue", "search-continue-next"];
 		const calls: string[] = [];
 		const handlers = Object.fromEntries(names.map((n) => [n, async () => void calls.push(n)])) as Record<CronJob, () => Promise<void>>;
 		const dispatch = cronDispatcher(handlers);
@@ -129,7 +132,7 @@ describe("cron", () => {
 	it("per-minute trigger: every task runs at each of its minutes, never two heavy ones in an invocation", async () => {
 		const { invocations, runs, kv } = await simulateDay(1);
 		expect(invocations.filter((r) => r.filter((n) => HEAVY_JOBS.has(n)).length > 1)).toEqual([]);
-		expect(runs).toEqual({ rollup: 48, retention: 24, salts: 1, search: 24, revenue: 48, mail: 72 });
+		expect(runs).toEqual({ rollup: 48, retention: 24, salts: 1, search: 24, revenue: 48, mail: 72, alerts: 24 });
 		expect(await kv.get(KV_CRON_OWED)).toBeNull();
 	});
 
@@ -138,7 +141,7 @@ describe("cron", () => {
 		// At :30 rollup, retention and revenue are due together; at :15 search and mail.
 		expect(invocations.filter((r) => r.filter((n) => HEAVY_JOBS.has(n)).length > 1)).toEqual([]);
 		expect(invocations.filter((r) => r.length > 0).length).toBe(96);
-		for (const n of ["rollup", "retention", "search", "revenue", "mail"]) expect(runs[n], n).toBeGreaterThanOrEqual(12);
+		for (const n of ["rollup", "retention", "search", "revenue", "mail", "alerts"]) expect(runs[n], n).toBeGreaterThanOrEqual(12);
 		expect(runs.salts).toBe(1);
 		process.stdout.write(`[cron] 15 minute trigger, runs per day: ${JSON.stringify(runs)}\n`);
 	});
@@ -163,6 +166,13 @@ describe("cron", () => {
 		expect(ctx.storage.dashboards.query).not.toHaveBeenCalled();
 	});
 
+	it("the alerts task does nothing without its collection", async () => {
+		const p = createPlugin() as unknown as { hooks: { cron: { handler: (e: unknown, c: unknown) => Promise<void> } } };
+		const ctx = { log: log(), kv: new MemoryKv(), storage: {} };
+		await expect(p.hooks.cron.handler({ name: "alerts", scheduledAt: "" }, ctx)).resolves.toBeUndefined();
+		expect(ctx.log.warn).not.toHaveBeenCalled();
+	});
+
 	it("ensureCron schedules missing or changed jobs only", async () => {
 		const scheduled: Array<[string, string]> = [];
 		const cron = {
@@ -180,6 +190,7 @@ describe("cron", () => {
 			["search", "7 */1 * * *"],
 			["revenue", "25,55 * * * *"],
 			["mail", "15,35,45 * * * *"],
+			["alerts", "40 * * * *"],
 		]);
 		await expect(ensureCron({})).resolves.toBeUndefined();
 	});

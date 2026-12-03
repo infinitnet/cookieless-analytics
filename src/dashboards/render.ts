@@ -57,7 +57,7 @@ function kpi(d: TileData): string {
 		const i = d.impact;
 		const change = changeHtml(tileChange(d), i.notable === false ? " (not notable)" : "");
 		const partial = i.complete ? "" : `<p class="note">${e(`The after window has ${i.daysAfter} days so far; numbers will change.`)}</p>`;
-		return `<div class="kpi">${e(fmt(i.after, f))}</div><div>Before: ${e(fmt(i.before, f))}, after ${e(i.day)}</div>${change}${partial}`;
+		return `<div class="kpi">${e(fmt(i.after, f))}</div><div>Before: ${e(fmt(i.before, f))}, after ${e(i.day)}</div>${change}${d.note ? `<div class="upd">${e(d.note)}</div>` : ""}${partial}`;
 	}
 	return `<div class="kpi">${e(formatValue(d.metric, d.value, d.currency))}</div>${changeHtml(tileChange(d))}${d.note ? `<div class="upd">${e(d.note)}</div>` : ""}`;
 }
@@ -235,7 +235,7 @@ function tileBody(d: TileData | null, title: string, tz: string): string {
 	if (d.empty) return `<p>${e(d.empty)}</p>`;
 	if (d.kind === "stacked") return stacked(d, title);
 	if (d.kind === "kpi") return kpi(d);
-	if (d.kind === "line" || d.kind === "area") return d.buckets.length && d.lines.length ? line(d, title, d.kind === "area", tz) : "<p>No data for this range.</p>";
+	if (d.kind === "line" || d.kind === "area") return `${d.buckets.length && d.lines.length ? line(d, title, d.kind === "area", tz) : "<p>No data for this range.</p>"}${d.note ? `<p class="upd">${e(d.note)}</p>` : ""}`;
 	if (!d.rows.length) return "<p>No data for this range.</p>";
 	if (d.kind === "bars") return bars(d, title);
 	if (d.kind === "donut") return donut(d, title);
@@ -255,7 +255,7 @@ export function footnotes(input: Pick<RenderInput, "dashboard" | "tiles">): stri
 		if ([...VISITOR_KEYS].some((k) => shows(d, k))) out.add(CAVEATS.visitors);
 		if (shows(d, "bounce_rate")) out.add(CAVEATS.bounce_footnote);
 		if (shows(d, "avg_duration")) out.add(CAVEATS.duration_footnote);
-		if (t.report === "satisfaction" || t.report === "satisfaction_series") out.add(CAVEATS.satisfaction_estimate);
+		if (t.report === "satisfaction" || t.report === "satisfaction_series" || (t.report === "impact" && t.params?.report === "satisfaction")) out.add(CAVEATS.satisfaction_estimate);
 		if (tileNeedsSearch(t)) out.add(CAVEATS.searchLag);
 		if (d?.notices.includes("coverage")) out.add(SEO_TEXT.coverage);
 		if (d?.period) out.add(d.period);

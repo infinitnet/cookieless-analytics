@@ -6,6 +6,7 @@ import { PLUGIN_ID } from "../contract.js";
 import type { KvLike } from "../core/crypto.js";
 import { addDays, dayInZone, zonedToEpoch } from "../core/time.js";
 import type { Db } from "../db/adapter.js";
+import { registry } from "../multisite/registry.js";
 import { answer, type DataCtx, type DataEnv } from "../routes/data.js";
 import type { Settings } from "../settings.js";
 import { type EmailTile, renderEmail } from "./email.js";
@@ -98,6 +99,8 @@ export interface ComposeCtx {
 	/** The database of a site's analytics tables; composing wraps the dashboard site's with the statement budget. */
 	db(site?: string): Promise<Db>;
 	goalName?(site: string, id: string): Promise<string | undefined>;
+	/** The site's name in the header and the recipient line; absent: "this site". `take` charges a read of the client sites. */
+	siteName?(site: string, take?: (n: number) => void): Promise<string | undefined>;
 }
 
 export interface MailTickCtx extends ComposeCtx {
@@ -146,7 +149,9 @@ export async function composeEmail(c: ComposeCtx, d: Dashboard, email: Pick<Emai
 			tiles.push({ data: { ...data, notices: [...data.notices, ...r.notices] }, ...(typeof hidden === "number" && hidden > 0 ? { hiddenTerms: hidden } : {}) });
 		}
 	}
-	const msg = renderEmail({ dashboard: d, tiles, range: email.range, compare: compare !== "none", subject: email.subject, adminUrl: c.adminUrl(d), generatedAt: c.now });
+	// The site's name: one read for a client site, while the budget lasts.
+	const site = await Promise.resolve(c.siteName?.(d.site, counting.take)).catch(() => undefined);
+	const msg = renderEmail({ dashboard: d, tiles, range: email.range, compare: compare !== "none", subject: email.subject, adminUrl: c.adminUrl(d), generatedAt: c.now, ...(site ? { site } : {}) });
 	return { ...msg, statements: counting.used() };
 }
 
@@ -253,12 +258,26 @@ export function adminUrl(origin: string, d: Pick<Dashboard, "id" | "site">, loca
 }
 
 /**
- * The compose context of the host: reports through `answer` over the given (counting) database, no annotations
- * (an email has no chart), goal names for goal KPI tiles. `origin` is `siteOrigin`, else the host site URL.
+ * The name an email gives a site: the host site name for the local site, the client site's name from the sites
+ * registry (one read, shared for 60 s per isolate), else the client site's id.
  */
-export function mailDeps(env: DataEnv, base: DataCtx, s: Pick<Settings, "siteId" | "siteTimezone" | "siteOrigin">, origin: string): { tz: string } & Omit<ComposeCtx, "now"> {
+export function siteNameOf(base: Pick<DataCtx, "storage">, localSite: string, name: string | undefined): (site: string, take?: (n: number) => void) => Promise<string | undefined> {
+	return async (site, take) => {
+		if (site === localSite) return name || undefined;
+		take?.(1);
+		return (await registry(base.storage.sites)).byId.get(site)?.label ?? site;
+	};
+}
+
+/**
+ * The compose context of the host: reports through `answer` over the given (counting) database, no annotations
+ * (an email has no chart), goal names for goal KPI tiles, the site name. `origin` is `siteOrigin`, else the host
+ * site URL; `name` the host site name.
+ */
+export function mailDeps(env: DataEnv, base: DataCtx, s: Pick<Settings, "siteId" | "siteTimezone" | "siteOrigin">, origin: string, name?: string): { tz: string } & Omit<ComposeCtx, "now"> {
 	return {
 		tz: s.siteTimezone,
+		siteName: siteNameOf(base, s.siteId, name),
 		db: env.db,
 		adminUrl: (d) => adminUrl(s.siteOrigin || origin, d, s.siteId),
 		async runner(site, db, now, take) {
@@ -280,7 +299,7 @@ export function mailDeps(env: DataEnv, base: DataCtx, s: Pick<Settings, "siteId"
 }
 
 /** `ctx` whose KV and plugin storage calls each take one statement: on the host both are database queries. */
-function countedCtx(ctx: DataCtx, take: (n: number) => void): DataCtx {
+export function countedCtx(ctx: DataCtx, take: (n: number) => void): DataCtx {
 	const wrap = <T extends object>(o: T): T =>
 		new Proxy(o, {
 			get(t, p) {

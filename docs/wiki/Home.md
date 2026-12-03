@@ -30,6 +30,7 @@ Self-hosted, cookieless web analytics for EmDash CMS sites and any other site, w
 | [Content and site search](Content-and-Site-Search) | Per collection report, internal site search, the editor panel |
 | [Dashboards and sharing](Dashboards-and-Sharing) | Custom dashboards, templates, share links, scheduled email |
 | [Annotations and impact](Annotations-and-Impact) | Chart markers, scopes, automatic annotations, before and after impact |
+| [Alerts](Alerts) | Email alerts with conditions, presets, thresholds and cooldowns |
 | [Agent API and MCP](Agent-API-and-MCP) | API keys, the agent routes, MCP tools |
 | [Multi site and Sites view](Multi-Site-and-Sites-View) | Client sites, linked hosts, the All sites table |
 | [Definitions](Definitions) | Goals, funnels, segments, rules, annotations, UTM builder, API keys, sites |

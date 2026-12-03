@@ -55,10 +55,12 @@ describe("plugin wiring", () => {
 			capabilities: ["hooks.page-fragments:register", "content:read", "email:send", "network:request", "schema:read"],
 			allowedHosts: ["oauth2.googleapis.com", "www.googleapis.com", "ssl.bing.com", "www.bing.com"],
 		});
-		expect(Object.keys(d.storage ?? {})).toEqual(["goals", "funnels", "segments", "channel_rules", "agent_rules", "annotations", "api_keys", "sites", "dashboards", "shares"]);
+		expect(Object.keys(d.storage ?? {})).toEqual(["goals", "funnels", "segments", "channel_rules", "agent_rules", "annotations", "api_keys", "sites", "dashboards", "shares", "alerts"]);
 		for (const c of Object.values(d.storage ?? {})) expect(c.indexes?.every((i) => typeof i === "string")).toBe(true);
-		// The mail task reads the next due dashboard through a top level index.
+		// The mail task reads the next due dashboard through a top level index. Alert rules declare none: a declared index
+		// sends the host through its whole index sync again on upgrade, which costs the 50 statements of a Workers Free call.
 		expect(d.storage?.dashboards?.indexes).toEqual(["site", "emailNext"]);
+		expect(d.storage?.alerts?.indexes).toEqual([]);
 		expect(d.settingsSchema).toBe(settingsSchema);
 		expect(VERSION).toBe(pkg.version);
 	});
@@ -76,8 +78,9 @@ describe("plugin wiring", () => {
 		const search = ["status", "test", "sync", "backfill", "oauth/start", "oauth/exchange", "import", "properties", "map", "connect"].map((n) => `search/${n}`);
 		const shares = ["shares/list", "shares/create", "shares/delete"];
 		const dashboards = ["list", "get", "save", "delete", "export", "import", "copy", "email/status", "email/save", "email/send-test"].map((n) => `dashboards/${n}`);
+		const alerts = ["list", "status", "save", "delete", "preview", "send-test"].map((n) => `alerts/${n}`);
 		const agent = ["query", "reports", "summary", "status", "annotations", "search/sync", "search/backfill", "dashboards", "dashboards/data", "dashboards/save", "dashboards/delete", "events", "data/dump", "data/load", "openapi.json"].map((n) => `agent/v1/${n}`);
-		expect(Object.keys(p.routes).sort()).toEqual(["contract", "share/view", "data/export", "data/query", "data/catalog", "in", "privacy/receipt", "annotations/preview", "editor/traffic", "session", "sites/list", "sites/summary", "sites/hosts", "sites/save", "sites/delete", "sites/key", "sites/proxy-secret", "proxy/check", "settings/get", "settings/save", ...config, ...tools, ...move, ...keys, ...search, ...shares, ...dashboards, ...agent].sort());
+		expect(Object.keys(p.routes).sort()).toEqual(["contract", "share/view", "data/export", "data/query", "data/catalog", "in", "privacy/receipt", "annotations/preview", "editor/traffic", "session", "sites/list", "sites/summary", "sites/hosts", "sites/save", "sites/delete", "sites/key", "sites/proxy-secret", "proxy/check", "settings/get", "settings/save", ...config, ...tools, ...move, ...keys, ...search, ...shares, ...dashboards, ...alerts, ...agent].sort());
 		expect(p.routes["data/export"]).toMatchObject({ response: "raw", permission: "plugins:read" });
 		expect(p.routes.in).toMatchObject({ public: true, response: "raw", request: { body: "text", maxBytes: 8192 } });
 		expect(p.routes["share/view"]).toMatchObject({ public: true, methods: ["GET"], request: { body: "none" } });

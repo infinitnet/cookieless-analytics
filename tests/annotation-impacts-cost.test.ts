@@ -13,8 +13,16 @@ const at = (day: string) => zonedToEpoch(day, 12, "UTC");
 const CEILING = { small: 1 + 6 * MAX_IMPACT_ROWS_SMALL, standard: 37 };
 
 describe("annotation_impacts statement cost", () => {
-	// Default target (overview, 2 statements per row), and the costliest targets: pages (3 per run), events and revenue.
-	const TARGETS = [undefined, { report: "pages", metric: "avg_time", params: { key: "/pricing/" } }, { report: "events", metric: "events", params: { key: "signup", prop: "plan" } }, { report: "revenue", metric: "revenue", params: { currency: "EUR" } }];
+	// Default target (overview, 2 statements per row), and the costliest targets: pages (3 per run), events, revenue and
+	// Search Satisfaction (totals only, 2 per run; raw_only rows before the detailed window cost nothing).
+	const TARGETS = [
+		undefined,
+		{ report: "pages", metric: "avg_time", params: { key: "/pricing/" } },
+		{ report: "events", metric: "events", params: { key: "signup", prop: "plan" } },
+		{ report: "revenue", metric: "revenue", params: { currency: "EUR" } },
+		{ report: "satisfaction", metric: "score" },
+		{ report: "satisfaction", metric: "pct_long" },
+	];
 	for (const target of TARGETS)
 	for (const profile of ["small", "standard"] as const)
 		for (const rawFrom of ["2026-01-01", "2026-04-01", undefined])
@@ -25,7 +33,7 @@ describe("annotation_impacts statement cost", () => {
 					const sqls: string[] = [];
 					const all = async (sql: string) => {
 						sqls.push(sql);
-						return /FROM ca_search_daily/.test(sql) || empty ? [] : [{ sessions: 100, visitors: 80, pageviews: 150, n: 1, day: 20260301 }];
+						return /FROM ca_search_daily/.test(sql) || empty ? [] : [{ key: "/p1/", sessions: 100, visitors: 80, pageviews: 150, measured: 90, long_clicks: 40, bf: 3, loads: 120, n: 1, day: 20260301 }];
 					};
 					const rc = {
 						...seoCtx({ dialect: "sqlite", run: all as never, all: all as never, batch: (async (s: unknown[]) => (sqls.push(`BATCH ${s.length}`), [])) as never }, "default", { capacityProfile: profile }, at("2026-04-25")),
@@ -36,6 +44,8 @@ describe("annotation_impacts statement cost", () => {
 					const r = await runReport(rc, { report: "annotation_impacts", query: QuerySchema.parse({ from: "2026-03-01", to: "2026-04-30" }), params: { window: 14, withSearch: true }, limit: 100 });
 					expect((r.data.rows as unknown[]).length).toBe(profile === "small" ? MAX_IMPACT_ROWS_SMALL : MAX_IMPACT_ROWS);
 					expect(sqls.length).toBeLessThanOrEqual(CEILING[profile]);
+					// A Search Satisfaction row: two runs of two statements; before the detailed window none (raw_only row).
+					if (target?.report === "satisfaction") expect(sqls.length).toBe(1 + (rawFrom === "2026-04-01" ? 0 : 4 * (r.data.rows as unknown[]).length));
 					// No realtime count, first-run lookup or routing estimate per run.
 					expect(sqls.filter((s) => /last_seen >|FROM ca_rollup WHERE site = \? LIMIT 1/.test(s))).toEqual([]);
 				});

@@ -43,7 +43,7 @@ export const SITE_SEARCH_LINE = "If a site search parameter is configured, the w
 export const LEGAL_BASIS_LINE = "Visits are counted on the basis of our legitimate interest in knowing how this site is used (Article 6(1)(f) GDPR). You can object at any time.";
 
 /** Fixed receipt line for scheduled dashboard email. */
-export const EMAIL_LINE = "If you schedule an email, the recipients you enter are kept with the dashboard.";
+export const EMAIL_LINE = "If you schedule an email or an alert, the recipients you enter are kept with the dashboard or the alert rule.";
 /** Days summed by the agent status route; the receipt sums the detailed retention window. */
 export const DROP_DAYS = 30;
 /** Fixed receipt line under the drop counters. */
@@ -102,6 +102,7 @@ export const TABLES: readonly TableInfo[] = [
 	{ name: "sites", kind: "storage", retention: "config", description: "Other sites that send visits to this install: name, host names, a public site key and the search property mapping." },
 	{ name: "dashboards", kind: "storage", retention: "config", description: `Saved dashboard layouts: name, tiles with report, chart type and filters, default range. No visitor data. ${EMAIL_LINE}` },
 	{ name: "shares", kind: "storage", retention: "config", description: "Shared dashboard links: a hash of the link, an optional password verifier, an expiry and how often and when the link was last opened. Never the link or the password." },
+	{ name: "alerts", kind: "storage", retention: "config", description: `Alert rules: name, conditions on report figures, cooldown, the last check's status and figures, and when it last notified. No visitor data. ${EMAIL_LINE}` },
 	{ name: "salt:<day>", kind: "kv", retention: "salts", description: "Random daily salt for visitor keys." },
 	{ name: "budget:writes", kind: "kv", retention: "budget", description: "With the small capacity profile only: the estimate of today's database writes, from today's page view count." },
 	{ name: "cron:owed", kind: "kv", retention: "budget", description: "Background tasks waiting for their turn when the Cron Trigger runs several in one invocation, with the time each started waiting." },

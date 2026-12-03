@@ -22,6 +22,7 @@
 **Sharing and context**
 - [Dashboards and sharing](Dashboards-and-Sharing)
 - [Annotations and impact](Annotations-and-Impact)
+- [Alerts](Alerts)
 - [Agent API and MCP](Agent-API-and-MCP)
 
 **Sites**

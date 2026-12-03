@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { requiredScopes } from "../src/agent/query.js";
 import { AnnotationBody, AnnotationParams, SEO_CATALOG } from "../src/agent/schemas.js";
 import { annotationSearchMatches, normalizeAnnotation } from "../src/annotations/scope.js";
-import { defaultTarget, scopesOverlap, TargetSchema, verdictOf } from "../src/annotations/target.js";
+import { defaultTarget, FLAT_POINTS, MIN_BASE, scopesOverlap, TargetSchema, verdictOf } from "../src/annotations/target.js";
+import { LOWER_IS_BETTER } from "../src/charts/change.js";
 import { zonedToEpoch } from "../src/core/time.js";
 import { MCP_TOOLS } from "../src/mcp.js";
 import type { Filter } from "../src/query/filters.js";
@@ -31,12 +32,15 @@ describe("target schema", () => {
 			{ report: "pages", metric: "avg_time", params: { key: "/pricing/" } },
 			{ report: "revenue", metric: "revenue", params: { currency: "EUR" } },
 			{ report: "search_overview", metric: "position", params: { source: "google" } },
+			{ report: "satisfaction", metric: "score" },
+			{ report: "satisfaction", metric: "pct_long" },
 		])
 			expect(TargetSchema.safeParse(t).success, JSON.stringify(t)).toBe(true);
 	});
 	it("refuses a metric of another report, a missing row or goal, and unknown fields", () => {
 		const msg = (t: unknown) => (TargetSchema.safeParse(t).error?.issues ?? []).map((i) => i.message);
 		expect(msg({ report: "overview", metric: "clicks" })).toEqual(["This metric is not offered for that report."]);
+		expect(msg({ report: "overview", metric: "score" })).toEqual(["This metric is not offered for that report."]);
 		expect(msg({ report: "goals", metric: "completions" })).toEqual(["Pick a goal."]);
 		expect(msg({ report: "channels", metric: "sessions" })).toEqual(["Pick the row to measure (a channel, a page, an event or a query)."]);
 		expect(TargetSchema.safeParse({ report: "overview", metric: "visitors", extra: 1 }).success).toBe(false);
@@ -80,6 +84,32 @@ describe("row verdict", () => {
 		expect(verdictOf("position", f({ before: 8, after: 5, measured: { before: 900, after: 900 } }))).toEqual({ verdict: "down", good: true });
 		expect(verdictOf("exit_rate", f({ before: 0.3, after: 0.5, measured: { before: 900, after: 900 } }))).toEqual({ verdict: "up", good: false });
 	});
+	it("the Search Satisfaction score: higher is better, flat under 2 printed points, the sample minimum instead of the base rule", () => {
+		const sc = (before: number, after: number, o: Partial<Parameters<typeof verdictOf>[1]> = {}) => verdictOf("score", f({ before, after, measured: { before: 400, after: 400 }, ...o }));
+		expect(FLAT_POINTS).toBe(2);
+		expect(LOWER_IS_BETTER.has("score")).toBe(false);
+		expect(sc(0.21, 0.25)).toEqual({ verdict: "up", good: true });
+		expect(sc(0.25, 0.19)).toEqual({ verdict: "down", good: false });
+		// 21 and 22 points: flat; exactly 2 points apart is not.
+		expect(sc(0.21, 0.2249)).toEqual({ verdict: "flat", good: null });
+		expect(sc(0.21, 0.23)).toEqual({ verdict: "up", good: true });
+		expect(sc(0.23, 0.21)).toEqual({ verdict: "down", good: false });
+		// The printed figures decide: 0.215 and 0.2349 print as 22 and 23 (a 9 percent move), so flat.
+		expect(sc(0.215, 0.2349).verdict).toBe("flat");
+		// A before value of 0 and negative scores work (no division).
+		expect(sc(0, 0.05)).toEqual({ verdict: "up", good: true });
+		expect(sc(0, 0.01).verdict).toBe("flat");
+		expect(sc(-0.3, -0.1)).toEqual({ verdict: "up", good: true });
+		expect(sc(0.1, -0.1)).toEqual({ verdict: "down", good: false });
+		// The sample rule is low_sample, not MIN_BASE: 40 measured sessions are enough when the minimum is met.
+		expect(sc(0.2, 0.3, { measured: { before: 40, after: 40 } }).verdict).toBe("up");
+		expect(40).toBeLessThan(MIN_BASE);
+		expect(sc(0.2, 0.3, { low_sample: true })).toEqual({ verdict: "no_data", good: null });
+		expect(verdictOf("score", f({ before: null, after: 0.3 })).verdict).toBe("no_data");
+		// Too early comes first.
+		expect(sc(0.2, 0.3, { days_after: 5, low_sample: true }).verdict).toBe("too_early");
+	});
+
 	it("scopes overlap when either is site-wide or both share a rule", () => {
 		expect(scopesOverlap(undefined, PAGE)).toBe(true);
 		expect(scopesOverlap(PAGE, { v: 1, path: [{ op: "is", value: "/pricing/" }, { op: "is", value: "/x" }] })).toBe(true);
@@ -102,7 +132,7 @@ describe("annotation_impacts report", () => {
 		const dispatch = vi.fn(async (r: { report: string; query: { from: string; to: string; filters: readonly Filter[] }; params?: ReportParams }) => {
 			calls.push({ report: r.report, from: r.query.from, to: r.query.to, filters: r.query.filters, ...(r.params ? { params: r.params } : {}) });
 			const late = r.query.from >= "2026-03-11";
-			const data: ReportData = { totals: { visitors: late ? 400 : 200, sessions: late ? 500 : 300, bounce_rate: late ? 0.3 : 0.5 } };
+			const data: ReportData = { totals: { visitors: late ? 400 : 200, sessions: late ? 500 : 300, bounce_rate: late ? 0.3 : 0.5, score: late ? 0.25 : 0.21, measured: late ? 162 : 140, low_sample: !late }, min_measured: 30 };
 			return { data, notices: [] as string[] };
 		});
 		const writes = vi.fn(async () => ({ changes: 0 }));
@@ -217,6 +247,60 @@ describe("annotation_impacts report", () => {
 		expect(AnnotationParams.safeParse({ q: "x".repeat(101) }).success).toBe(false);
 		expect(SEO_CATALOG.annotationImpacts.params).toContain("q");
 		expect(annotationSearchMatches({ text: "A", kind: "manual" }, "   ")).toBe(true);
+	});
+
+	it("a score target row carries points (delta, delta_pct null), low_sample per window, min_measured and the sample verdict", async () => {
+		const SCORE = { site: "default", kind: "manual", text: "Title rewrite", scope: PAGE, target: { report: "satisfaction", metric: "score" } };
+		const h = harness("2026-04-25", undefined, { s1: { ...SCORE, ts: at("2026-03-28") }, s2: { ...SCORE, ts: at("2026-03-10") } });
+		const rows = (await h.run()).data.rows as unknown as Array<Record<string, unknown>>;
+		// s1: both windows late (0.25 each, enough measured): flat. Landing page scope: an entry filter.
+		expect(rows.find((x) => x.key === "s1")).toMatchObject({ before: 0.25, after: 0.25, delta: 0, delta_pct: null, low_sample: { before: false, after: false }, min_measured: 30, verdict: "flat", measured: { base: "measured" } });
+		// s2: the before window is under the sample minimum: no verdict, both values kept.
+		expect(rows.find((x) => x.key === "s2")).toMatchObject({ before: 0.21, after: 0.25, delta: 0.04, delta_pct: null, low_sample: { before: true, after: false }, verdict: "no_data", good: null });
+		expect(h.calls.every((c) => c.report === "satisfaction" && c.filters[0]?.dim === "entry")).toBe(true);
+	});
+
+	it("a row whose windows start before the detailed data answers raw_only alone; the other rows are measured", async () => {
+		const { schemaDb } = await import("./helpers.js");
+		const env = await schemaDb();
+		const rc: ReportCtx = {
+			...seoCtx(env.db, "default", {}, at("2026-04-25")),
+			rawFrom: "2026-03-20",
+			annotationStore: annotationStore(
+				memColl({
+					old: { site: "default", ts: at("2026-03-22"), kind: "manual", text: "Old title", target: { report: "satisfaction", metric: "score" } },
+					rate: { site: "default", ts: at("2026-03-23"), kind: "manual", text: "Old copy", target: { report: "satisfaction", metric: "pct_long" } },
+					visits: { site: "default", ts: at("2026-03-21"), kind: "manual", text: "Visits" },
+					fresh: { site: "default", ts: at("2026-04-08"), kind: "manual", text: "New title", target: { report: "satisfaction", metric: "score" } },
+				}),
+				"default",
+				"UTC",
+			),
+		};
+		clearReportCache();
+		const r = await runReport(rc, { report: "annotation_impacts", query: QuerySchema.parse({ from: "2026-03-01", to: "2026-04-30" }), params: { window: 14 } });
+		const rows = r.data.rows as unknown as Array<Record<string, unknown>>;
+		expect(rows.map((x) => x.key)).toEqual(["fresh", "rate", "old", "visits"]);
+		const old = rows.find((x) => x.key === "old");
+		expect(old).toMatchObject({ before: null, after: null, delta: null, delta_pct: null, notices: ["raw_only"], verdict: "no_data", good: null, complete: true, days_after: 14, periods: { before: { from: "2026-03-08", to: "2026-03-21" }, after: { from: "2026-03-23", to: "2026-04-05" } } });
+		expect(rows.find((x) => x.key === "rate")).toMatchObject({ before: null, notices: ["raw_only"], verdict: "no_data" });
+		// The visitors target reads the summaries before the detailed window.
+		expect(rows.find((x) => x.key === "visits")?.notices).not.toContain("raw_only");
+		// Inside the window: measured, an empty site is under the sample minimum.
+		expect(rows.find((x) => x.key === "fresh")).toMatchObject({ low_sample: { before: true, after: true }, min_measured: 30, verdict: "no_data", periods: { before: { from: "2026-03-25", to: "2026-04-07" } } });
+		expect(rows.find((x) => x.key === "fresh")?.notices).not.toContain("raw_only");
+	});
+
+	it("errors other than raw_only still fail the call", async () => {
+		const rc: ReportCtx = {
+			...seoCtx({ dialect: "sqlite", run: async () => ({ changes: 0 }), all: async () => [], batch: async () => [] } as never, "default", {}, at("2026-04-25")),
+			dispatch: async () => {
+				throw new Error("boom");
+			},
+			annotationStore: annotationStore(memColl({ a: { site: "default", ts: at("2026-03-10"), kind: "manual", text: "x" } }), "default", "UTC"),
+		};
+		clearReportCache();
+		await expect(runReport(rc, { report: "annotation_impacts", query: QuerySchema.parse({ from: "2026-03-01", to: "2026-04-30" }) })).rejects.toThrow("boom");
 	});
 
 	it("reads only: no database write", async () => {

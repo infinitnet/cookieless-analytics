@@ -15,7 +15,7 @@ export const TILE_KIND_NAMES = ["kpi", "line", "area", "bars", "donut", "table",
 export type TileKind = (typeof TILE_KIND_NAMES)[number];
 
 const SESSION_METRICS = ["visitors", "sessions", "pageviews", "views_per_session", "bounce_rate", "engaged_rate", "avg_duration"];
-const SAT_RATES = ["pct_long", "pct_short", "pct_bad", "pogo_stick_rate", "returned_from_search_rate", "sessions", "measured"];
+const SAT_RATES = ["score", "pct_long", "pct_short", "pct_bad", "pogo_stick_rate", "returned_from_search_rate", "sessions", "measured"];
 const SEARCH_METRICS = ["clicks", "impressions", "ctr", "position"];
 const BREAKDOWN: readonly TileKind[] = ["bars", "donut", "table"];
 

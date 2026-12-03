@@ -22,9 +22,18 @@ const SEARCH_TARGET = (r: string) => r.startsWith("search_");
 const TRAFFIC_SERIES: ReadonlySet<string> = new Set(["overview", "channels", "sources", "campaigns", "countries", "devices", "browsers"]);
 const SESSION_SERIES: ReadonlySet<string> = new Set(["sessions", "visitors", "pageviews", "bounce_rate", "engaged_rate", "avg_duration", "views_per_session"]);
 const SEARCH_SERIES: ReadonlySet<string> = new Set(["clicks", "impressions", "ctr", "position"]);
+/** Search Satisfaction metrics the `satisfaction_series` report serves per day. */
+const SATISFACTION_SERIES: ReadonlySet<string> = new Set(["score", "pct_long", "pct_short", "pct_bad", "pogo_stick_rate", "returned_from_search_rate"]);
+
+/**
+ * The dimension a page of the scope, `params.path` or `params.key` filters. Search Satisfaction targets read the
+ * landing page (`entry`), so the figure equals the landing page's figure on the Search Satisfaction page; the
+ * back/forward rate is a share of page loads and keeps `page`, like every other target.
+ */
+export const pageDimOf = (report: string, metric: string): "entry" | "page" => (report === "satisfaction" && metric !== "back_nav_rate" ? "entry" : "page");
 
 /** Denominator a rate metric is read with: its field name, returned as `measured.base` with the two values. */
-function denominator(metric: string, report: string): string | null {
+export function denominator(metric: string, report: string): string | null {
 	if (COUNT_METRICS.has(metric)) return null;
 	if (report === "revenue") return metric === "revenue_per_visitor" ? "visitors" : metric === "revenue_per_session" ? "sessions" : "orders";
 	if (metric === "ctr" || metric === "position" || metric === "impressions_share") return "impressions";
@@ -62,30 +71,45 @@ async function lastCompleteDay(rc: ReportCtx, search: boolean, source: string): 
 	return { yesterday, last: final && final < yesterday ? final : yesterday };
 }
 
+type Period = { from: string; to: string };
+
+/**
+ * The equal windows of day `day`: `n` days after it up to the last complete day, and as many before it. While no
+ * day after D is complete, the first day an after window exists (`not_yet`).
+ */
+function impactWindows(day: string, window: number, days: { yesterday: string; last: string }): { n: number; before: Period; after: Period } | { not_yet: string } {
+	const { yesterday, last } = days;
+	const afterTo = addDays(day, window) < last ? addDays(day, window) : last;
+	const n = afterTo > day ? daysBetween(addDays(day, 1), afterTo) : 0;
+	// The first day after D must be complete: for Search that is the final day, which trails yesterday by the provider lag.
+	if (n <= 0) return { not_yet: addDays(day, 2 + Math.max(0, daysBetween(last, yesterday) - 1)) };
+	return { n, before: { from: addDays(day, -n), to: addDays(day, -1) }, after: { from: addDays(day, 1), to: afterTo } };
+}
+
 /** Both windows of day `day` on one target; `filters` are the page's own. */
 async function measure(rc: ReportCtx, filters0: readonly Filter[], day: string, m: Measure, days: { yesterday: string; last: string }): Promise<ReportData> {
 	const { report, metric, window, key } = m;
 	const search = SEARCH_TARGET(report);
-	const { yesterday, last: lastComplete } = days;
-	const afterTo = addDays(day, window) < lastComplete ? addDays(day, window) : lastComplete;
-	const n = afterTo > day ? daysBetween(addDays(day, 1), afterTo) : 0;
-	// The first day after D must be complete: for Search that is the final day, which trails yesterday by the provider lag.
-	if (n <= 0) return { not_yet: addDays(day, 2 + Math.max(0, daysBetween(lastComplete, yesterday) - 1)), complete: false, days_after: 0, notices: ["not_yet"] };
-	const after = { from: addDays(day, 1), to: afterTo };
-	const before = { from: addDays(day, -n), to: addDays(day, -1) };
+	const w = impactWindows(day, window, days);
+	if ("not_yet" in w) return { not_yet: w.not_yet, complete: false, days_after: 0, notices: ["not_yet"] };
+	const { n, before, after } = w;
 
 	// Filters: the page's own, plus the annotation's scope, plus an explicit page.
 	const target = search ? "search" : "traffic";
 	const pageKey = (path: string) => (search ? normalizeUrl(path, []).path : path);
+	const pageDim = pageDimOf(report, metric);
+	const onPageDim = (f: Filter): Filter => (f.dim === "page" ? { ...f, dim: pageDim } : f);
 	const notices: string[] = [];
 	const filters: Filter[] = [...filters0];
 	if (m.scope) {
 		const s = scopeToFilters(m.scope, target, pageKey);
-		filters.push(...s.filters);
+		filters.push(...s.filters.map(onPageDim));
 		notices.push(...s.notices);
 	}
-	if (m.path) filters.push({ dim: "page", op: "is", values: [pageKey(m.path)] });
-	const keyDim = IMPACT_KEY_DIM[report];
+	if (m.path) filters.push({ dim: pageDim, op: "is", values: [pageKey(m.path)] });
+	// A Search Satisfaction target has no row table to read: `params.key` names a page and filters its totals.
+	const totalsOnly = report === "satisfaction";
+	const keyDim = IMPACT_KEY_DIM[report] ?? (totalsOnly ? pageDim : undefined);
 	const runFilters = key && keyDim ? [...filters, { dim: keyDim, op: "is", values: [key] } as Filter] : filters;
 	const query = (from: string, to: string, f: readonly Filter[], granularity: Query["granularity"] = "auto"): Query => ({
 		from,
@@ -98,7 +122,7 @@ async function measure(rc: ReportCtx, filters0: readonly Filter[], day: string, 
 	const [b, a] = [await run(before), await run(after)];
 	const pick = (d: ReportData | undefined): Record<string, unknown> | undefined => {
 		if (!d) return undefined;
-		if (!key) return d.totals as Record<string, unknown> | undefined;
+		if (!key || totalsOnly) return d.totals as Record<string, unknown> | undefined;
 		return d.rows?.find((r) => r.key === key);
 	};
 	const pb = pick(b?.data);
@@ -107,6 +131,8 @@ async function measure(rc: ReportCtx, filters0: readonly Filter[], day: string, 
 	const vb = num(pb?.[metric]);
 	const va = num(pa?.[metric]);
 	const delta = vb === null || va === null ? null : Math.round((va - vb) * 10_000) / 10_000;
+	// The Search Satisfaction score is signed and can be 0: its change is `delta` in points (0.04 is 4 points), never a percent.
+	const isScore = report === "satisfaction" && metric === "score";
 	const out: ReportData = {
 		...(key ? { key } : {}),
 		complete: n >= window,
@@ -115,9 +141,14 @@ async function measure(rc: ReportCtx, filters0: readonly Filter[], day: string, 
 		before: vb,
 		after: va,
 		delta,
-		delta_pct: vb === null || va === null || vb === 0 ? null : Math.round(((va - vb) / vb) * 10_000) / 10_000,
-		notices: [...notices, ...(n < window ? ["incomplete"] : []), ...(vb === null && va === null ? ["metric_unavailable"] : [])],
+		delta_pct: isScore || vb === null || va === null || vb === 0 ? null : Math.round(((va - vb) / vb) * 10_000) / 10_000,
+		notices: [...notices, ...(n < window ? ["incomplete"] : []), ...((isScore ? vb === null || va === null : vb === null && va === null) ? ["metric_unavailable"] : [])],
 	};
+	// The score's sample rule: each window's `low_sample` (measured sessions under the setting `satisfactionMinMeasured`) and that minimum.
+	if (isScore) {
+		out.low_sample = { before: pb?.low_sample !== false, after: pa?.low_sample !== false };
+		out.min_measured = num(a?.data.min_measured ?? b?.data.min_measured);
+	}
 	// Amounts carry their code.
 	if (report === "revenue") out.currency = a?.data.currency ?? b?.data.currency ?? null;
 	if (COUNT_METRICS.has(metric) && vb !== null && va !== null) out.notable = Math.abs(va - vb) > 2 * Math.sqrt(va + vb);
@@ -126,7 +157,14 @@ async function measure(rc: ReportCtx, filters0: readonly Filter[], day: string, 
 	if (den) out.measured = { base: den, before: num(pb?.[den]), after: num(pa?.[den]) };
 
 	// Daily series with the marker, when a daily report serves the metric.
-	const seriesReport = search && SEARCH_SERIES.has(metric) && report !== "search_position_bands" ? "search_overview" : !search && TRAFFIC_SERIES.has(report) && SESSION_SERIES.has(metric) ? "timeseries" : null;
+	const seriesReport =
+		search && SEARCH_SERIES.has(metric) && report !== "search_position_bands"
+			? "search_overview"
+			: !search && TRAFFIC_SERIES.has(report) && SESSION_SERIES.has(metric)
+				? "timeseries"
+				: report === "satisfaction" && SATISFACTION_SERIES.has(metric)
+					? "satisfaction_series"
+					: null;
 	if (m.series && seriesReport) {
 		const s = await rc.dispatch?.({ report: seriesReport, query: query(before.from, after.to, runFilters, "day"), ...(m.params.source && search ? { params: { source: m.params.source } } : {}), lean: true });
 		out.series = (s?.data.series ?? []).map((pt) => ({ t: pt.t, value: num(pt[metric]) }));
@@ -190,7 +228,7 @@ export async function impact(rc: ReportCtx, input: RunInput): Promise<ReportData
 
 /** Window of the Annotations page when none is given. */
 export const DEFAULT_LIST_WINDOW = 14;
-/** Rows (each two lean runs of its target, at most 3 statements each) one `annotation_impacts` call measures: a full page stays under 45 D1 statements. */
+/** Rows (each two lean runs of its target, at most 3 statements each) one `annotation_impacts` call measures: a full page stays within 37 D1 statements. */
 export const MAX_IMPACT_ROWS = 6;
 export const MAX_IMPACT_ROWS_SMALL = 5;
 export const SCOPE_KINDS_FILTER = ["site", "host", "path", "query"] as const;
@@ -233,7 +271,16 @@ export async function annotationImpacts(rc: ReportCtx, input: RunInput): Promise
 		const figures =
 			search && !searchOn
 				? { complete: false, days_after: window, before: null, after: null, notices: ["search_no_data"] }
-				: await measure(rc, input.filters, day, { report: target.report, metric: target.metric, window, key, scope: a.scope, params, series: false, context: false }, d);
+				: await measure(rc, input.filters, day, { report: target.report, metric: target.metric, window, key, scope: a.scope, params, series: false, context: false }, d).catch((e: unknown) => {
+						// A target read from session rows only (Search Satisfaction) answers raw_only for windows that start
+						// before the detailed data: that row has no figures, every other row is measured.
+						if (!(e instanceof QueryError && e.code === "raw_only")) throw e;
+						const w = impactWindows(day, window, d);
+						const periods = "not_yet" in w ? {} : { complete: w.n >= window, days_after: w.n, periods: { before: w.before, after: w.after } };
+						return { complete: false, days_after: 0, ...periods, before: null, after: null, delta: null, delta_pct: null, notices: ["raw_only"] } as ReportData;
+					});
+		const rawOnly = (figures.notices as string[] | undefined)?.includes("raw_only") === true;
+		const lowSample = figures.low_sample as { before: boolean; after: boolean } | undefined;
 		const periods = figures.periods as { before: { from: string }; after: { to: string } } | undefined;
 		const from = periods?.before.from ?? addDays(day, -window);
 		const to = periods?.after.to ?? addDays(day, window);
@@ -241,7 +288,17 @@ export async function annotationImpacts(rc: ReportCtx, input: RunInput): Promise
 			.filter((o) => o.id !== a.id && dayOf(o) >= from && dayOf(o) <= to && scopesOverlap(a.scope, o.scope))
 			.sort((x, y) => x.ts - y.ts)
 			.map((o) => ({ id: o.id ?? null, day: dayOf(o), text: o.text }));
-		const v = verdictOf(target.metric, { window, days_after: Number(figures.days_after ?? 0), before: figures.before as number | null, after: figures.after as number | null, ...(typeof figures.notable === "boolean" ? { notable: figures.notable } : {}), ...(figures.measured ? { measured: figures.measured as { before: number | null; after: number | null } } : {}) });
+		const v = rawOnly
+			? { verdict: "no_data" as const, good: null }
+			: verdictOf(target.metric, {
+					window,
+					days_after: Number(figures.days_after ?? 0),
+					before: figures.before as number | null,
+					after: figures.after as number | null,
+					...(typeof figures.notable === "boolean" ? { notable: figures.notable } : {}),
+					...(figures.measured ? { measured: figures.measured as { before: number | null; after: number | null } } : {}),
+					...(lowSample ? { low_sample: lowSample.before || lowSample.after } : {}),
+				});
 		const { collection, ref, slug } = a;
 		rows.push({
 			key: a.id ?? `${a.ts}`,

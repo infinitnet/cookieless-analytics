@@ -28,6 +28,8 @@ import { contractRoute } from "./routes/contract.js";
 import { proxyCheckRoute } from "./routes/proxy-check.js";
 import { type DashCtx, dashboardRoutes } from "./routes/dashboards.js";
 import { mailDeps, runMailTick, type MailTickCtx } from "./dashboards/mail.js";
+import { type AlertColl, alertDeps, runAlertTick } from "./alerts/run.js";
+import { type AlertsCtx, alertRoutes } from "./routes/alerts.js";
 import { type Coll, type DataCtx, dataCatalogRoute, dataExportRoute, dataQueryRoute, loadGoals } from "./routes/data.js";
 import { MCP_TOOLS } from "./mcp.js";
 import type { RouteCtx, RouteEnv } from "./routes/env.js";
@@ -71,11 +73,14 @@ export const STORAGE = {
 	// `emailNext`: the mail task picks the next due dashboard; a top level field, as indexes require.
 	dashboards: { indexes: ["site", "emailNext"] },
 	shares: { indexes: ["prefix", "site"] },
+	// No index: an install holds at most `MAX_ALERTS_PER_INSTALL` rules, one host page, so every read lists them all
+	// and filters `site` and `next` in memory. A declared index adds its statements to the host index sync.
+	alerts: { indexes: [] },
 } satisfies Record<string, { indexes: Array<string | string[]> }>;
 
 /**
  * Admin pages; each path is a key of `pages` in `src/admin/index.tsx`. Icon names resolve in the host nav icon map.
- * `group` puts the eleven pages in one sidebar folder "Analytics".
+ * `group` puts every page in one sidebar folder "Analytics".
  */
 export const ADMIN_PAGES = [
 	{ path: "/", label: "Overview", icon: "chart-line", group: "Analytics" },
@@ -88,6 +93,7 @@ export const ADMIN_PAGES = [
 	{ path: "/revenue", label: "Revenue", icon: "coins", group: "Analytics" },
 	{ path: "/links", label: "Links", icon: "tag", group: "Analytics" },
 	{ path: "/annotations", label: "Annotations", icon: "calendar", group: "Analytics" },
+	{ path: "/alerts", label: "Alerts", icon: "bell", group: "Analytics" },
 	{ path: "/search", label: "Search", icon: "search", group: "Analytics" },
 	{ path: "/config", label: "Definitions", icon: "book", group: "Analytics" },
 	{ path: "/data", label: "Data", icon: "database", group: "Analytics" },
@@ -192,6 +198,8 @@ export const CRON_JOBS = {
 	revenue: "25,55 * * * *",
 	// Minutes 15, 35 and 45, so under a per-minute trigger it is never due with the other tasks.
 	mail: "15,35,45 * * * *",
+	// Minute 40, so under a per-minute trigger it is never due with the other tasks.
+	alerts: "40 * * * *",
 } as const;
 /** Job names the `cron` hook handles: the schedules plus the one-shot Search continuation. */
 export type CronJob = keyof typeof CRON_JOBS | (typeof CONTINUE_JOBS)[number] | typeof MOVE_CRON;
@@ -207,7 +215,7 @@ type CronCtx = Pick<PluginContext, "kv" | "storage" | "log" | "cron" | "http"> &
  * (`*\/15`), a task that finds the invocation taken is owed a turn (`cron:owed`), and the next invocation's task
  * hands its turn to the task owed longest, in order. `salts` (KV only) always runs.
  */
-export const HEAVY_JOBS: ReadonlySet<string> = new Set<CronJob>(["rollup", "retention", "revenue", "search", "mail", MOVE_CRON, ...CONTINUE_JOBS]);
+export const HEAVY_JOBS: ReadonlySet<string> = new Set<CronJob>(["rollup", "retention", "revenue", "search", "mail", "alerts", MOVE_CRON, ...CONTINUE_JOBS]);
 export const KV_CRON_OWED = "cron:owed";
 /** A heavy task that starts this soon after the last one ended runs in the same invocation (tasks of a tick follow each other at once; ticks are a minute apart). */
 export const SAME_INVOCATION_MS = 5_000;
@@ -346,8 +354,11 @@ export function createPlugin(options: PluginOptions = {}) {
 		},
 	});
 	const mailOf = async (ctx: { storage: PluginContext["storage"]; kv: PluginContext["kv"]; site?: PluginContext["site"] }) =>
-		mailDeps({ db, settings }, { input: null, storage: ctx.storage as DataCtx["storage"], kv: ctx.kv as KvLike }, await settings(), ctx.site?.url ?? "");
+		mailDeps({ db, settings }, { input: null, storage: ctx.storage as DataCtx["storage"], kv: ctx.kv as KvLike }, await settings(), ctx.site?.url ?? "", ctx.site?.name);
 	const dashboards = dashboardRoutes({ settings, config, remoteIds, mail: (ctx) => mailOf(ctx as unknown as RouteContext) });
+	const alertsOf = async (ctx: { storage: PluginContext["storage"]; kv: PluginContext["kv"]; site?: PluginContext["site"] }) =>
+		alertDeps({ db, settings }, { input: null, storage: ctx.storage as DataCtx["storage"], kv: ctx.kv as KvLike }, await settings(), ctx.site?.url ?? "", ctx.site?.name);
+	const alerts = alertRoutes({ settings, remoteIds, deps: (ctx) => alertsOf(ctx as unknown as RouteContext) });
 	const shares = shareRoutes({ settings, remoteIds });
 	const shareView = shareViewRoute({ db, settings, after: env.after });
 	const keys = keyRoutes({ settings });
@@ -432,6 +443,22 @@ export function createPlugin(options: PluginOptions = {}) {
 			const res = await runMailTick({ ...(await mailOf(ctx)), kv: ctx.kv as KvLike, dashboards: ctx.storage.dashboards as MailTickCtx["dashboards"], email: ctx.email, now: now(), log: ctx.log });
 			if (res.failed.length) ctx.log.warn(`cookieless-analytics: mail ${res.id} failed for ${res.failed.length} recipient(s)`);
 		},
+		async alerts(ctx) {
+			if (!ctx.storage.alerts) return;
+			await ensureHostSchema(dbFor, ctx.kv as KvLike);
+			const s = await settings();
+			// Without a provider the rules are still checked and their status stored; nothing is sent.
+			const res = await runAlertTick({
+				...(await alertsOf(ctx)),
+				kv: ctx.kv as KvLike,
+				alerts: ctx.storage.alerts as unknown as AlertColl,
+				email: ctx.email,
+				now: now(),
+				isRemote: (site) => remoteIds().includes(site) && site !== s.siteId,
+				log: ctx.log,
+			});
+			if (res.failed.length) ctx.log.warn(`cookieless-analytics: alerts for ${res.site} failed for ${res.failed.length} recipient(s)`);
+		},
 		async move(ctx) {
 			const s = await settings();
 			const e: MoveEnv = { kv: ctx.kv as KvLike, ...moveDbs, source: async (b) => (await moveDbs.source(b)) ?? missingDb(b ?? ""), profile: s.capacityProfile, settings: s, now: now(), cron: ctx.cron };
@@ -483,6 +510,7 @@ export function createPlugin(options: PluginOptions = {}) {
 			...Object.fromEntries(Object.entries(keys).map(([name, r]) => [name, wrap<KeysCtx>(r)])),
 			...Object.fromEntries(Object.entries(settingsRoutes({ settings, settingsChanged: () => settings.clear() })).map(([name, r]) => [name, wrap<SettingsCtx>(r)])),
 			...Object.fromEntries(Object.entries(dashboards).map(([name, r]) => [name, wrap<DashCtx>(r)])),
+			...Object.fromEntries(Object.entries(alerts).map(([name, r]) => [name, wrap<AlertsCtx>(r)])),
 			...Object.fromEntries(Object.entries(shares).map(([name, r]) => [name, wrap<SharesCtx>(r)])),
 			...Object.fromEntries(Object.entries(agent).map(([name, r]) => [name, { ...r, handler: (ctx: RouteContext) => r.handler(ctx as unknown as AgentCtx) }])),
 		},

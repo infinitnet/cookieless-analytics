@@ -102,10 +102,10 @@ const checkCopy = (raw: string) => {
 };
 
 describe("Search page", () => {
-	it("is a descriptor page registered in the admin entry, among the fourteen", () => {
+	it("is a descriptor page registered in the admin entry, among the fifteen", () => {
 		expect(ADMIN_PAGES.find((p) => p.path === "/search")).toEqual({ path: "/search", label: "Search", icon: "search", group: "Analytics" });
 		expect(pages["/search"]).toBe(Search);
-		expect(ADMIN_PAGES).toHaveLength(14);
+		expect(ADMIN_PAGES).toHaveLength(15);
 	});
 
 	it("neither connected: the page is the setup, two cards closed to a Connect button, no switch, no tabs, no report", async () => {

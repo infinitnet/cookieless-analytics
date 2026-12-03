@@ -135,9 +135,9 @@ const more = async (name: string) => {
 };
 
 describe("Dashboards page", () => {
-	it("is the second of fourteen descriptor pages and registered in the admin entry", () => {
+	it("is the second of fifteen descriptor pages and registered in the admin entry", () => {
 		expect(ADMIN_PAGES[1]).toEqual({ path: "/dashboards", label: "Dashboards", icon: "dashboard", group: "Analytics" });
-		expect(ADMIN_PAGES).toHaveLength(14);
+		expect(ADMIN_PAGES).toHaveLength(15);
 		expect(pages["/dashboards"]).toBe(Dashboards);
 	});
 

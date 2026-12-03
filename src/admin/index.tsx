@@ -1,4 +1,5 @@
 // Admin entry (`./admin`), compiled by the host. `pages` keys match `ADMIN_PAGES` and `widgets` keys `ADMIN_WIDGETS` in `src/index.ts`.
+import Alerts from "./pages/Alerts.js";
 import Annotations from "./pages/Annotations.js";
 import Audience from "./pages/Audience.js";
 import Behavior from "./pages/Behavior.js";
@@ -19,6 +20,6 @@ import { injectStyles } from "./styles.js";
 // The one admin stylesheet, added once when the host loads this entry.
 injectStyles();
 
-export const pages = { "/": Overview, "/dashboards": Dashboards, "/pages": Pages, "/satisfaction": Satisfaction, "/sources": Sources, "/audience": Audience, "/behavior": Behavior, "/revenue": Revenue, "/links": Links, "/annotations": Annotations, "/search": Search, "/config": Config, "/data": Data, "/settings": Settings };
+export const pages = { "/": Overview, "/dashboards": Dashboards, "/pages": Pages, "/satisfaction": Satisfaction, "/sources": Sources, "/audience": Audience, "/behavior": Behavior, "/revenue": Revenue, "/links": Links, "/annotations": Annotations, "/alerts": Alerts, "/search": Search, "/config": Config, "/data": Data, "/settings": Settings };
 export const widgets = { today: TodayWidget };
 export { contentEditorPanels } from "./panels.js";

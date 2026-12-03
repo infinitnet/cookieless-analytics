@@ -31,15 +31,16 @@ interface Call {
 }
 
 /** A dispatcher spy: totals grow with the start day so before and after differ; rows carry one key. */
-function harness(now: string, values: { before: number; after: number; den?: [number, number] } = { before: 100, after: 160 }) {
+function harness(now: string, values: { before: number; after: number; den?: [number, number]; score?: [number | null, number | null]; low?: [boolean, boolean] } = { before: 100, after: 160 }) {
 	const calls: Call[] = [];
 	const dispatch = vi.fn(async (r: { report: string; query: { from: string; to: string; filters: readonly Filter[] }; params?: ReportParams }) => {
 		calls.push({ report: r.report, from: r.query.from, to: r.query.to, filters: r.query.filters, ...(r.params ? { params: r.params } : {}) });
 		const after = r.query.from > D;
 		const v = after ? values.after : values.before;
 		const den = values.den ? values.den[after ? 1 : 0] : 50;
-		const totals = { sessions: v, bounce_rate: 0.5, clicks: v, impressions: den, ctr: 0.1, position: 4, pct_long: 0.4, measured: den, back_nav_rate: 0.2, page_loads: den * 3 };
-		const data: ReportData = { totals, rows: [{ key: "Organic Search", sessions: v }], series: [{ t: r.query.from, sessions: 1, clicks: 2 }] };
+		const i = after ? 1 : 0;
+		const totals = { sessions: v, bounce_rate: 0.5, clicks: v, impressions: den, ctr: 0.1, position: 4, pct_long: 0.4, measured: den, back_nav_rate: 0.2, page_loads: den * 3, score: values.score ? values.score[i] : 0.2, low_sample: values.low ? values.low[i] : false };
+		const data: ReportData = { totals, rows: [{ key: "Organic Search", sessions: v }], series: [{ t: r.query.from, sessions: 1, clicks: 2, score: 0.3, pct_long: 0.4 }], min_measured: 30 };
 		return { data, notices: [] as string[] };
 	});
 	const rc: ReportCtx = {
@@ -170,12 +171,95 @@ describe("impact scope", () => {
 	});
 });
 
+describe("impact on the Search Satisfaction score", () => {
+	it("answers points: delta as a fraction, delta_pct null, measured sessions as the base, low_sample per window and min_measured, no notable", async () => {
+		const h = harness("2026-04-30", { before: 100, after: 160, den: [140, 162], score: [0.21, 0.25] });
+		const r = await h.run({ annotation: "a2", report: "satisfaction", metric: "score" });
+		expect(r.data).toMatchObject({ before: 0.21, after: 0.25, delta: 0.04, delta_pct: null, measured: { base: "measured", before: 140, after: 162 }, low_sample: { before: false, after: false }, min_measured: 30 });
+		expect(r.data.notable).toBeUndefined();
+		expect(r.data.notices).not.toContain("metric_unavailable");
+		// A rate of the same report keeps its relative change and has no sample fields.
+		const rate = await h.run({ annotation: "a2", report: "satisfaction", metric: "pct_long" });
+		expect(rate.data).toMatchObject({ delta_pct: 0 });
+		expect(rate.data).not.toHaveProperty("low_sample");
+		expect(rate.data).not.toHaveProperty("min_measured");
+	});
+
+	it("carries the low sample window, and a window without measured sessions gives metric_unavailable", async () => {
+		const low = await harness("2026-04-30", { before: 100, after: 160, score: [0.2, 0.3], low: [true, false] }).run({ annotation: "a2", report: "satisfaction", metric: "score" });
+		expect(low.data.low_sample).toEqual({ before: true, after: false });
+		const none = await harness("2026-04-30", { before: 100, after: 160, score: [null, 0.3], low: [true, false] }).run({ annotation: "a2", report: "satisfaction", metric: "score" });
+		expect(none.data).toMatchObject({ before: null, after: 0.3, delta: null, delta_pct: null });
+		expect(none.data.notices).toContain("metric_unavailable");
+	});
+
+	it("the daily series comes from satisfaction_series with the marker, for the score and the rates it serves", async () => {
+		const h = harness("2026-04-30");
+		const r = await h.run({ annotation: "a2", report: "satisfaction", metric: "score" });
+		const s = h.calls.filter((c) => c.report === "satisfaction_series");
+		expect(s).toHaveLength(1);
+		expect(s[0]).toMatchObject({ from: "2026-02-20", to: "2026-04-17" });
+		expect(r.data.series).toEqual([{ t: "2026-02-20", value: 0.3 }]);
+		expect(r.data.marker).toBe("2026-03-20");
+		for (const metric of ["pct_long", "pct_short", "pct_bad", "pogo_stick_rate", "returned_from_search_rate"]) {
+			const g = harness("2026-04-30");
+			await g.run({ annotation: "a2", report: "satisfaction", metric });
+			expect(g.calls.filter((c) => c.report === "satisfaction_series"), metric).toHaveLength(1);
+		}
+		// A metric the series does not carry: no chart, no extra run.
+		const b = harness("2026-04-30");
+		expect((await b.run({ annotation: "a2", report: "satisfaction", metric: "back_nav_rate" })).data.series).toBeUndefined();
+		expect(b.calls.map((c) => c.report)).toEqual(["satisfaction", "satisfaction"]);
+	});
+
+	it("a path scope, params.path and params.key filter the landing page; back_nav_rate and traffic targets keep page; header filters and the context strip do not change", async () => {
+		const targetFilters = (calls: Call[], report: string) => calls.filter((c) => c.report === report).map((c) => c.filters);
+		const header: Filter[] = [
+			{ dim: "country", op: "is", values: ["DE"] },
+			{ dim: "page", op: "prefix", values: ["/docs/"] },
+		];
+		for (const metric of ["score", "pct_long", "pogo_stick_rate", "avg_duration", "sessions"]) {
+			const h = harness("2026-04-30");
+			await h.run({ annotation: "a1", report: "satisfaction", metric, path: "/blog/", context: true }, header);
+			expect(targetFilters(h.calls, "satisfaction")[0], metric).toEqual([...header, { dim: "entry", op: "is", values: ["/pricing/"] }, { dim: "entry", op: "is", values: ["/blog/"] }]);
+			// The context strip: traffic page filters, as for every target.
+			expect(targetFilters(h.calls, "overview")[0], metric).toEqual([...header, { dim: "page", op: "is", values: ["/pricing/"] }, { dim: "page", op: "is", values: ["/blog/"] }]);
+		}
+		const bn = harness("2026-04-30");
+		await bn.run({ annotation: "a1", report: "satisfaction", metric: "back_nav_rate", path: "/blog/" }, header);
+		expect(targetFilters(bn.calls, "satisfaction")[0]).toEqual([...header, { dim: "page", op: "is", values: ["/pricing/"] }, { dim: "page", op: "is", values: ["/blog/"] }]);
+		const ov = harness("2026-04-30");
+		await ov.run({ annotation: "a1", report: "overview", metric: "sessions", path: "/blog/" }, header);
+		expect(targetFilters(ov.calls, "overview")[0]).toEqual([...header, { dim: "page", op: "is", values: ["/pricing/"] }, { dim: "page", op: "is", values: ["/blog/"] }]);
+		// params.key names a landing page and reads the totals of that filter (lean runs carry no rows).
+		const k = harness("2026-04-30", { before: 100, after: 160, score: [0.1, 0.4] });
+		const r = await k.run({ annotation: "a2", report: "satisfaction", metric: "score", key: "/pricing/" });
+		expect(targetFilters(k.calls, "satisfaction")[0]).toEqual([{ dim: "entry", op: "is", values: ["/pricing/"] }]);
+		expect(r.data).toMatchObject({ key: "/pricing/", before: 0.1, after: 0.4 });
+	});
+
+	it("a query scope adds no filter and keeps its notice", async () => {
+		const h = harness("2026-04-30");
+		const r = await h.run({ annotation: "a3", report: "satisfaction", metric: "score" });
+		expect(h.calls.filter((c) => c.report === "satisfaction")[0]?.filters).toEqual([]);
+		expect(r.data.notices).toContain("scope_query_not_applied");
+	});
+});
+
 describe("impact through the real dispatcher", () => {
 	it("raw_only propagates for satisfaction beyond the raw window; read:search follows the target", async () => {
 		const env = await schemaDb();
 		const rc = { ...seoCtx(env.db, "default", {}, at("2026-04-30")), rawFrom: "2026-03-05", annotationStore: annotationStore(memColl(ANN), "default", "UTC") };
 		clearReportCache();
 		await expect(runReport(rc, { report: "impact", query: QuerySchema.parse({ from: "2026-03-01", to: "2026-03-31" }), params: { annotation: "a1", report: "satisfaction", metric: "pct_long" } })).rejects.toMatchObject({ code: "raw_only" });
+		clearReportCache();
+		await expect(runReport(rc, { report: "impact", query: QuerySchema.parse({ from: "2026-03-01", to: "2026-03-31" }), params: { annotation: "a1", report: "satisfaction", metric: "score" } })).rejects.toMatchObject({ code: "raw_only" });
+		clearReportCache();
+		const score = await runReport(rc, { report: "impact", query: QuerySchema.parse({ from: "2026-03-01", to: "2026-03-31" }), params: { at: "2026-04-10", report: "satisfaction", metric: "score", window: 7 } });
+		// No session in the windows: no score, both windows under the sample minimum, a daily chart of 15 days with the marker.
+		expect(score.data).toMatchObject({ before: null, after: null, delta: null, delta_pct: null, low_sample: { before: true, after: true }, min_measured: 30, measured: { base: "measured", before: 0, after: 0 }, marker: "2026-04-10" });
+		expect(score.data.series).toHaveLength(15);
+		expect(score.data.notices).toContain("metric_unavailable");
 		const ok = await runReport(rc, { report: "impact", query: QuerySchema.parse({ from: "2026-03-01", to: "2026-03-31" }), params: { at: "2026-04-10", report: "overview", metric: "sessions", window: 7 } });
 		expect(ok.data).toMatchObject({ before: 0, after: 0, delta: 0, complete: true });
 		expect(requiredScopes({ report: "impact", params: { report: "search_pages" } })).toEqual(["read:analytics", "read:search"]);

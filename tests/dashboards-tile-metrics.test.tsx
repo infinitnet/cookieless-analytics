@@ -132,5 +132,40 @@ describe("shared page and email with several lines", () => {
 		expect(mail.text).toContain("Clicks, latest: 9, previous: 7");
 		expect(mail.text).toContain("Impressions, latest: 18, previous: 7");
 		expect(mail.text).toContain("CTR, latest:");
+		// Every metric has its own sparkline in the HTML and its trend in block characters in the text.
+		const sparks = [...parse(mail.html).querySelectorAll("table.ec-spark")];
+		expect(sparks).toHaveLength(3);
+		for (const s of sparks) expect(s.querySelectorAll(":scope > tbody > tr > td, :scope > tr > td").length).toBe(3);
+		for (const k of ["Clicks", "Impressions", "CTR"]) expect(mail.text).toContain(`${k} trend: \u2587\u2588\u2586`);
+		expect(mail.html).not.toContain("<svg");
+	});
+
+	it("the email groups a daily range into weekly columns and keeps the latest week whole", () => {
+		const d = dash([{ id: "l00001", report: "timeseries", kind: "line", metrics: ["visitors", "bounce_rate"], w: 3 }]);
+		const buckets = Array.from({ length: 30 }, (_, i) => `2026-03-${String(i + 1).padStart(2, "0")}`);
+		const tile: TileData = {
+			kind: "line",
+			metric: "visitors",
+			value: null,
+			buckets,
+			granularity: "day",
+			lines: [
+				{ key: "visitors", values: buckets.map((_, i) => (i < 23 ? 10 : 40)), compare: null },
+				{ key: "bounce_rate", values: buckets.map(() => null), compare: null },
+			],
+			rows: [],
+			columns: [],
+			notices: [],
+		};
+		const mail = renderEmail({ dashboard: d, tiles: [{ data: tile }], range: "30d", compare: false, adminUrl: "https://example.com/_emdash/admin", generatedAt: 1_773_000_000 });
+		const doc = parse(mail.html);
+		// A metric without any value draws no sparkline and prints no trend.
+		const sparks = [...doc.querySelectorAll("table.ec-spark")];
+		expect(sparks).toHaveLength(1);
+		const heights = [...(sparks[0]?.querySelectorAll("td.ec-now") ?? [])].map((c) => Number(c.getAttribute("height")));
+		expect(heights).toEqual([8, 8, 8, 8, 32]);
+		expect(mail.text).toContain("Visitors trend: \u2582\u2582\u2582\u2582\u2588");
+		expect(mail.text).not.toContain("Bounce rate trend");
+		expect(mail.text).toContain("Bounce rate, latest: -, previous: -");
 	});
 });

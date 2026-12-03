@@ -249,7 +249,7 @@ By default every page view, event and engagement update is written straight to t
 
 ## Cron Trigger
 
-The plugin runs six scheduled tasks. On Cloudflare the schedule is driven by a Cron Trigger on the Worker, which calls the same `scheduled()` handler that EmDash uses for scheduled publishing. If your Worker already has that handler, add a trigger in your Wrangler config:
+The plugin runs seven scheduled tasks. On Cloudflare the schedule is driven by a Cron Trigger on the Worker, which calls the same `scheduled()` handler that EmDash uses for scheduled publishing. If your Worker already has that handler, add a trigger in your Wrangler config:
 
 ```jsonc
 // wrangler.jsonc
@@ -268,6 +268,7 @@ The plugin runs six scheduled tasks. On Cloudflare the schedule is driven by a C
 | `search` | `7 */1 * * *` | Pulls Google Search Console and Bing data when connected; does nothing otherwise. A long pull continues through one-time tasks a minute later. |
 | `revenue` | `25,55 * * * *` | Reconciles the revenue summaries of closed days (at most 3 sites per run). |
 | `mail` | `15,35,45 * * * *` | Sends one due scheduled dashboard email. |
+| `alerts` | `40 * * * *` | Checks the due alert rules of one site and sends the notices ([alerts.md](alerts.md)). |
 
 The host runs every task that is due in the same tick one after another inside one invocation, and the platform's queries per invocation (Free plan: 50) are shared by them. The minutes above are chosen so that no two tasks are due together under a one-minute trigger; under a coarser trigger the turn rule above keeps it to one request-spending task per invocation.
 
@@ -289,7 +290,7 @@ A native plugin runs inside your site's process with the same access as the site
 
 - It reads and writes the database tables whose names start with `ca_`, its plugin storage and its key-value state. It reads content metadata for annotations and the collection report (`content:read`, `schema:read`).
 - It makes outbound requests only through EmDash's `ctx.http`, only to exact allowed hosts: `oauth2.googleapis.com`, `www.googleapis.com` and `ssl.bing.com` for Search, plus the host names of the connected sites you list. There is no wildcard and no other call. It sends no telemetry and phones nowhere else.
-- It sends email only through your site's own mail provider, and only when you schedule a dashboard.
+- It sends email only through your site's own mail provider, and only when you schedule a dashboard or an alert rule.
 - The code is plain TypeScript in `src/`, shipped in the package so you can read it. The release is published from CI with npm provenance.
 - The event path writes one statement for a page view or event before it answers (204 when stored, 503 with `Retry-After` when the database refused it); engagement updates are written after the answer. Pages never wait for the event path.
 

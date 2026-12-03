@@ -115,7 +115,7 @@ export function Notice({ tone = "info", label, children, action }: { tone?: Tone
 
 /**
  * Props of a table row that opens something: a click anywhere on it (not on its own links and controls, not after
- * selecting text), or Enter while the row has focus. The row is the one tab stop; its main button (`ROW_MAIN`) stays
+ * selecting text, not inside a menu it opened in a portal), or Enter while the row has focus. The row is the one tab stop; its main button (`ROW_MAIN`) stays
  * for screen readers and pointer users but leaves the tab order.
  */
 export function rowLink(open: () => void) {
@@ -123,6 +123,8 @@ export function rowLink(open: () => void) {
 		className: "ca-rowlink",
 		tabIndex: 0,
 		onClick: (e: MouseEvent) => {
+			// React bubbles portal events (a row menu's items) through the row; only clicks on the row's own DOM open it.
+			if (!(e.currentTarget as Node).contains(e.target as Node)) return;
 			if (!window.getSelection()?.toString() && !(e.target as Element).closest("button, a, input, select, textarea, label")) open();
 		},
 		onKeyDown: (e: KeyboardEvent) => {

@@ -167,6 +167,8 @@ export type Body = {
 	withAnnotations?: boolean | undefined;
 	/** `sites_summary`: an agent key's site restriction (empty or absent: every site of this database). */
 	allowedSites?: readonly string[] | undefined;
+	/** Internal (alert checks): the lean report run of `ReportRequest.lean`; never part of a public body. */
+	lean?: boolean | undefined;
 };
 
 /** Reports that embed their matching annotations. */
@@ -258,6 +260,7 @@ export async function answer(env: DataEnv, ctx: DataCtx, body: Body, preloaded?:
 			...(segB ? { compareFilters: [...segB.filters, ...body.query.filters], compareSegment: segB.ref } : {}),
 			...(body.limit !== undefined ? { limit: body.limit } : {}),
 			...(body.offset !== undefined ? { offset: body.offset } : {}),
+			...(body.lean ? { lean: true } : {}),
 		});
 	} catch (err) {
 		routeError(err);

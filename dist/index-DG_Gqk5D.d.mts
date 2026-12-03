@@ -44,10 +44,13 @@ declare const STORAGE: {
   shares: {
     indexes: string[];
   };
+  alerts: {
+    indexes: never[];
+  };
 };
 /**
  * Admin pages; each path is a key of `pages` in `src/admin/index.tsx`. Icon names resolve in the host nav icon map.
- * `group` puts the eleven pages in one sidebar folder "Analytics".
+ * `group` puts every page in one sidebar folder "Analytics".
  */
 declare const ADMIN_PAGES: readonly [{
   readonly path: "/";
@@ -98,6 +101,11 @@ declare const ADMIN_PAGES: readonly [{
   readonly path: "/annotations";
   readonly label: "Annotations";
   readonly icon: "calendar";
+  readonly group: "Analytics";
+}, {
+  readonly path: "/alerts";
+  readonly label: "Alerts";
+  readonly icon: "bell";
   readonly group: "Analytics";
 }, {
   readonly path: "/search";
@@ -155,6 +163,7 @@ declare const CRON_JOBS: {
   readonly search: "7 */1 * * *";
   readonly revenue: "25,55 * * * *";
   readonly mail: "15,35,45 * * * *";
+  readonly alerts: "40 * * * *";
 };
 /** Job names the `cron` hook handles: the schedules plus the one-shot Search continuation. */
 type CronJob = keyof typeof CRON_JOBS | (typeof CONTINUE_JOBS)[number] | typeof MOVE_CRON;
@@ -210,6 +219,9 @@ declare function createPlugin(options?: PluginOptions): import("emdash").Resolve
   };
   shares: {
     indexes: string[];
+  };
+  alerts: {
+    indexes: never[];
   };
 }>;
 export { cronDispatcher as _, CRON_JOBS as a, CronJob as c, PLUGIN_LABELS as d, SAME_INVOCATION_MS as f, createPlugin as g, cookielessAnalytics as h, CAPABILITIES as i, HEAVY_JOBS as l, TURN_REQUESTS as m, ADMIN_WIDGETS as n, CRON_TIMEOUT_MS as o, STORAGE as p, ALLOWED_HOSTS as r, CronEvent as s, ADMIN_PAGES as t, KV_CRON_OWED as u, ensureCron as v, resetCronTurns as y };

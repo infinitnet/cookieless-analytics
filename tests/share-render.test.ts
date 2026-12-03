@@ -450,3 +450,58 @@ describe("Search Satisfaction score on the shared page", () => {
 		expect(doc.querySelector("footer")?.textContent).toContain("Pogo-sticking, returned from search, search re-entry and back/forward loads are estimates from browser navigation signals.");
 	});
 });
+
+describe("impact tiles on the Search Satisfaction score on the shared page", () => {
+	// Built as stored: the schema test pins that these tiles validate.
+	const dashboard = {
+		id: "abcdefabcdef",
+		site: "default",
+		v: 1,
+		name: "Snippets",
+		tiles: [
+			{ id: "i00001", report: "impact", kind: "kpi", metric: "score", params: { annotation: "latest", report: "satisfaction" }, w: 1 },
+			{ id: "i00002", report: "impact", kind: "kpi", metric: "score", params: { annotation: "latest", report: "satisfaction" }, w: 1 },
+			{ id: "i00003", report: "impact", kind: "line", metrics: ["score"], params: { annotation: "latest", report: "satisfaction" }, w: 1 },
+		],
+		defaults: { range: "30d", compare: "none", filters: [] },
+		viewer: { ranges: ["30d"], compare: false },
+		created: 1,
+		updated: 1,
+	} as unknown as Dashboard;
+	const impact = { before: 0.21, after: 0.25, complete: true, daysAfter: 14, day: "2026-10-10" };
+	const low = "Low sample: under 30 measured sessions, the sample minimum.";
+	const tiles = [
+		td({ kind: "kpi", metric: "score", value: 0.25, compare: { score: 0.21 }, impact }),
+		td({ kind: "kpi", metric: "score", value: 0.25, compare: { score: 0.21, low_sample: true }, impact, note: low }),
+		td({ kind: "line", metric: "score", buckets: buckets.slice(0, 3), lines: [{ key: "score", values: [0.2, null, -0.05], compare: null }], impact: { ...impact, day: "2026-10-02" }, note: low }),
+	];
+
+	it("prints the score and its change in points; a low sample window shows no change and the low sample line", () => {
+		const html = renderShared({ dashboard, tiles, range: "30d", compare: false, ranges: ["30d"], allowCompare: false, generatedAt: 1_793_000_000 });
+		const doc = parse(html);
+		const [ok, small, chart] = [...doc.querySelectorAll("section")] as HTMLElement[];
+		expect(ok?.querySelector(".kpi")?.textContent).toBe("25");
+		expect(ok?.textContent).toContain("Before: 21");
+		expect(ok?.querySelector(".better")?.textContent).toBe("\u2191 +4 points better");
+		expect(ok?.textContent).toContain("from 21");
+		expect(ok?.textContent).not.toContain("%");
+		expect(ok?.textContent).not.toContain("Low sample");
+		expect(small?.querySelector(".kpi")?.textContent).toBe("25");
+		expect(small?.querySelector(".same")?.textContent).toBe("No comparison");
+		expect(small?.querySelector(".better, .worse")).toBeNull();
+		expect(small?.textContent).toContain(low);
+		expect(chart?.querySelector('[data-series="score"]')).not.toBeNull();
+		expect(chart?.querySelector('[data-marker="2026-10-02"]')).not.toBeNull();
+		expect(chart?.textContent).toContain(low);
+		const foot = doc.querySelector("footer")?.textContent ?? "";
+		expect(foot).toContain(CAVEATS.satisfaction_estimate);
+		expect(foot).toContain("Before and after comparisons show correlation, not causation.");
+		expect(html).not.toMatch(/\u2014|\u2013/);
+	});
+
+	it("the estimate caveat comes with an impact tile over Search Satisfaction only", () => {
+		const other = { ...dashboard, tiles: [{ id: "i00001", report: "impact", kind: "kpi", metric: "sessions", params: { annotation: "latest", report: "overview" }, w: 1 }] } as unknown as Dashboard;
+		expect(footnotes({ dashboard: other, tiles: [td({ kind: "kpi", metric: "sessions", value: 1 })] })).not.toContain(CAVEATS.satisfaction_estimate);
+		expect(footnotes({ dashboard, tiles })).toContain(CAVEATS.satisfaction_estimate);
+	});
+});

@@ -109,7 +109,7 @@ const queries = () => calls.filter((c) => c.route === "data/query").map((c) => c
 describe("Overview", () => {
 	it("is the root admin page and matches the descriptor", () => {
 		expect(Object.keys(pages)).toEqual(ADMIN_PAGES.map((p) => p.path));
-		expect(cookielessAnalytics().adminPages?.map((p) => p.path)).toEqual(["/", "/dashboards", "/pages", "/satisfaction", "/sources", "/audience", "/behavior", "/revenue", "/links", "/annotations", "/search", "/config", "/data", "/settings"]);
+		expect(cookielessAnalytics().adminPages?.map((p) => p.path)).toEqual(["/", "/dashboards", "/pages", "/satisfaction", "/sources", "/audience", "/behavior", "/revenue", "/links", "/annotations", "/alerts", "/search", "/config", "/data", "/settings"]);
 		expect(pages["/"]).toBe(Overview);
 		expect(Object.keys(widgets)).toEqual(ADMIN_WIDGETS.map((w) => w.id));
 		expect(cookielessAnalytics().adminWidgets).toEqual([{ id: "today", title: "Cookieless Analytics", size: "third" }]);

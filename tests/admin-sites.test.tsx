@@ -381,6 +381,6 @@ describe("per-site admin behavior", () => {
 	});
 
 	it("adds no admin page", () => {
-		expect(ADMIN_PAGES.map((p) => p.path)).toEqual(["/", "/dashboards", "/pages", "/satisfaction", "/sources", "/audience", "/behavior", "/revenue", "/links", "/annotations", "/search", "/config", "/data", "/settings"]);
+		expect(ADMIN_PAGES.map((p) => p.path)).toEqual(["/", "/dashboards", "/pages", "/satisfaction", "/sources", "/audience", "/behavior", "/revenue", "/links", "/annotations", "/alerts", "/search", "/config", "/data", "/settings"]);
 	});
 });

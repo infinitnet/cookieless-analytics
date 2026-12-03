@@ -103,7 +103,7 @@ export const IMPACT_METRICS: Record<ImpactReport, readonly string[]> = {
 	pages: ["pageviews", "visitors", "avg_time", "exit_rate"],
 	goals: ["completions", "converting", "conversion_rate"],
 	events: ["events", "sessions", "rate"],
-	satisfaction: ["sessions", "measured", "avg_duration", "long_clicks", "short_clicks", "bad_experiences", "pogo_sticks", "returned_from_search", "pct_long", "pct_short", "pct_bad", "pogo_stick_rate", "returned_from_search_rate", "search_reentry_rate", "back_nav_rate"],
+	satisfaction: ["score", "sessions", "measured", "avg_duration", "long_clicks", "short_clicks", "bad_experiences", "pogo_sticks", "returned_from_search", "pct_long", "pct_short", "pct_bad", "pogo_stick_rate", "returned_from_search_rate", "search_reentry_rate", "back_nav_rate"],
 	search_overview: SEARCH,
 	search_pages: SEARCH,
 	search_queries: SEARCH,

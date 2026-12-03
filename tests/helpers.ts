@@ -1,4 +1,5 @@
 import Database from "better-sqlite3";
+import { PluginStorageRepository } from "emdash/internal/plugins/host";
 import { Kysely, SqliteDialect } from "kysely";
 import type { KvLike } from "../src/core/crypto.js";
 import { type Db, fromKysely } from "../src/db/adapter.js";
@@ -398,4 +399,24 @@ h.value ->> 'nt' AS nav, h.value ->> 'x' AS exit, h.value ->> 's' AS scroll, s.h
 FROM ca_sessions s CROSS JOIN json_each(s.hits) h WHERE h.value ->> 't' IS NOT NULL) e WHERE ${where} ORDER BY e.ts, e.id`,
 		)
 		.all(...params) as Array<Record<string, unknown>>;
+}
+
+/**
+ * A plugin storage collection on the host's own repository (`PluginStorageRepository`) over SQLite, with the given
+ * declared indexes: a `where` or `orderBy` outside them throws as on a live install. `statements` counts its queries.
+ */
+export function hostColl(collection: string, indexes: Array<string | string[]>) {
+	let n = 0;
+	const raw = new Database(":memory:");
+	raw.exec(
+		"CREATE TABLE _plugin_storage (plugin_id TEXT NOT NULL, collection TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, revision TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (plugin_id, collection, id))",
+	);
+	const db = new Kysely<any>({
+		dialect: new SqliteDialect({ database: raw }),
+		log: (e) => {
+			if (e.level === "query") n++;
+		},
+	});
+	const coll = new PluginStorageRepository(db as never, "cookieless-analytics", collection, indexes);
+	return { coll, statements: () => n, reset: () => void (n = 0) };
 }

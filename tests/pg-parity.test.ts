@@ -136,6 +136,9 @@ async function scenario(db: Db, kv: Kv): Promise<Result> {
 			const q = { report: r, query: QuerySchema.parse({ from: "2026-06-01", to: "2026-06-10", ...compare }), limit: 50, ...(REPORT_PARAMS[r] ? { params: REPORT_PARAMS[r] } : {}) };
 			await runOne(`${mode}:${r}`, mode === "raw" ? report : { ...report, rawFrom: "2030-01-01" }, q);
 		}
+	// Search Satisfaction as an impact target: the lean totals run and the score with its daily series.
+	await runOne("lean:satisfaction", report, { report: "satisfaction", query: QuerySchema.parse({ from: "2026-06-01", to: "2026-06-10" }), limit: 50, lean: true });
+	await runOne("impact:score", report, { report: "impact", query: QuerySchema.parse({ from: "2026-06-01", to: "2026-06-10" }), params: { report: "satisfaction", metric: "score", at: "2026-06-06", window: 7, scope: "none" } });
 	const filters = [
 		[{ dim: "country", op: "is", values: ["DE"] }],
 		[{ dim: "page", op: "contains", values: ["blog"] }],
@@ -215,6 +218,9 @@ describe("SQLite and Postgres give the same results", () => {
 		expect((lite.counts as Record<string, number>).pageviews).toBeGreaterThan(500);
 		const ok = Object.values(lite.reports).filter((r) => !(typeof r === "string" && r.startsWith("ERR")));
 		expect(ok.length).toBeGreaterThan(90);
+		expect(lite.reports["lean:satisfaction"]).toMatchObject({ rows: [], min_measured: 30 });
+		expect(lite.reports["impact:score"]).toMatchObject({ delta_pct: null, min_measured: 30, marker: "2026-06-06", measured: { base: "measured" } });
+		expect((lite.reports["impact:score"] as { series: unknown[] }).series).toHaveLength(13);
 	});
 
 	it("Postgres through a Hyperdrive binding and fromPg, in one request scope", async () => {

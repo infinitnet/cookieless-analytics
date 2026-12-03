@@ -10,6 +10,7 @@ export const WIKI_PAGES = [
 	"Search-Satisfaction",
 	"Links-Report",
 	"Annotations-and-Impact",
+	"Alerts",
 	"Data-Page",
 	"Settings-Reference",
 	"Definitions",

@@ -93,7 +93,7 @@ describe("MCP tools", () => {
 		expect(doc.reports.find((r) => r.name === "sites_summary")).toEqual({ name: "sites_summary", kind: "traffic", scopes: ["read:analytics"] });
 	});
 
-	it("leave the descriptor with fourteen pages", () => {
-		expect(ADMIN_PAGES).toHaveLength(14);
+	it("leave the descriptor with fifteen pages", () => {
+		expect(ADMIN_PAGES).toHaveLength(15);
 	});
 });

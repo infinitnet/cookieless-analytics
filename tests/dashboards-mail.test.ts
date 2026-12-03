@@ -5,12 +5,13 @@ import type { Db } from "../src/db/adapter.js";
 import { BUDGET_LINE } from "../src/dashboards/email.js";
 import { checkSchedule, isoWeekday, mailDeps, type MailTickCtx, nextDue, runMailTick } from "../src/dashboards/mail.js";
 import { type Dashboard, DashboardSchema, EmailSettings, MAIL_STATEMENT_BUDGET, type Tile } from "../src/dashboards/schema.js";
+import { invalidateRegistry } from "../src/multisite/registry.js";
 import { clearReportCache } from "../src/query/reports/index.js";
 import type { Settings } from "../src/settings.js";
 import { memColl, T0 } from "./agent.helpers.js";
 import { kpi } from "./fixtures/dashboards.js";
 import { seed } from "./fixtures/seed.js";
-import { MemoryKv, schemaDb } from "./helpers.js";
+import { MemoryKv, schemaDb, sitesColl } from "./helpers.js";
 
 const at = (day: string, hour: number, tz = "UTC", min = 0) => zonedToEpoch(day, hour, tz) + min * 60;
 
@@ -160,6 +161,24 @@ describe("mail tick", () => {
 		expect(rec.email).not.toHaveProperty("emailNext");
 		expect(rec.email).toMatchObject({ lastSent: now });
 		expect(rec.email?.pending).toBeUndefined();
+	});
+
+	it("names the site in the header and the recipient line: the host name for the local site, the client site's name for a client site", async () => {
+		const named = (siteName?: string) => ({ ...mailDeps({ db: async () => counted(env.db), settings: async () => settings }, { input: null, storage: { segments: memColl(), goals: memColl(), sites: sitesColl([{ id: "blog", label: "The Blog" }]) }, kv }, settings, "https://example.org", siteName), kv, dashboards, now, email: { send: async (m: Record<string, unknown>) => void sent.push(m) } });
+		invalidateRegistry();
+		await runMailTick(named("Example Shop"));
+		expect(sent[0]?.text).toMatch(/^Example Shop\n/);
+		expect(sent[0]?.html).toContain("Example Shop");
+		expect(sent[0]?.text).not.toContain("this site");
+		sent = [];
+		dashboards.items.set("bbbbbbbbbbbb", { ...record("bbbbbbbbbbbb"), site: "blog" });
+		await runMailTick(named("Example Shop"));
+		expect(sent[0]?.text).toMatch(/^The Blog\n/);
+		// Without a host name the local site stays "this site".
+		sent = [];
+		dashboards.items.set("cccccccccccc", { ...record("cccccccccccc"), email: schedule(), emailNext: T0 + 120 });
+		await runMailTick(named(undefined));
+		expect(sent[0]?.text).toContain("this site");
 	});
 
 	it("never sends twice for one period: the second tick takes the next due dashboard, the third nothing", async () => {

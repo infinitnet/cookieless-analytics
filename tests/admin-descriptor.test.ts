@@ -7,8 +7,9 @@ import { ADMIN_PAGES, ADMIN_WIDGETS, cookielessAnalytics, createPlugin, PLUGIN_L
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
 
 describe("admin labeling", () => {
-	it("fourteen pages (Settings last), every one in the Analytics folder, titles without the product name", () => {
-		expect(ADMIN_PAGES).toHaveLength(14);
+	it("fifteen pages (Settings last), every one in the Analytics folder, titles without the product name", () => {
+		expect(ADMIN_PAGES).toHaveLength(15);
+		expect(ADMIN_PAGES.at(-1)?.path).toBe("/settings");
 		for (const p of ADMIN_PAGES) {
 			expect(p.group, p.path).toBe("Analytics");
 			expect(p.label).not.toMatch(/cookieless/i);

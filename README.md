@@ -44,6 +44,7 @@ Most cookieless tools count page views and stop there. Cookieless Analytics is a
 - **Annotations with measured impact.** An annotation marks a release or a publish, and any metric compares before and after it. [Annotations](docs/annotations.md)
 - **Search Satisfaction.** Search Satisfaction is an approximation of how a click-based system such as Navboost could rate your pages: long and short clicks, bad experiences and estimated pogo-sticking from search visits, labeled as estimates. [Search Satisfaction](docs/sessions.md#search-satisfaction-metrics)
 - **Dashboards you can share.** A share link opens a read-only plain HTML page with no script, no cookie and an optional password. Any dashboard can also go out by scheduled email. [Dashboards](docs/dashboards.md)
+- **Alerts by email.** An alert rule watches sessions, goals, funnels, Search, Search Satisfaction, not found pages or revenue, combines conditions with AND and OR, and emails you when it fires, with pills, bars and sparklines. [Alerts](docs/alerts.md)
 - **Built for agents.** Cookieless Analytics offers scoped API keys, an OpenAPI description and MCP tools through your EmDash site. [Agent API](docs/AGENTS.md)
 - **Many sites, one admin.** One admin reads client sites in the same database and connected EmDash installs through their agent API. [Multi-site](docs/multi-site.md)
 - **Deliberately small.** Cookieless Analytics has no heatmaps, session replay, user profiles or cross-day returning visitors.
@@ -118,7 +119,7 @@ Then redeploy.
 - **Head tag.** Your layout must render EmDash's `EmDashHead`, which emits the plugin's one script tag.
 - **Runtime.** Cloudflare Workers with D1 is the primary target. Node with SQLite, libSQL or Postgres works wherever the same SQL runs.
 - **Postgres.** On Cloudflare the analytics tables can also live in Postgres through a Hyperdrive binding ([Postgres through Hyperdrive](docs/install.md#postgres-through-hyperdrive)).
-- **Cron Trigger.** Set a Cron Trigger of `* * * * *` so daily summaries, retention, salt rotation, Search sync, the revenue reconcile and scheduled email run. Every 15 minutes also works: the background tasks then take turns and run about once an hour each ([Cron Trigger](docs/install.md#cron-trigger)).
+- **Cron Trigger.** Set a Cron Trigger of `* * * * *` so daily summaries, retention, salt rotation, Search sync, the revenue reconcile, scheduled email and alerts run. Every 15 minutes also works: the background tasks then take turns and run about once an hour each ([Cron Trigger](docs/install.md#cron-trigger)).
 - **Capacity profile.** Set the `capacityProfile` setting: Small on the Workers Free plan, Standard (default) on Workers Paid, Dedicated when the analytics tables have their own database.
 - **Encryption key.** Set `EMDASH_ENCRYPTION_KEY` before you store Search secrets (Google client secret, refresh token, service account key, Bing API key). The host encrypts them with it.
 
@@ -132,7 +133,7 @@ A native plugin runs inside your site's process with the same access as the site
 
 - **Telemetry.** Cookieless Analytics sends no telemetry.
 - **Network calls.** Cookieless Analytics calls only the Search providers you configure (Google and Bing) and the connected sites you declare. Every call goes through EmDash's `ctx.http` with exact allowed hosts, never a wildcard.
-- **Email.** Cookieless Analytics sends email only when you schedule a dashboard email, and only through the mail provider your EmDash site already has configured. It never talks to a mail service itself.
+- **Email.** Cookieless Analytics sends email only when you schedule a dashboard email or create an alert rule, and only through the mail provider your EmDash site already has configured. It never talks to a mail service itself.
 
 ### Registry companion
 
@@ -195,6 +196,7 @@ Details: [packages/companion/README.md](packages/companion/README.md) and the wi
 
 - **Dashboards and sharing.** A dashboard holds up to 12 tiles from the existing reports and starts from one of fourteen built-in templates. A share link is read-only, with an optional password and expiry. [Dashboards and sharing](https://github.com/infinitnet/cookieless-analytics/wiki/Dashboards-and-Sharing), [dashboards.md](docs/dashboards.md)
 - **Scheduled email.** Any dashboard goes out weekly or monthly by email, and a weekly digest takes one click. Mail goes through your site's own mail provider. [email.md](docs/email.md)
+- **Alerts.** Alert rules check a metric once a day against a threshold or an earlier period and email the recipients when they fire. [Alerts](https://github.com/infinitnet/cookieless-analytics/wiki/Alerts), [alerts.md](docs/alerts.md)
 - **Multi-site.** One site switcher covers the local site, client sites through a snippet and connected EmDash installs, with an All sites table of every site you measure. [Multi site and Sites view](https://github.com/infinitnet/cookieless-analytics/wiki/Multi-Site-and-Sites-View), [multi-site.md](docs/multi-site.md), [client-sites.md](docs/client-sites.md)
 - **Agent API and MCP.** Scoped keys open one `query` endpoint for every report, plus annotations, dashboards, server-side events and MCP tools. [Agent API and MCP](https://github.com/infinitnet/cookieless-analytics/wiki/Agent-API-and-MCP), [AGENTS.md](docs/AGENTS.md), [mcp.md](docs/mcp.md)
 - **Other plugins.** Other plugins use `recordEvent` in process, the current session through a public route, plugin detection and the page script's window API. [Events](https://github.com/infinitnet/cookieless-analytics/wiki/Events), [integration.md](docs/integration.md)
@@ -384,6 +386,7 @@ Details: [docs/AGENTS.md](docs/AGENTS.md), [docs/openapi.json](docs/openapi.json
 | [content.md](docs/content.md) | Collections report, site search, the editor panel |
 | [dashboards.md](docs/dashboards.md) | Dashboards, templates, share links and their headers |
 | [email.md](docs/email.md) | Scheduled dashboard email and the weekly digest |
+| [alerts.md](docs/alerts.md) | Alert rules, conditions, when they are checked and the alert email |
 | [client-sites.md](docs/client-sites.md) | Measuring other sites with the script tag |
 | [multi-site.md](docs/multi-site.md) | Local, client and connected sites, the All sites table |
 | [integration.md](docs/integration.md) | Events from other plugins and your server code, the Links convention |

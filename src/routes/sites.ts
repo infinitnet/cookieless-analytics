@@ -93,29 +93,49 @@ export interface SitesEnv {
 }
 
 /** Collections whose records belong to one site. User agent rules are one set per install and stay. */
-const SITE_COLLECTIONS = ["dashboards", "shares", "goals", "funnels", "segments", "channel_rules", "annotations"] as const;
+const SITE_COLLECTIONS = ["dashboards", "shares", "goals", "funnels", "segments", "channel_rules", "annotations", "alerts"] as const;
 
 interface SiteColl {
-	query(o: { where: Record<string, unknown>; limit: number }): Promise<{ items: Array<{ id: string }>; hasMore: boolean }>;
+	query(o: { where?: Record<string, unknown>; limit: number; cursor?: string }): Promise<{ items: Array<{ id: string; data?: unknown }>; cursor?: string; hasMore: boolean }>;
 	delete(id: string): Promise<boolean>;
 	deleteMany?(ids: string[]): Promise<number>;
 }
 
+/** Collections without a `site` index: their records are listed whole (paged with the cursor) and matched in memory. */
+const UNINDEXED: ReadonlySet<string> = new Set(["alerts"]);
+
+async function deleteIds(c: SiteColl, ids: string[]): Promise<void> {
+	if (c.deleteMany) await c.deleteMany(ids);
+	else for (const id of ids) await c.delete(id);
+}
+
 /**
  * Every record of a deleted site: its dashboards (and with them their email schedule), share links, goals, funnels,
- * segments, channel rules and annotations. Once the id no longer binds they could not be listed or removed.
+ * segments, channel rules, annotations and alert rules. Once the id no longer binds they could not be listed or removed.
  */
 async function deleteSiteRecords(storage: SitesCtx["storage"], site: string): Promise<void> {
 	for (const name of SITE_COLLECTIONS) {
 		const c = storage?.[name] as SiteColl | undefined;
 		if (!c) continue;
+		if (UNINDEXED.has(name)) {
+			// Alert rules: at most `MAX_ALERTS_PER_INSTALL` in the install, so this is one page.
+			const ids: string[] = [];
+			let cursor: string | undefined;
+			for (let more = true; more; ) {
+				const page = await c.query({ limit: 100, ...(cursor ? { cursor } : {}) });
+				for (const it of page.items) if ((it.data as { site?: unknown } | null | undefined)?.site === site) ids.push(it.id);
+				cursor = page.cursor;
+				more = page.hasMore && !!cursor;
+			}
+			if (ids.length) await deleteIds(c, ids);
+			continue;
+		}
 		// Each page is deleted before the next query, so the first page is always the next one.
 		for (let more = true; more; ) {
 			const page = await c.query({ where: { site }, limit: 100 });
 			const ids = page.items.map((i) => i.id);
 			if (!ids.length) break;
-			if (c.deleteMany) await c.deleteMany(ids);
-			else for (const id of ids) await c.delete(id);
+			await deleteIds(c, ids);
 			more = page.hasMore;
 		}
 	}

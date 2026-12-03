@@ -42,6 +42,7 @@ const SHOTS = [
 	["search-satisfaction", "/satisfaction", "", {}, [1440]],
 	["links", "/links", "", {}, [1440]],
 	["annotations", "/annotations", "", {}, [1440, 390]],
+	["alerts", "/alerts", "", {}, [1440, 390]],
 	["search", "/search", "", {}, [1440, 390]],
 	["search-connect", "/search", "", { search: "notconnected" }, [1440]],
 	["dashboards", "/dashboards", "", {}, [1440]],

@@ -521,6 +521,19 @@ export const ADMIN_CSS = `@layer components {
 /* A notice placed straight into a table cell (block layout, no grid gap) keeps a gap from what sits above and below it. */
 .ca-root td > .ca-notice { margin-block: var(--ca-2); }
 .ca-impact-context { grid-template-columns: repeat(3, auto); }
+/* Alerts page: condition cards, a threshold with its unit, the rule sentence column, 44 px targets on touch and narrow screens. */
+.ca-alert-cond, .ca-alert-nested { background: var(--ca-sunken); }
+.ca-alert-nested > .ca-alert-cond { background: var(--ca-surface); }
+.ca-alert-line { align-items: end; }
+.ca-alert-value { display: inline-flex; align-items: center; gap: var(--ca-2); }
+.ca-alert-suffix { font-size: 13px; color: var(--ca-muted-text); }
+.ca-alerts-table .ca-alert-sentence { white-space: normal; min-width: 240px; }
+.ca-alert-result[data-result="met"] { font-weight: 600; }
+.ca-alert-recipients > textarea { width: 100%; max-width: 420px; }
+@media (pointer: coarse), (max-width: 640px) {
+	.ca-alerts :where(button, select, input:not([type=checkbox], [type=radio]), .ca-check, .ca-disclosure-toggle) { min-height: 44px; }
+	.ca-alerts .ca-kebab { min-width: 44px; }
+}
 @media (prefers-reduced-motion: reduce) { .ca-root * { transition: none !important; } }
 }`;
 

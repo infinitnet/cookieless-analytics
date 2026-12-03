@@ -63,6 +63,8 @@ export const MIN_COUNT = 20;
 export const MIN_BASE = 50;
 /** A rate or average that moved less than this share of its before value is flat. */
 export const FLAT_SHARE = 0.05;
+/** A Search Satisfaction score whose two printed figures differ by less than this many points is flat. */
+export const FLAT_POINTS = 2;
 
 /** The fields of an impact answer the verdict reads. */
 export interface ImpactFigures {
@@ -72,18 +74,30 @@ export interface ImpactFigures {
 	after?: number | null;
 	notable?: boolean;
 	measured?: { before: number | null; after: number | null };
+	/** Search Satisfaction score only: either window has fewer measured sessions than the sample minimum. */
+	low_sample?: boolean;
 }
 
 /**
  * Up, Down or Flat from equal complete windows; Too early while the after window is short; Not enough data
  * when a value is missing or the base is small. Counts use the `notable` noise rule of the impact report,
- * rates and averages a 5 percent band. The verdict is the raw direction: `good` says whether it is good news.
+ * rates and averages a 5 percent band. The Search Satisfaction score (a signed fraction shown in points) needs
+ * the sample minimum in both windows (`low_sample`) and is flat under `FLAT_POINTS`, compared on the printed
+ * points. The verdict is the raw direction: `good` says whether it is good news.
  */
 export function verdictOf(metric: string, f: ImpactFigures): { verdict: Verdict; good: boolean | null } {
 	if (f.days_after < f.window) return { verdict: "too_early", good: null };
 	const b = f.before ?? null;
 	const a = f.after ?? null;
 	if (b === null || a === null) return { verdict: "no_data", good: null };
+	if (metric === "score") {
+		if (f.low_sample) return { verdict: "no_data", good: null };
+		const pa = Math.round(a * 100);
+		const pb = Math.round(b * 100);
+		if (Math.abs(pa - pb) < FLAT_POINTS) return { verdict: "flat", good: null };
+		const verdict = pa > pb ? "up" : "down";
+		return { verdict, good: verdict === "up" };
+	}
 	let flat: boolean;
 	if (COUNT_METRICS.has(metric)) {
 		if (a + b < MIN_COUNT) return { verdict: "no_data", good: null };

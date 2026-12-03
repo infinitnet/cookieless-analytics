@@ -151,7 +151,7 @@ describe("normalizeSettings", () => {
 		expect(settingsSchema.satisfactionMinMeasured).toMatchObject({
 			type: "number",
 			label: "Search Satisfaction sample minimum",
-			description: "Fewest measured sessions a landing page needs to be ranked as a best or worst page. A score under it is marked low sample.",
+			description: "Fewest measured sessions a landing page needs to be ranked as a best or worst page. A score under it is marked low sample. An annotation impact on the score needs it in both windows.",
 			default: 30,
 			min: 10,
 			max: 500,

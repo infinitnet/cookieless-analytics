@@ -131,5 +131,6 @@ Overview, Pages, Sources, Audience, Search Satisfaction, Search, Revenue and Lin
 - [How Visits Are Counted](How-Visits-Are-Counted)
 - [Dashboards and Sharing](Dashboards-and-Sharing)
 - [Annotations and Impact](Annotations-and-Impact)
+- [Alerts](Alerts)
 - [Multi-Site and Sites View](Multi-Site-and-Sites-View)
 - [Data Page](Data-Page)

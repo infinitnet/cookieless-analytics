@@ -2,6 +2,7 @@ import { type AgentCtx, type AgentEnv, agentRoutes } from "../src/agent/routes.j
 import { createRateLimiter } from "../src/keys/ratelimit.js";
 import type { Scope } from "../src/keys/scopes.js";
 import { createKey } from "../src/keys/store.js";
+import { STORAGE } from "../src/index.js";
 import type { Settings } from "../src/settings.js";
 import type { schemaDb } from "./helpers.js";
 
@@ -17,13 +18,21 @@ const matches = (data: Record<string, unknown>, where: Where = {}) =>
 		return data[k] === v;
 	});
 
-/** In-memory storage collection: equality and range where clauses, `orderBy`, put counter. */
-export function memColl(seed: Record<string, unknown> = {}) {
+/**
+ * In-memory storage collection: equality and range where clauses, `orderBy`, put counter. With `indexes`, a `where`
+ * or `orderBy` field outside them throws, as the host's storage query does for an undeclared index.
+ */
+export function memColl(seed: Record<string, unknown> = {}, opts: { indexes?: ReadonlyArray<string | readonly string[]> } = {}) {
 	const items = new Map<string, unknown>(Object.entries(seed));
+	const indexed = opts.indexes ? new Set(opts.indexes.flat()) : null;
+	const check = (fields: string[]) => {
+		for (const k of fields) if (indexed && !indexed.has(k)) throw new Error(`Cannot query on non-indexed field "${k}".`);
+	};
 	const c = {
 		items,
 		puts: 0,
 		async query(o?: { where?: Where; limit?: number; orderBy?: Record<string, "asc" | "desc"> }) {
+			check([...Object.keys(o?.where ?? {}), ...Object.keys(o?.orderBy ?? {})]);
 			const all = [...items].filter(([, d]) => matches(d as Record<string, unknown>, o?.where)).map(([id, data]) => ({ id, data }));
 			for (const [k, dir] of Object.entries(o?.orderBy ?? {})) all.sort((a, b) => (((a.data as Record<string, number>)[k] ?? 0) - ((b.data as Record<string, number>)[k] ?? 0)) * (dir === "asc" ? 1 : -1));
 			return { items: all.slice(0, o?.limit ?? 50), hasMore: all.length > (o?.limit ?? 50) };
@@ -51,6 +60,9 @@ export function memColl(seed: Record<string, unknown> = {}) {
 	};
 	return c;
 }
+
+/** The alert rules collection as declared: no index, so any `where` or `orderBy` throws like the host. */
+export const alertsColl = (seed: Record<string, unknown> = {}) => memColl(seed, { indexes: STORAGE.alerts.indexes });
 
 export const T0 = 1_773_360_000; // 2026-03-13T00:00:00Z, the day after the seeded range
 

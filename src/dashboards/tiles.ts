@@ -42,7 +42,7 @@ export interface TileData {
 	otherCurrencies?: Array<{ currency: string; revenue: number; orders: number }>;
 	/** A footer line of the tile, for example the terms a shared page leaves out. */
 	footnote?: string;
-	/** A line under a number tile: a Score figure that rests on fewer measured sessions than the sample minimum. */
+	/** A line under a number tile: a Score figure, or a window of an impact on the score, that rests on fewer measured sessions than the sample minimum. */
 	note?: string;
 }
 
@@ -52,6 +52,8 @@ export const lowSampleRow = (r: Record<string, unknown>): boolean => r.low_sampl
 export const scoreNote = (key: string, r: Record<string, unknown>): string | null => (key === "score" && lowSampleRow(r) ? LOW_SAMPLE : null);
 /** Why a Score tile shows no change: the comparison's own score rests on too few measured sessions. */
 export const LOW_SAMPLE_COMPARE = "The comparison has fewer measured sessions than the sample minimum, so its score is no base for a change.";
+/** Why an impact tile on the score shows no change: a window rests on too few measured sessions. */
+export const LOW_SAMPLE_WINDOW = "A window has fewer measured sessions than the sample minimum, so the score is no base for a change.";
 
 /** One line of a `line` or `area` tile; `compare` is the comparison aligned by index, null without one. */
 export interface TileLine {
@@ -180,7 +182,7 @@ const REPORT_TITLES: Partial<Record<string, string>> = {
 /** The change of a KPI or impact tile against its comparison; null with no comparison. */
 export function tileChange(d: TileData): Change | null {
 	if (d.compare === undefined || !d.metric) return null;
-	if (d.metric === "score" && d.compare?.low_sample === true) return describeChange(d.metric, d.value, null, { format: valueFormat(d.metric, d.currency), reason: LOW_SAMPLE_COMPARE });
+	if (d.metric === "score" && d.compare?.low_sample === true) return describeChange(d.metric, d.value, null, { format: valueFormat(d.metric, d.currency), reason: d.impact ? LOW_SAMPLE_WINDOW : LOW_SAMPLE_COMPARE });
 	return describeChange(d.metric, d.value, d.compare?.[d.metric], { format: valueFormat(d.metric, d.currency), base: rateBase(d.compare) });
 }
 
@@ -230,7 +232,11 @@ function tileFigures(tile: Tile, result: ReportResult, opts: { goalName?: string
 		const v = (k: string) => n(d[k]);
 		out.impact = { before: v("before"), after: v("after"), complete: d.complete === true, daysAfter: v("days_after") ?? 0, day: String(d.day ?? ""), ...(typeof d.notable === "boolean" ? { notable: d.notable } : {}) };
 		out.value = v("after");
-		if (m) out.compare = { [m]: v("before") };
+		// An impact on the score with a window under the sample minimum: no change, and the low sample line under the number.
+		const ls = d.low_sample as { before?: unknown; after?: unknown } | undefined;
+		const lowSample = m === "score" && (ls?.before === true || ls?.after === true);
+		if (m) out.compare = { [m]: v("before"), ...(lowSample ? { low_sample: true } : {}) };
+		if (lowSample) out.note = lowSampleLine(typeof d.min_measured === "number" ? d.min_measured : SATISFACTION_MIN_MEASURED);
 		if (tile.kind === "line" && m) {
 			out.buckets = series.map((p) => String(p.t));
 			out.lines = [{ key: m, values: series.map((p) => n(p.value)), compare: null }];

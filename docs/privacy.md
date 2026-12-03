@@ -69,7 +69,7 @@ Rows are written only for human visits. Every table has a `site` column.
 
 **`ca_meta`**: only in an own analytics database ([install.md](install.md#own-database-for-analytics)): the schema version. No visitor data.
 
-**Plugin storage** (configuration, never visitor data): goals, funnels, segments, channel rules, user agent rules, annotations, API keys (a label, scopes and a hash; never the secret), client sites (name, host names, public site key, search mapping, whether the site is linked to this site), dashboards (layout and filters; recipients of a scheduled email are kept here) and shares (a hash of the link, an optional password verifier, an expiry and two counters; never the link or the password).
+**Plugin storage** (configuration, never visitor data): goals, funnels, segments, channel rules, user agent rules, annotations, API keys (a label, scopes and a hash; never the secret), client sites (name, host names, public site key, search mapping, whether the site is linked to this site), dashboards (layout and filters; recipients of a scheduled email are kept here), alert rules (name, conditions on report figures, cooldown, the last check's status and figures, when it last notified; recipients of an alert are kept here) and shares (a hash of the link, an optional password verifier, an expiry and two counters; never the link or the password).
 
 **Key-value state**: the daily salts (`salt:<day>`), the host names of linked sites for the page script (`sites:linked`, empty without them), with linked sites the time of the last event per host of this site (`host:seen:<host>`, no visitor data), with the `small` capacity profile only, the estimate of today's database writes (`budget:writes`: the UTC day, today's page view count and whether recording is paused), and the progress of the background tasks (`rollup:watermark`, `rollup:cursor`, `revenue:cursor`, `retention:cursor`, and the Search sync state per site and source). None of these hold visitor data. With the `databases` option each routed database keeps its own copy of the database state (`budget:writes`, summary and retention cursors) under the prefix `db:<binding>:`.
 
@@ -136,7 +136,7 @@ Fixed lines for the features that add data:
 
 > If a site search parameter is configured, the words searched for are kept, with emails and long numbers removed.
 
-> If you schedule an email, the recipients you enter are kept with the dashboard.
+> If you schedule an email or an alert, the recipients you enter are kept with the dashboard or the alert rule.
 
 The dropped-request reasons are `bot`, `privacy_signal`, `excluded_path`, `excluded_ip`, `session_cap`, `sid_rate`, `vkey_rate`, `reload`, `invalid`, `origin_rejected`, `unknown_key`, `site_paused`, `proxy_auth`, `proxy_rate`, `revenue_invalid`, `revenue_not_accepted`, `duplicate_order`, `orphan_update`, `overload`, `write_error`, `daily_limit`, `budget_blocked` and `late_after_close`.
 

@@ -48,7 +48,7 @@ For each human organic search session with at least one page view:
 
 Score = long click rate minus bad experience rate minus pogo-sticking rate, all over measured sessions, shown in points (25 percent is 25) on the page, on dashboard tiles, shared pages and emails. Short clicks are left out because they include many quick, successful answers. The lists always show the three parts next to the score.
 
-Only landing pages with at least the sample minimum of measured sessions in the range are ranked (setting `satisfactionMinMeasured`, 30 by default), so a few lucky visits cannot top the list. Ties go to the busier page. A score under the minimum stays visible but is marked low sample: muted with "low sample" in the tables, sorted last, "low sample" under the cell on tiles, shared pages and emails, and no score change in the lists when the previous period was under the minimum.
+Only landing pages with at least the sample minimum of measured sessions in the range are ranked (setting `satisfactionMinMeasured`, 30 by default), so a few lucky visits cannot top the list. Ties go to the busier page. A score under the minimum stays visible but is marked low sample: muted with "low sample" in the tables, sorted last, "low sample" under the cell on tiles, shared pages and emails, and no score change in the lists when the previous period was under the minimum. An annotation whose target is the score reads the landing page and says Not enough data when either window is under the minimum.
 
 ### Thresholds apply at once
 

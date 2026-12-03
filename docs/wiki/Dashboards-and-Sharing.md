@@ -80,7 +80,7 @@ The shared page is plain HTML with no script, no cookie and no storage. It never
 
 **Set up weekly digest** on the dashboard list creates a dashboard from the Weekly digest template and opens this dialog with weekly, Monday, 08:00 and the comparison already set. Add the recipients and save.
 
-Email needs an email provider plugin on the site. Without one, schedules can be saved but nothing is sent. Each recipient gets their own message. The email has tables instead of charts, no images, no tracking pixel and no share link. Only an Admin sees the recipients.
+Email needs an email provider plugin on the site. Without one, schedules can be saved but nothing is sent. Each recipient gets their own message. The email shows delta pills, bar pairs for the change against the comparison, column sparklines, share bars in tables and two number tiles to a row, all built from tables so no image or SVG is needed. Everything essential is inline; a small style block adds a dark color scheme and stacks the columns on narrow screens where the mail app supports it. A footer line says why the recipient gets the email and where an administrator removes the address. A very large dashboard drops the bars and sparklines first, then table rows beyond five, then tile bodies. A plain text part carries the same figures. The email has no images, no tracking pixel and no share link. Only an Admin sees the recipients. To be emailed when a figure crosses a threshold instead of on a schedule, use [Alerts](Alerts).
 
 ## Settings
 
@@ -114,6 +114,7 @@ Full reference: https://github.com/infinitnet/cookieless-analytics/blob/main/doc
 
 - [Reports](Reports)
 - [Annotations and Impact](Annotations-and-Impact)
+- [Alerts](Alerts)
 - [Search Integrations](Search-Integrations)
 - [Multi-Site and Sites View](Multi-Site-and-Sites-View)
 - [Agent API and MCP](Agent-API-and-MCP)

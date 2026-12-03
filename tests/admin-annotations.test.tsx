@@ -16,6 +16,8 @@ let calls: Array<{ route: string; body: Body }> = [];
 let rows: ImpactRow[] = [];
 let usable = true;
 let saved: Body[] = [];
+/** The answer of an `impact` request on the Search Satisfaction score. */
+let scoreImpact: Body = {};
 
 const ok = (data: unknown) => new Response(JSON.stringify({ success: true, data }), { status: 200, headers: { "content-type": "application/json" } });
 const fail = (status: number, message: string) => new Response(JSON.stringify({ error: { code: "ERR", message } }), { status, headers: { "content-type": "application/json" } });
@@ -45,6 +47,7 @@ beforeEach(() => {
 	saved = [];
 	usable = true;
 	rows = fixture();
+	scoreImpact = { before: 0.21, after: 0.25, delta: 0.04, delta_pct: null, measured: { base: "measured", before: 140, after: 162 }, low_sample: { before: false, after: false }, min_measured: 30, series: [], marker: "2026-03-10", notices: [] };
 	window.history.replaceState(null, "", "/_emdash/admin/plugins/x/annotations?from=2026-03-01&to=2026-03-31");
 	vi.stubGlobal(
 		"fetch",
@@ -77,6 +80,8 @@ beforeEach(() => {
 					const data =
 						body.report === "annotation_impacts"
 							? { rows: list.slice(body.offset ?? 0, (body.offset ?? 0) + (body.limit ?? 50)), total: list.length, window: body.params.window, limit: body.limit, notices: [] }
+							: body.report === "impact" && body.params.metric === "score"
+								? { annotation: { id: body.params.annotation, ts: 0, kind: "manual", text: "Snippet", scope: null, summary: "Site-wide" }, day: "2026-03-10", window: body.params.window, complete: true, days_after: 14, periods: PERIODS, ...scoreImpact }
 							: body.report === "impact"
 								? { annotation: { id: body.params.annotation, ts: 0, kind: "manual", text: "New hero", scope: null, summary: "Site-wide" }, day: "2026-03-10", window: body.params.window, complete: true, days_after: 14, periods: PERIODS, before: 0.5, after: 0.4, measured: { base: "sessions", before: 900, after: 950 }, context: { before: { visitors: 100 }, after: { visitors: 130 } }, overlapping: [], notices: [] }
 								: { rows: [] };
@@ -379,5 +384,99 @@ describe("editor and target", () => {
 		expect(save).toHaveProperty("disabled", true);
 		fireEvent.change(within(form).getByLabelText("Page path"), { target: { value: "/blog/a" } });
 		expect(save).toHaveProperty("disabled", false);
+	});
+});
+
+describe("Search Satisfaction score target", () => {
+	const SCORE = { report: "satisfaction", metric: "score" } as const;
+	const scoreRow = (key: string, text: string, r: Partial<ImpactRow>) => row({ key, annotation: ann(key, "2026-03-10", text, { target: SCORE }) as never, target: SCORE, target_default: false, delta_pct: null, min_measured: 30, ...r });
+	const options = (group: string) => [...((screen.getByRole("combobox", { name: "Target KPI" }) as HTMLSelectElement).querySelector(`optgroup[label="${group}"]`)?.querySelectorAll("option") ?? [])].map((o) => o.textContent);
+
+	it("the picker offers Score first under Search Satisfaction, with and without a Search source", async () => {
+		usable = false;
+		render(<Annotations />);
+		await screen.findByRole("cell", { name: "Release 5" });
+		fireEvent.click(screen.getByRole("button", { name: "Add annotation" }));
+		expect(options("Search Satisfaction")[0]).toBe("Score");
+		cleanup();
+		usable = true;
+		resetSearchStatus();
+		render(<Annotations />);
+		await screen.findByRole("cell", { name: "Release 5" });
+		await waitFor(() => expect(calls.some((c) => c.route === "search/status")).toBe(true));
+		fireEvent.click(screen.getByRole("button", { name: "Add annotation" }));
+		expect(options("Search Satisfaction")[0]).toBe("Score");
+	});
+
+	it("saving stores the score target, and the hint says a page scope measures the landing page", async () => {
+		render(<Annotations />);
+		await screen.findByRole("cell", { name: "Release 5" });
+		fireEvent.click(screen.getByRole("button", { name: "Add annotation" }));
+		const form = screen.getByRole("form", { name: "New annotation" });
+		fireEvent.change(within(form).getByLabelText("Text"), { target: { value: "Snippet" } });
+		fireEvent.change(within(form).getByRole("combobox", { name: "Target KPI" }), { target: { value: "satisfaction:score" } });
+		expect(within(form).getByText("How visitors from organic search behaved after they landed. A page scope measures visits that landed on that page.")).toBeTruthy();
+		expect(within(form).queryByRole("alert")).toBeNull();
+		fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(saved).toHaveLength(1));
+		expect(saved[0]?.data.target).toEqual(SCORE);
+	});
+
+	it("a row prints the change in points with the verdict, never a percent; flat, low sample and outside the detailed data", async () => {
+		rows = [
+			scoreRow("s1", "Snippet up", { before: 0.21, after: 0.25, delta: 0.04, verdict: "up", good: true }),
+			scoreRow("s2", "Snippet down", { before: 0.3, after: 0.24, delta: -0.06, verdict: "down", good: false }),
+			scoreRow("s3", "Snippet flat", { before: 0.21, after: 0.22, delta: 0.01, verdict: "flat", good: null }),
+			scoreRow("s4", "Snippet same", { before: 0.21, after: 0.212, delta: 0.002, verdict: "flat", good: null }),
+			scoreRow("s5", "Snippet small", { before: 0.2, after: 0.5, delta: 0.3, low_sample: { before: false, after: true }, verdict: "no_data", good: null }),
+			scoreRow("s6", "Snippet old", { before: null, after: null, verdict: "no_data", good: null, notices: ["raw_only"] }),
+		];
+		render(<Annotations />);
+		await screen.findByRole("cell", { name: "Snippet up" });
+		expect(within(rowOf("Snippet up")).getByRole("cell", { name: "Score" })).toBeTruthy();
+		expect(impactCell("Snippet up").textContent).toBe("\u2191+4 points Up, better");
+		expect(impactCell("Snippet up").querySelector("[data-judge]")?.getAttribute("data-judge")).toBe("better");
+		expect(impactCell("Snippet down").textContent).toBe("\u2193-6 points Down, worse");
+		expect(impactCell("Snippet down").querySelector("[data-judge]")?.getAttribute("data-judge")).toBe("worse");
+		expect(impactCell("Snippet flat").textContent).toBe("\u2192+1 point Flat");
+		expect(impactCell("Snippet same").textContent).toBe("\u2192Flat");
+		for (const t of ["Snippet up", "Snippet down", "Snippet flat"]) expect(impactCell(t).textContent).not.toContain("%");
+		expect((impactCell("Snippet up").firstElementChild as HTMLElement).title).toBe("Before 21 (2026-02-24 to 2026-03-09), after 25 (2026-03-11 to 2026-03-24), 14 days each.");
+		expect(impactCell("Snippet small").textContent).toBe("Not enough data");
+		expect(impactCell("Snippet small").firstElementChild?.getAttribute("data-muted")).toBe("true");
+		expect((impactCell("Snippet small").firstElementChild as HTMLElement).title).toBe("Before 20 (2026-02-24 to 2026-03-09), after 50 (2026-03-11 to 2026-03-24), 14 days each. Low sample: under 30 measured sessions, the sample minimum.");
+		expect(impactCell("Snippet old").textContent).toBe("Not enough data");
+		expect((impactCell("Snippet old").firstElementChild as HTMLElement).title).toBe(`Before - (2026-02-24 to 2026-03-09), after - (2026-03-11 to 2026-03-24), 14 days each. ${ANNOTATIONS_TEXT.outsideRaw}`);
+	});
+
+	it("the panel prints the score, the change in points and the measured sessions behind it", async () => {
+		rows = [scoreRow("s1", "Snippet", { before: 0.21, after: 0.25, delta: 0.04, verdict: "up", good: true })];
+		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/annotations?from=2026-03-01&to=2026-03-31&a=s1");
+		render(<Annotations />);
+		const panel = await screen.findByRole("region", { name: "Impact" });
+		await waitFor(() => expect(queries("impact").at(-1)?.params).toMatchObject({ annotation: "s1", report: "satisfaction", metric: "score" }));
+		const result = await within(panel).findByLabelText("Impact result");
+		const values = [...result.querySelectorAll(".ca-impact-grid:not(.ca-impact-context) dd")].map((dd) => dd.textContent);
+		expect(values.slice(0, 2)).toEqual(["21", "25"]);
+		expect(values[2]).toContain("+4 points");
+		expect(within(result).getByText("140 measured sessions before, 162 after")).toBeTruthy();
+		expect(result.getAttribute("data-low")).toBeNull();
+		expect(within(result).queryByText(/Low sample/)).toBeNull();
+		expect(result.textContent).not.toMatch(/%|Notable|noise/);
+	});
+
+	it("a low sample window: values muted with the low sample note, no change, and the minimum named", async () => {
+		rows = [scoreRow("s1", "Snippet", { before: 0.2, after: 0.5, low_sample: { before: false, after: true }, min_measured: 40, verdict: "no_data", good: null })];
+		scoreImpact = { ...scoreImpact, before: 0.2, after: 0.5, delta: 0.3, measured: { base: "measured", before: 140, after: 12 }, low_sample: { before: false, after: true }, min_measured: 40 };
+		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/annotations?from=2026-03-01&to=2026-03-31&a=s1");
+		render(<Annotations />);
+		const panel = await screen.findByRole("region", { name: "Impact" });
+		const result = await within(panel).findByLabelText("Impact result");
+		expect(result.getAttribute("data-low")).toBe("true");
+		const dds = [...result.querySelectorAll(".ca-impact-grid:not(.ca-impact-context) dd")];
+		expect(dds.map((dd) => dd.textContent)).toEqual(["20", "50 low sample", "No comparison"]);
+		expect(dds.map((dd) => dd.getAttribute("data-muted"))).toEqual([null, "true", null]);
+		expect(within(result).getByText("Low sample: under 40 measured sessions, the sample minimum.")).toBeTruthy();
+		expect(within(result).getByText("140 measured sessions before, 12 after")).toBeTruthy();
 	});
 });

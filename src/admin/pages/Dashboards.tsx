@@ -97,6 +97,7 @@ export function TileView({ tile, view, filters, refs, searchOff }: { tile: Tile;
 						Before: {fmt(data.impact.before, metricFormat(fmtKey))}, after {data.impact.day}
 						{data.impact.complete ? "" : ` (${data.impact.daysAfter} days so far)`}
 					</p>
+					{data.note && <p className="ca-small">{data.note}</p>}
 				</>
 			);
 		else if (data.kind === "stacked" && data.stack)
@@ -108,7 +109,13 @@ export function TileView({ tile, view, filters, refs, searchOff }: { tile: Tile;
 					{data.note && <p className="ca-small">{data.note}</p>}
 				</>
 			);
-		else if (data.kind === "line" || data.kind === "area") body = data.buckets.length && data.lines.length ? <TileChart data={data} title={title} view={view} /> : <Empty />;
+		else if (data.kind === "line" || data.kind === "area")
+			body = (
+				<>
+					{data.buckets.length && data.lines.length ? <TileChart data={data} title={title} view={view} /> : <Empty />}
+					{data.note && <p className="ca-small">{data.note}</p>}
+				</>
+			);
 		else if (!data.rows.length) body = <Empty />;
 		else if (data.kind === "bars") body = <BarList label={title} format={metricFormat(fmtKey)} rows={data.rows as Array<{ label: string; value: number }>} />;
 		else if (data.kind === "donut") body = <Donut label={title} slices={data.rows as Array<{ label: string; value: number }>} />;

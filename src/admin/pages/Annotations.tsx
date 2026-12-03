@@ -8,9 +8,10 @@ import { Badge, Button } from "@cloudflare/kumo";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { KIND_LABELS, type Scope } from "../../annotations/scope.js";
 import { type Target, TargetSchema, type Verdict, VERDICT_WORDS } from "../../annotations/target.js";
-import { ARROW } from "../../charts/change.js";
+import { ARROW, describeChange } from "../../charts/change.js";
 import { type Format, fmt } from "../../charts/geometry.js";
 import { dayInZone, zonedToEpoch } from "../../core/time.js";
+import { lowSampleLine, SATISFACTION_MIN_MEASURED } from "../../query/reports/satisfaction-copy.js";
 import { deleteConfig, errorText, listConfig, saveConfig, useReport, useSearchStatus } from "../api.js";
 import { isRemote, Shell, toQuery, type View } from "../components/Header.js";
 import { count } from "../components/format.js";
@@ -52,6 +53,7 @@ export const ANNOTATIONS_TEXT = {
 	defaultTarget: "Default: visitors of the scope",
 	targetHint: "One KPI per annotation. Without one, the page measures visitors of the scope (Search clicks for a query scope).",
 	searchOff: "Search target, but no Search data is connected.",
+	outsideRaw: "Outside the detailed data window.",
 } as const;
 
 const KINDS = [["", "All kinds"], ["manual", "Manual"], ["publish", "Published"], ["update", "Updated"], ["release", "Release"]] as const;
@@ -79,7 +81,12 @@ export interface ImpactRow {
 	periods?: { before: { from: string; to: string }; after: { from: string; to: string } };
 	before?: number | null;
 	after?: number | null;
+	/** After minus before: a fraction (0.04 is 4 points for the Search Satisfaction score). */
+	delta?: number | null;
 	delta_pct?: number | null;
+	/** Search Satisfaction score only: a window under the sample minimum of measured sessions, and that minimum. */
+	low_sample?: { before: boolean; after: boolean };
+	min_measured?: number;
 	currency?: string | null;
 	verdict: Verdict;
 	good: boolean | null;
@@ -89,15 +96,28 @@ export interface ImpactRow {
 
 const formatOf = (r: Pick<ImpactRow, "target" | "currency">): Format => (r.target.metric === "revenue" && r.currency ? `money:${r.currency}` : (optionOf(r.target)?.[4] ?? "number"));
 
-/** Tooltip of the impact cell: both values and both windows. */
+/** A Search Satisfaction score row with a window under the sample minimum of measured sessions. */
+const lowSampleOf = (r: Pick<ImpactRow, "low_sample">) => r.low_sample?.before === true || r.low_sample?.after === true;
+
+/** Tooltip of the impact cell: both values and both windows, then why a row has no verdict (low sample, outside the detailed data). */
 export function impactTitle(r: ImpactRow): string {
 	if (!r.periods) return r.not_yet ? `The first day after the annotation is complete on ${r.not_yet}.` : VERDICT_WORDS[r.verdict];
 	const f = formatOf(r);
 	const { before, after } = r.periods;
-	return `Before ${fmt(r.before ?? null, f)} (${before.from} to ${before.to}), after ${fmt(r.after ?? null, f)} (${after.from} to ${after.to}), ${r.days_after} days each.`;
+	const why = r.notices?.includes("raw_only") ? ` ${ANNOTATIONS_TEXT.outsideRaw}` : lowSampleOf(r) ? ` ${lowSampleLine(r.min_measured ?? SATISFACTION_MIN_MEASURED)}` : "";
+	return `Before ${fmt(r.before ?? null, f)} (${before.from} to ${before.to}), after ${fmt(r.after ?? null, f)} (${after.from} to ${after.to}), ${r.days_after} days each.${why}`;
 }
 
-/** Arrow, percent and the plain word; Too early shows the day count and no verdict. Color from `good`, so a fall in bounce reads as good news. */
+/** The change before the verdict word: points for the score (`+4 points`), else the relative percent; empty when there is none. */
+function changeLabel(r: ImpactRow): string {
+	if (formatOf(r) === "points") {
+		const c = describeChange(r.target.metric, r.after, r.before, { format: "points" });
+		return c.kind === "change" && c.direction !== "flat" ? `${c.label} ` : "";
+	}
+	return r.delta_pct == null ? "" : `${r.delta_pct > 0 ? "+" : ""}${(r.delta_pct * 100).toFixed(1)}% `;
+}
+
+/** Arrow, change and the plain word; Too early shows the day count and no verdict. Color from `good`, so a fall in bounce reads as good news. */
 export function ImpactMark({ r }: { r: ImpactRow }) {
 	const title = impactTitle(r);
 	if (r.verdict === "too_early")
@@ -113,13 +133,12 @@ export function ImpactMark({ r }: { r: ImpactRow }) {
 			</span>
 		);
 	const dir = r.verdict === "flat" ? "flat" : r.verdict;
-	const pct = r.delta_pct == null ? "" : `${r.delta_pct > 0 ? "+" : ""}${(r.delta_pct * 100).toFixed(1)}% `;
 	return (
 		<span className="ca-delta" data-judge={r.good === true ? "better" : r.good === false ? "worse" : undefined} title={title}>
 			<span className="ca-delta-arrow" aria-hidden="true">
 				{ARROW[dir]}
 			</span>
-			{pct}
+			{changeLabel(r)}
 			{VERDICT_WORDS[r.verdict]}
 			{r.good !== null && <span className="ca-sr-only">, {r.good ? "better" : "worse"}</span>}
 		</span>

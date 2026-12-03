@@ -1,4 +1,4 @@
-import { Bi as dayInZone, Cr as SATISFACTION_RAW_ONLY, Ht as SEGMENTS, It as bucketSeries, Jt as planFilters, Kt as matchKey, Lt as resolveGranularity, Sn as entryCols, Ti as dayInt, Vt as FILTER_DIMS, Xt as readSummary, Yt as planRows, _n as TRUE, an as keysIn, bn as compileTraffic, cn as ratio, dn as sessionBreakdown, fn as sessionMetrics, gn as QueryError, ia as __exportAll, in as hitJoin, mn as sessionWhere, nn as annotationsIn, on as liveVisits, ot as OTHER, pn as sessionTotals, sn as num, un as round, vn as and, zi as addDays } from "./queue-sink-CaP3WkIr.mjs";
+import { Bi as dayInZone, Cr as SATISFACTION_RAW_ONLY, Ht as SEGMENTS, It as bucketSeries, Jt as planFilters, Kt as matchKey, Lt as resolveGranularity, Sn as entryCols, Ti as dayInt, Vt as FILTER_DIMS, Xt as readSummary, Yt as planRows, _n as TRUE, an as keysIn, bn as compileTraffic, cn as ratio, dn as sessionBreakdown, fn as sessionMetrics, gn as QueryError, ia as __exportAll, in as hitJoin, mn as sessionWhere, nn as annotationsIn, on as liveVisits, ot as OTHER, pn as sessionTotals, sn as num, un as round, vn as and, zi as addDays } from "./queue-sink-BBADyvk2.mjs";
 // src/query/reports/overview.ts
 /** KPI strip: totals plus realtime sessions (current run only). */
 async function overview(rc, input) {
@@ -168,14 +168,18 @@ async function notFound(rc, input) {
 		input.offset
 	]);
 	const notices = (input.filters ?? []).some((f) => f.dim !== "page") ? ["filters_not_applied"] : [];
+	const truncated = rows.length > input.limit;
+	const out = rows.slice(0, input.limit).map((r) => ({
+		key: String(r.key),
+		ref: r.ref == null ? null : String(r.ref),
+		hits: num(r.hits),
+		last_seen: num(r.last_seen)
+	}));
+	const hits = !truncated && input.offset === 0 ? out.reduce((n, r) => n + r.hits, 0) : input.lean ? num((await rc.db.all(`SELECT SUM(h.n) AS hits FROM ca_srv h WHERE ${where.sql}`, where.params))[0]?.hits) : void 0;
 	return {
-		rows: rows.slice(0, input.limit).map((r) => ({
-			key: String(r.key),
-			ref: r.ref == null ? null : String(r.ref),
-			hits: num(r.hits),
-			last_seen: num(r.last_seen)
-		})),
-		truncated: rows.length > input.limit,
+		rows: out,
+		...hits !== void 0 ? { totals: { hits } } : {},
+		truncated,
 		notices
 	};
 }

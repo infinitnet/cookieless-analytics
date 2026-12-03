@@ -238,7 +238,7 @@ describe("source scan", () => {
 			const src = read(f);
 			for (const m of src.matchAll(/<ReportPanel\b[\s\S]*?\/>/g)) if (/report="goals"/.test(m[0])) expect(m[0].includes("setup="), `${f}: goals panel without setup`).toBe(true);
 			const readsDefinitions = /listFunnels\(|listSegments\(|listConfig<[^>]*>\("goals"\)|dim === "goal"/.test(src);
-			if (readsDefinitions && !/Config\.tsx$|Annotations\.tsx$/.test(f)) expect(Object.keys(OPTED_IN), `${f} reads definitions`).toContain(f);
+			if (readsDefinitions && !/Config\.tsx$|Annotations\.tsx$|Alerts\.tsx$/.test(f)) expect(Object.keys(OPTED_IN), `${f} reads definitions`).toContain(f);
 		}
 	});
 

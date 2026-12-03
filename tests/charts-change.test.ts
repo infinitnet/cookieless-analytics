@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { changeText, describeChange, LOWER_IS_BETTER, MISSING_NOTE, NO_JUDGMENT, rateBase, SMALL_NOTE } from "../src/charts/change.js";
 import { metricFormat } from "../src/dashboards/schema.js";
-import { LOW_SAMPLE_COMPARE, lowSampleRow, metricLabel, scoreNote, tableColumnKeys, tileChange, tileData } from "../src/dashboards/tiles.js";
+import { LOW_SAMPLE_COMPARE, LOW_SAMPLE_WINDOW, lineAxes, lowSampleRow, metricLabel, scoreNote, tableColumnKeys, tileChange, tileData } from "../src/dashboards/tiles.js";
 import { fmt } from "../src/charts/geometry.js";
 import type { ReportResult } from "../src/query/reports/index.js";
 
@@ -212,5 +212,57 @@ describe("Search Satisfaction score on tiles", () => {
 		expect((d.rows[0]?.previous as Record<string, unknown>).score).toBeNull();
 		expect(d.rows[1]?.previous).toBeNull();
 		expect(tableColumnKeys([{ key: "/a", score: 0.5, low_sample: true }])).toEqual(["key", "score", "low_sample"]);
+	});
+});
+
+describe("impact and series tiles on the Search Satisfaction score", () => {
+	const res = (report: string, data: Record<string, unknown>): ReportResult => ({ report, range: { from: "2026-03-01", to: "2026-03-28" }, compare: "none", compareRange: null, notices: [], data }) as unknown as ReportResult;
+	const impact = (kind: "kpi" | "line") => ({ id: "i00001", report: "impact", kind, ...(kind === "kpi" ? { metric: "score" } : { metrics: ["score"] }), w: 1, params: { annotation: "latest", report: "satisfaction" } }) as never;
+	const answer = (extra: Record<string, unknown> = {}) => ({ day: "2026-03-10", window: 14, complete: true, days_after: 14, before: 0.21, after: 0.25, delta: 0.04, delta_pct: null, measured: { base: "measured", before: 140, after: 162 }, low_sample: { before: false, after: false }, min_measured: 30, series: [{ t: "2026-03-09", value: 0.2 }, { t: "2026-03-10", value: null }, { t: "2026-03-11", value: -0.05 }], ...extra });
+
+	it("higher is better for the score", () => {
+		expect(LOWER_IS_BETTER.has("score")).toBe(false);
+		expect(NO_JUDGMENT.has("score")).toBe(false);
+	});
+
+	it("an impact number tile prints the change in points against the before window", () => {
+		const d = tileData(impact("kpi"), res("impact", answer()));
+		expect(d.value).toBe(0.25);
+		expect(d.note).toBeUndefined();
+		expect(d.compare).toEqual({ score: 0.21 });
+		const c = tileChange(d);
+		expect(c).toMatchObject({ kind: "change", unit: "points", rel: null, label: "+4 points", detail: "from 21", judgment: "better" });
+		expect(changeText(c as NonNullable<typeof c>)).toBe("\u2191 +4 points better, from 21");
+	});
+
+	it("a window under the sample minimum: no change, the reason names the window, and the low sample line", () => {
+		for (const low_sample of [{ before: true, after: false }, { before: false, after: true }]) {
+			const d = tileData(impact("kpi"), res("impact", answer({ low_sample, min_measured: 50 })));
+			expect(d.value).toBe(0.25);
+			expect(d.note).toBe("Low sample: under 50 measured sessions, the sample minimum.");
+			expect(tileChange(d)).toMatchObject({ kind: "none", label: "No comparison", note: LOW_SAMPLE_WINDOW });
+		}
+		// A low sample flag on another impact metric changes nothing.
+		const rate = tileData({ id: "i00002", report: "impact", kind: "kpi", metric: "pct_long", w: 1, params: { annotation: "latest", report: "satisfaction" } } as never, res("impact", answer({ before: 0.4, after: 0.5, low_sample: { before: true, after: true } })));
+		expect(rate.note).toBeUndefined();
+		expect(tileChange(rate)).toMatchObject({ kind: "change", label: "+10.0 pp" });
+	});
+
+	it("an impact line tile on the score keeps null days and carries the low sample line", () => {
+		const d = tileData(impact("line"), res("impact", answer({ low_sample: { before: true, after: false } })));
+		expect(d.buckets).toEqual(["2026-03-09", "2026-03-10", "2026-03-11"]);
+		expect(d.lines).toEqual([{ key: "score", values: [0.2, null, -0.05], compare: null }]);
+		expect(d.note).toBe("Low sample: under 30 measured sessions, the sample minimum.");
+		expect(d.impact?.day).toBe("2026-03-10");
+	});
+
+	it("a satisfaction_series line of the score reads the score of each day, null without measured sessions, in points", () => {
+		const tile = { id: "l00001", report: "satisfaction_series", kind: "line", metrics: ["score", "pct_long"], w: 2 } as never;
+		const d = tileData(tile, res("satisfaction_series", { series: [{ t: "2026-03-01", score: 0.24, pct_long: 0.5 }, { t: "2026-03-02", score: null, pct_long: null }, { t: "2026-03-03", score: -0.1, pct_long: 0.3 }], granularity: "day" }));
+		expect(d.lines[0]).toEqual({ key: "score", values: [0.24, null, -0.1], compare: null });
+		expect(metricLabel("score")).toBe("Score");
+		expect(metricFormat("score")).toBe("points");
+		// Points and percent are separate scale families: the rate moves to the right axis.
+		expect(lineAxes(d.lines)).toEqual({ score: "left", pct_long: "right" });
 	});
 });

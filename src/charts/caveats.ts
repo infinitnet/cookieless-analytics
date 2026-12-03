@@ -98,6 +98,8 @@ export const NOTICE_COPY: Record<string, ((args: readonly string[], c: NoticeCtx
 	// Annotations page: shown by its own notice and row text.
 	search_lags: null,
 	search_no_data: null,
+	// Annotations page: a Search Satisfaction row whose before window starts before the detailed data.
+	raw_only: () => "Outside the detailed data window.",
 };
 
 /** Codes of notices about something the reader can change (a filter, a setting, a metric); every other notice is plain information. */

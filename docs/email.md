@@ -2,7 +2,7 @@
 
 Wiki: [Dashboards and Sharing](https://github.com/infinitnet/cookieless-analytics/wiki/Dashboards-and-Sharing).
 
-Any dashboard can be sent by email on a schedule, and the Weekly digest is a template plus one click. The plugin sends email only through the site's own email provider and only when a schedule exists.
+Any dashboard can be sent by email on a schedule, and the Weekly digest is a template plus one click. The plugin sends email only through the site's own email provider and only when a schedule or an alert rule exists. Alert emails use the same design and the same provider; see [alerts.md](alerts.md).
 
 ## Requirements
 
@@ -32,16 +32,22 @@ Recipients are stored in the dashboard record, next to the schedule. Only an Adm
 
 ## What is sent
 
-One message per recipient, with that recipient as the only `To` address (never `Cc`). The HTML is table based with inline styles, because mail clients remove SVG:
+One message per recipient, with that recipient as the only `To` address (never `Cc`). The HTML is built from tables with inline styles, because mail clients remove SVG and the mail API carries no attachments:
 
-- Number tiles: the label, the value with its currency code for amounts, and the change against the comparison.
-- Line and area tiles: one line per metric with the latest value, the previous one and the change; with several metrics each line starts with the metric's name.
-- Bars, donut and table tiles: a table of at most the tile's row count.
-- Revenue tiles show the currency code with every amount and the "Amounts in USD." line; a revenue tile of a site without revenue is left out.
+- A header with the site name, the dashboard name, the range, the comparison and the time the email was generated.
+- Number tiles sit two to a row. Each shows the label, the value with its currency code for amounts, a delta pill with the change against the comparison (arrow, label and the word better or worse, tinted green, red or gray), and a pair of horizontal bars, this period over the previous one, each labeled with its figure. Position and the Search Satisfaction score, which are not counts, rates or amounts, have a pill and no bars.
+- Line and area tiles: one block per metric with the latest value, the previous one and the change, and a column sparkline (at most 14 columns; a longer daily series is grouped by week). With several metrics each block starts with the metric's name.
+- Bars, donut and table tiles: a table of at most the tile's row count, with the name, at most three figure columns, and a thin share bar behind the first figure of counts and amounts.
+- Impact tiles show the value after the annotation, the value before, the pill and the line \"After <day>: ..., before: ...\".
+- Revenue tiles show the currency code with every amount and the \"Amounts in USD.\" line; a revenue tile of a site without revenue is left out.
 - Site search tiles keep the floor of two sessions and say how many terms are hidden.
-- The fixed caveat texts as footnotes (the per-day visitors note, and the definitions of bounce rate and session duration when a tile shows them), and one link to the dashboard in the admin.
+- The fixed caveat texts as footnotes (the per-day visitors note, and the definitions of bounce rate and session duration when a tile shows them), one button that links to the dashboard in the admin, and a footer line that says why the recipient gets the email and where an administrator removes the address (Dashboards, Schedule email).
 
-No images, no remote resources, no tracking pixel and no share link. Every name, path, source, event name and search term is escaped. A plain text part carries the same figures. The HTML stays under 100,000 bytes.
+Every figure is printed as text next to its bar, pill or sparkline, so the indicators repeat what the words say. Everything essential is inline: the light design renders in a client that ignores style blocks. A small progressive style block (under 2 KB) adds a dark color scheme in clients that support `prefers-color-scheme` or the Outlook.com dark markers, and stacks the two column grid into one column and hides the share bars on screens under 480 pixels wide. A client that drops the block shows the light, two column design.
+
+No images, no SVG, no remote resources, no tracking pixel and no share link. Every name, path, source, event name and search term is escaped. The plain text part carries the same figures, with sparklines as block characters and every table column listed.
+
+The HTML stays under 100,000 bytes. When it would not, the email gives up detail in this order: first the bar pairs, sparklines and share bars, then table rows beyond the first five, then every tile body, leaving the tile titles with the line \"Not included in this email: too large for an email.\"
 
 ## When it is sent
 
@@ -49,4 +55,8 @@ The `mail` cron task runs at minutes 15, 35 and 45 of every hour, takes the one 
 
 ## Privacy
 
-The privacy receipt says: "If you schedule an email, the recipients you enter are kept with the dashboard." No visitor data is in the dashboard record; the email shows the same aggregated numbers as the admin pages.
+The privacy receipt says: "If you schedule an email or an alert, the recipients you enter are kept with the dashboard or the alert rule." No visitor data is in the dashboard record; the email shows the same aggregated numbers as the admin pages.
+
+## Alert emails
+
+An alert rule ([alerts.md](alerts.md)) sends one message per recipient, listing every rule of the site that notified that recipient in the same run, at most 5 messages per run (the other recipients get theirs on the next run). It is built like the dashboard email: tables with inline styles, delta pills, bar pairs, column sparklines, the optional dark color scheme, no image, no SVG, no remote resource and no tracking pixel, and a plain text part with the same figures. Each rule shows its status with its date in the site time zone, one block per condition, the base line where a volume floor applies, the annotations of the window and one link to the report in the admin. The footer holds the caveats, one link to the Alerts page and a line that says why the recipient gets the email and where an administrator removes the address (Alerts). The subject is the site name and the rule name for one rule, or the site name and the number of alerts for several, at most 80 characters. The HTML stays under 100,000 bytes and gives up the bar pairs and sparklines first, then the condition blocks.

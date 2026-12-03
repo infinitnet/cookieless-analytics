@@ -250,6 +250,23 @@ describe("satisfaction_series", () => {
 		expect(r.data.compareSeries).toHaveLength(3);
 	});
 
+	it("carries the score per bucket, equal to the hand computation, null without a measured session", async () => {
+		const r = await run("satisfaction_series", { from: "2026-05-08", to: DAY, granularity: "day" });
+		// 05-08: nothing measured; 05-09: P, one long click of one; 05-10: (3 long - 2 bad - 1 pogo-stick) / 8 measured.
+		expect(r.data.series?.map((p) => [p.t, p.score])).toEqual([
+			["2026-05-08", null],
+			["2026-05-09", 1],
+			[DAY, 0],
+		]);
+		clearReportCache();
+		const week = await run("satisfaction_series", { from: "2026-05-01", to: DAY, granularity: "week" });
+		// The week of 05-04: (4 long - 2 bad - 1 pogo-stick) / 9 measured.
+		expect(week.data.series?.map((p) => [p.t, p.score])).toEqual([
+			["2026-04-27", null],
+			["2026-05-04", 0.1111],
+		]);
+	});
+
 	it("answers hour as day with a notice", async () => {
 		const r = await run("satisfaction_series", { granularity: "hour" });
 		expect(r.data.granularity).toBe("day");
@@ -410,10 +427,34 @@ describe("satisfaction denominators", () => {
 		const lean = await runReport(dctx(), { report: "satisfaction", query: QuerySchema.parse({ from: DAY3, to: DAY3 }), limit: 10, lean: true });
 		// 100 sessions of one page view each; their 100 page loads have a known navigation type (0).
 		expect(lean.data.totals).toMatchObject({ back_nav_rate: 0, page_loads: 100 });
-		expect(lean.data.rows?.[0]).toMatchObject({ key: "/d", page_loads: 100 });
 		const plain = await runD();
 		expect(plain.data.totals).not.toHaveProperty("page_loads");
 		expect(plain.data.rows?.[0]).not.toHaveProperty("page_loads");
+	});
+
+	it("a lean run reads the totals only: two statements, no rows, the same totals as a normal run", async () => {
+		const sqls: string[] = [];
+		const db = env.db;
+		const counting: typeof db = { dialect: db.dialect, run: (sql, params) => (sqls.push(sql), db.run(sql, params)), all: (sql, params) => (sqls.push(sql), db.all(sql, params)), batch: (s) => (sqls.push("BATCH"), db.batch(s)) };
+		const q = QuerySchema.parse({ from: DAY3, to: DAY3 });
+		const lean = await runReport({ ...dctx(), db: counting }, { report: "satisfaction", query: q, limit: 10, lean: true });
+		expect(sqls).toHaveLength(2);
+		// No grouped rows statement and no per-page back/forward statement.
+		expect(sqls.some((s) => /GROUP BY/.test(s))).toBe(false);
+		expect(lean.data.rows).toEqual([]);
+		expect(lean.data.truncated).toBe(false);
+		expect(lean.data.min_measured).toBe(30);
+		clearReportCache();
+		const plain = await runReport(dctx(), { report: "satisfaction", query: q, limit: 10 });
+		const { page_loads: _p, ...leanTotals } = lean.data.totals ?? {};
+		expect(leanTotals).toEqual(plain.data.totals);
+	});
+
+	it("the series score of a day equals the totals score of that day", async () => {
+		const q = QuerySchema.parse({ from: DAY3, to: DAY3, granularity: "day" });
+		const s = await runReport(dctx(), { report: "satisfaction_series", query: q });
+		expect(s.data.series?.map((p) => p.score)).toEqual([0.5]);
+		expect((await runD()).data.totals?.score).toBe(0.5);
 	});
 
 	it("a group without a measured session answers null for every rate, both re-entry rates included", async () => {

@@ -105,10 +105,15 @@ describe("privacy/receipt", () => {
 			"Shared views show aggregated numbers only, the same as the admin pages: no visitor identifiers, no raw rows. Opening a shared view is not counted as a visit to any site. Per shared link we store how many times it was opened and when it was last opened.",
 		);
 		expect(r.markdown).toContain(SHARING_LINE);
-		// The recipients of a scheduled email are kept with the dashboard.
-		expect(r.email).toBe("If you schedule an email, the recipients you enter are kept with the dashboard.");
+		// The recipients of a scheduled email or an alert are kept with the dashboard or the alert rule.
+		expect(r.email).toBe("If you schedule an email or an alert, the recipients you enter are kept with the dashboard or the alert rule.");
 		expect(r.email).toBe(EMAIL_LINE);
 		expect(r.tables.find((t) => t.name === "dashboards")?.description).toContain(EMAIL_LINE);
+		const alerts = r.tables.find((t) => t.name === "alerts");
+		expect(alerts?.kind).toBe("storage");
+		expect(alerts?.description).toMatch(/^Alert rules: /);
+		expect(alerts?.description).toContain("No visitor data.");
+		expect(alerts?.description).toContain(EMAIL_LINE);
 		const shares = r.tables.find((t) => t.name === "shares");
 		expect(shares?.description).toMatch(/hash of the link/);
 		expect(shares?.description).toMatch(/Never the link or the password/);

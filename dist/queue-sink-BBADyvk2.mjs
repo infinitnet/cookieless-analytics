@@ -2764,7 +2764,7 @@ const settingsSchema = {
 	satisfactionMinMeasured: {
 		type: "number",
 		label: "Search Satisfaction sample minimum",
-		description: "Fewest measured sessions a landing page needs to be ranked as a best or worst page. A score under it is marked low sample.",
+		description: "Fewest measured sessions a landing page needs to be ranked as a best or worst page. A score under it is marked low sample. An annotation impact on the score needs it in both windows.",
 		default: 30,
 		min: 10,
 		max: 500
@@ -5870,7 +5870,7 @@ async function linksFromSummary(rc, input) {
 	const applied = input.filters.filter((f) => f.dim === seg);
 	const notices = plan.unavailable.map((u) => `filter_unavailable:${u}`);
 	const dim = by === "link" ? "link" : "link_place";
-	const [{ readFamily }, { matchKey }] = await Promise.all([Promise.resolve().then(() => rollup_exports), import("./rollup-B3W0TZWj.mjs").then((n) => n.i)]);
+	const [{ readFamily }, { matchKey }] = await Promise.all([Promise.resolve().then(() => rollup_exports), import("./rollup-CT9vE9D5.mjs").then((n) => n.i)]);
 	const pass = (r) => applied.every((f) => matchKey(f, String(r.segkey)));
 	const read = (table) => readFamily(rc, input.from, input.to, {
 		table,

@@ -123,9 +123,11 @@ export async function notFound(rc: ReportCtx, input: RunInput): Promise<ReportDa
 		[...where.params, input.limit + 1, input.offset],
 	);
 	const notices = (input.filters ?? []).some((f) => f.dim !== "page") ? ["filters_not_applied"] : [];
-	return {
-		rows: rows.slice(0, input.limit).map((r) => ({ key: String(r.key), ref: r.ref == null ? null : String(r.ref), hits: num(r.hits), last_seen: num(r.last_seen) })),
-		truncated: rows.length > input.limit,
-		notices,
-	};
+	const truncated = rows.length > input.limit;
+	const out = rows.slice(0, input.limit).map((r) => ({ key: String(r.key), ref: r.ref == null ? null : String(r.ref), hits: num(r.hits), last_seen: num(r.last_seen) }));
+	// Totals: the sum of the rows when the first page holds them all; else, for a lean run (an alert check), one sum
+	// over the same rows. Other runs leave the totals out instead of spending that statement.
+	const all = !truncated && input.offset === 0;
+	const hits = all ? out.reduce((n, r) => n + r.hits, 0) : input.lean ? num((await rc.db.all(`SELECT SUM(h.n) AS hits FROM ca_srv h WHERE ${where.sql}`, where.params))[0]?.hits) : undefined;
+	return { rows: out, ...(hits !== undefined ? { totals: { hits } } : {}), truncated, notices };
 }

@@ -6,9 +6,10 @@ import { MW_SEEN_KEY } from "../src/middleware-core.js";
 import { proxySecretOk } from "../src/keys/proxy-secret.js";
 import { hashSecret } from "../src/keys/token.js";
 import { ProxySecretBody, SaveBody, siteRoutes, type SitesCtx } from "../src/routes/sites.js";
-import { memColl } from "./agent.helpers.js";
+import { alertsColl, memColl } from "./agent.helpers.js";
+import { STORAGE } from "../src/index.js";
 import { createRemote } from "../src/multisite/proxy.js";
-import { cloneSite, schemaDb, sitesColl } from "./helpers.js";
+import { cloneSite, hostColl, schemaDb, sitesColl } from "./helpers.js";
 import { seed } from "./fixtures/seed.js";
 import { zonedToEpoch } from "../src/core/time.js";
 
@@ -184,12 +185,16 @@ describe("site routes", () => {
 		const dashboards = memColl({ d1: { site: "keep", name: "Mail", emailNext: 1 }, d2: { site: "default", name: "Local", emailNext: 1 } });
 		const rest = { goals: of("g"), funnels: of("f"), segments: of("s"), channel_rules: of("c"), annotations: of("a") };
 		const agentRules = memColl({ r1: { site: "keep", pattern: "examplebot", mode: "contains", action: "robot" } });
-		const withShares = (input?: unknown): SitesCtx => ({ ...ctx(input), storage: { sites, shares, dashboards, ...rest, agent_rules: agentRules } as SitesCtx["storage"] });
+		// Alert rules declare no index: on the host's own storage they are listed whole and matched by site.
+		const alerts = hostColl("alerts", [...STORAGE.alerts.indexes]);
+		for (const [id, site] of [["a1", "keep"], ["a2", "default"], ["a3", "keep"]] as const) await alerts.coll.put(id, { site, name: "x" });
+		const withShares = (input?: unknown): SitesCtx => ({ ...ctx(input), storage: { sites, shares, dashboards, ...rest, alerts: alerts.coll, agent_rules: agentRules } as unknown as SitesCtx["storage"] });
 		expect(await (routes()["sites/delete"] as AnyRoute).handler(withShares({ id: "keep", deleteData: false }))).toMatchObject({ deleted: true, data: null });
 		expect([...shares.items.keys()]).toEqual(["s2"]);
 		expect([...dashboards.items.keys()]).toEqual(["d2"]);
 		for (const [name, c] of Object.entries(rest)) expect([name, [...c.items.keys()]]).toEqual([name, [`${name[0]}2`]]);
 		expect([...agentRules.items.keys()]).toEqual(["r1"]);
+		expect((await alerts.coll.query({})).items.map((i) => i.id)).toEqual(["a2"]);
 		await expect(call("sites/delete", { id: "keep", deleteData: false })).rejects.toMatchObject({ code: "not_found" });
 	});
 
@@ -201,7 +206,7 @@ describe("site routes", () => {
 		const count = <T extends object>(o: T): T =>
 			new Proxy(o, { get: (t, p) => { const v = Reflect.get(t, p); return typeof v === "function" ? (...a: unknown[]) => (n++, v.apply(t, a)) : v; } });
 		const empty = () => count(memColl({}));
-		const storage = { sites: count(sites), shares: empty(), dashboards: empty(), goals: empty(), funnels: empty(), segments: empty(), channel_rules: empty(), annotations: empty() };
+		const storage = { sites: count(sites), shares: empty(), dashboards: empty(), goals: empty(), funnels: empty(), segments: empty(), channel_rules: empty(), annotations: empty(), alerts: count(alertsColl()) };
 		const r = siteRoutes({ settings: async () => ({ siteId: "default", siteTimezone: "UTC", siteOrigin: "https://www.master.example.org" }), db: async () => count(env.db), remoteIds: () => [], now: () => NOW });
 		const counted = (input: unknown): SitesCtx => ({ input, request: new Request("https://admin.master.example.org/_emdash/api/x"), kv: count(env.kv), storage: storage as SitesCtx["storage"] });
 		await (r["sites/save"] as AnyRoute).handler(counted(blog));

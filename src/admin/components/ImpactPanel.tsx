@@ -12,6 +12,7 @@ import { type Format, fmt } from "../../charts/geometry.js";
 import { ChangeMark } from "./Change.js";
 import { addDays, dayInZone } from "../../core/time.js";
 import type { Params } from "../../query/reports/index.js";
+import { lowSampleLine, LOW_SAMPLE, SATISFACTION_MIN_MEASURED } from "../../query/reports/satisfaction-copy.js";
 import { baseWords, IMPACT_WINDOWS, type ImpactReport, SEO_TEXT } from "../../query/reports/seo-copy.js";
 import { useReport } from "../api.js";
 import { LineChart } from "./Chart.js";
@@ -24,6 +25,8 @@ import { metricDefinition, PANEL_DEFINITIONS } from "../../charts/definitions.js
 /** What a target needs besides the metric: a channel, a goal, a page or an event name; `search` metrics run over the scope. */
 export type KeyKind = "channel" | "goal" | "search" | "page" | "event";
 type Option = readonly [group: string, report: ImpactReport, metric: string, label: string, format: Format, key?: KeyKind];
+/** A picker entry of any signal list: the impact targets, or the alert signals with their extra families (Funnels, Not found). */
+export type TargetOption = readonly [group: string, report: string, metric: string, label: string, format: Format, key?: KeyKind | "funnel"];
 
 /** Report and metric picker, grouped by family; also the target picker of the annotation editor. */
 export const IMPACT_OPTIONS: readonly Option[] = [
@@ -46,6 +49,7 @@ export const IMPACT_OPTIONS: readonly Option[] = [
 	["Search", "search_overview", "impressions", "Search impressions", "number", "search"],
 	["Search", "search_overview", "ctr", "Search CTR", "percent", "search"],
 	["Search", "search_overview", "position", "Search position", "decimal", "search"],
+	["Search Satisfaction", "satisfaction", "score", "Score", "points"],
 	["Search Satisfaction", "satisfaction", "pct_long", "Long clicks", "percent"],
 	["Search Satisfaction", "satisfaction", "pct_short", "Short clicks", "percent"],
 	["Search Satisfaction", "satisfaction", "pct_bad", "Bad experience", "percent"],
@@ -61,9 +65,9 @@ export const GROUP_HINTS: Record<string, string> = {
 	Events: "How often one event was sent, inside the scope.",
 	Revenue: "Orders and revenue in the site currency, inside the scope.",
 	Search: "Search Console or Bing data; a query scope measures that query.",
-	"Search Satisfaction": "How visitors from organic search behaved after they landed.",
+	"Search Satisfaction": "How visitors from organic search behaved after they landed. A page scope measures visits that landed on that page.",
 };
-export const optionId = (o: Option) => `${o[1]}:${o[2]}`;
+export const optionId = (o: TargetOption) => `${o[1]}:${o[2]}`;
 /** The options on offer: Search metrics only while a Search source is connected. */
 export const optionsFor = (searchOn: boolean) => IMPACT_OPTIONS.filter((o) => searchOn || o[5] !== "search");
 export const optionOf = (t: Pick<Target, "report" | "metric">) => IMPACT_OPTIONS.find((o) => o[1] === t.report && o[2] === t.metric);
@@ -80,7 +84,7 @@ export function targetLabel(t: Target, goals: ReadonlyMap<string, string> = new 
 	return row ? `${label}: ${row}` : label;
 }
 const GROUPS = [...new Set(IMPACT_OPTIONS.map((o) => o[0]))];
-/** Rates below these denominators are grayed (the impression floor default, 50 sessions). */
+/** Rates below these denominators are grayed (the impression floor default, 50 sessions); the score uses `low_sample` instead. */
 const LOW_IMPRESSIONS = 50;
 const LOW_SESSIONS = 50;
 /** The fixed strip of standard KPIs under an expanded row (same scope and windows). */
@@ -97,13 +101,17 @@ export const IMPACT_TEXT = {
 	context: "Same scope and windows",
 } as const;
 
-/** The metric picker grouped by report, unavailable groups left out. */
-export function TargetSelect({ label, value, searchOn, onChange, defaultLabel }: { label: string; value: string; searchOn: boolean; onChange(id: string): void; defaultLabel?: string }) {
-	const options = optionsFor(searchOn);
+/**
+ * The metric picker grouped by report, unavailable groups left out. `options` replaces the impact targets (the alert
+ * signals); Search entries show only while a Search source is connected.
+ */
+export function TargetSelect({ label, value, searchOn, onChange, defaultLabel, options: list }: { label: string; value: string; searchOn: boolean; onChange(id: string): void; defaultLabel?: string; options?: readonly TargetOption[] }) {
+	const options = list ? list.filter((o) => searchOn || o[5] !== "search") : optionsFor(searchOn);
+	const groups = list ? [...new Set(list.map((o) => o[0]))] : GROUPS;
 	return (
 		<select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
 			{defaultLabel && <option value="">{defaultLabel}</option>}
-			{GROUPS.filter((g) => options.some((o) => o[0] === g)).map((g) => (
+			{groups.filter((g) => options.some((o) => o[0] === g)).map((g) => (
 				<optgroup key={g} label={g}>
 					{options
 						.filter((o) => o[0] === g)
@@ -163,6 +171,9 @@ interface ImpactData {
 	notable?: boolean;
 	/** The base of a rate: its name (absent from an older satellite) and its value in each window. */
 	measured?: { base?: string; before: number | null; after: number | null };
+	/** Search Satisfaction score only: a window under the sample minimum of measured sessions, and that minimum. */
+	low_sample?: { before: boolean; after: boolean };
+	min_measured?: number;
 	series?: Array<{ t: string; value: number | null }>;
 	marker?: string;
 	overlapping?: Array<{ id: string | null; ts: number; kind: string; text: string }>;
@@ -220,9 +231,15 @@ export function ImpactPanel({ view, annotation, target, window: fixedWindow, sea
 	const notices = d?.notices ?? [];
 	const queryOnTraffic = notices.includes("scope_query_not_applied");
 	const den = d?.measured;
-	const low = den && Math.min(den.before ?? 0, den.after ?? 0) < (report.startsWith("search_") ? LOW_IMPRESSIONS : LOW_SESSIONS);
+	// The score follows the sample minimum of Search Satisfaction: a window under it is low sample, and no change is drawn.
+	const score = opt[1] === "satisfaction" && opt[2] === "score";
+	const lowSample = score ? { before: d?.low_sample?.before === true, after: d?.low_sample?.after === true } : null;
+	const low = lowSample ? lowSample.before || lowSample.after : den && Math.min(den.before ?? 0, den.after ?? 0) < (report.startsWith("search_") ? LOW_IMPRESSIONS : LOW_SESSIONS);
+	const lowLine = lowSampleLine(d?.min_measured ?? SATISFACTION_MIN_MEASURED);
 	// Money keeps its currency.
 	const f: Format = opt[2] === "revenue" && d?.currency ? `money:${d.currency}` : opt[4];
+	// The score's change rests on the sample minimum, not on the session floor of rates: no base is passed for it.
+	const change = low && lowSample ? describeChange(opt[2], d?.after, null, { format: f, reason: lowLine }) : describeChange(opt[2], d?.after, d?.before, { format: f, ...(score ? {} : { base: den?.before }) });
 	return (
 		<section role="region" aria-label="Impact" className="ca-impact">
 			{onClose && (
@@ -306,14 +323,20 @@ export function ImpactPanel({ view, annotation, target, window: fixedWindow, sea
 								Before
 								<InfoMark text={PANEL_DEFINITIONS.impact_before} />
 							</dt>
-							<dd>{fmt(d.before, f)}</dd>
+							<dd data-muted={lowSample?.before ? "true" : undefined}>
+								{fmt(d.before, f)}
+								{lowSample?.before && <span className="ca-small"> {LOW_SAMPLE}</span>}
+							</dd>
 						</div>
 						<div>
 							<dt>
 								After
 								<InfoMark text={PANEL_DEFINITIONS.impact_after} />
 							</dt>
-							<dd>{fmt(d.after, f)}</dd>
+							<dd data-muted={lowSample?.after ? "true" : undefined}>
+								{fmt(d.after, f)}
+								{lowSample?.after && <span className="ca-small"> {LOW_SAMPLE}</span>}
+							</dd>
 						</div>
 						<div>
 							<dt>
@@ -321,7 +344,7 @@ export function ImpactPanel({ view, annotation, target, window: fixedWindow, sea
 								<InfoMark text={PANEL_DEFINITIONS.impact_change} />
 							</dt>
 							<dd>
-								<ChangeMark c={describeChange(opt[2], d.after, d.before, { format: f, base: den?.before })} />
+								<ChangeMark c={change} />
 							</dd>
 						</div>
 					</dl>
@@ -331,6 +354,7 @@ export function ImpactPanel({ view, annotation, target, window: fixedWindow, sea
 							{fmt(den.before)} {baseWords(den.base, report)} before, {fmt(den.after)} after
 						</p>
 					)}
+					{lowSample && low && <Notice tone="info">{lowLine}</Notice>}
 					{d.complete === false && <Notice tone="warning">{IMPACT_TEXT.incomplete(d.days_after ?? 0, d.window ?? win)}</Notice>}
 					{d.series && d.series.length > 0 && <LineChart label={`${opt[3]} before and after`} format={f} metric={opt[2]} height={140} points={d.series.map((p) => ({ t: p.t, v: p.value }))} markers={d.marker ? [{ t: d.marker, label: a?.text ?? d.marker, day: d.marker }] : []} />}
 					{d.context && (

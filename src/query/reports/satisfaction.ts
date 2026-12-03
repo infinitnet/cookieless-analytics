@@ -146,7 +146,8 @@ const SCORE_SQL = "(1.0 * (g.long_clicks - g.bad_experiences - g.pogo_sticks) / 
  * and `params.rank` (`best` | `worst`) orders landing pages with at least `minMeasured(rc)` measured sessions
  * by score. A ranked compare run reads the previous period's busiest landing pages unranked, so a ranked page finds
  * its previous row by key (shortcut: up to 1000 pages; a page outside them shows no previous value). Totals and
- * every row carry `low_sample` (fewer measured sessions than `min_measured`) after `back_nav_rate`.
+ * every row carry `low_sample` (fewer measured sessions than `min_measured`) after `back_nav_rate`. An impact
+ * measurement (`lean`) reads the totals only: two statements, no rows.
  */
 export async function satisfaction(rc: ReportCtx, input: RunInput): Promise<ReportData> {
 	const byName = (input.params.by ?? "entry") as SatisfactionBy;
@@ -157,9 +158,11 @@ export async function satisfaction(rc: ReportCtx, input: RunInput): Promise<Repo
 	const ranked = rank && !input.isCompare;
 	const min = minMeasured(rc);
 	const limit = rank && input.isCompare ? 1000 : input.limit;
-	const rows = ranked
-		? await rc.db.all(`SELECT g.* FROM (${by.sql}) g WHERE g.measured >= ? ORDER BY ${SCORE_SQL} ${rank === "best" ? "DESC" : "ASC"}, g.sessions DESC, g.key LIMIT ? OFFSET ?`, [...by.params, min, limit + 1, input.offset])
-		: await rc.db.all(`${by.sql} ORDER BY sessions DESC, key LIMIT ? OFFSET ?`, [...by.params, limit + 1, input.offset]);
+	const rows = input.lean
+		? []
+		: ranked
+			? await rc.db.all(`SELECT g.* FROM (${by.sql}) g WHERE g.measured >= ? ORDER BY ${SCORE_SQL} ${rank === "best" ? "DESC" : "ASC"}, g.sessions DESC, g.key LIMIT ? OFFSET ?`, [...by.params, min, limit + 1, input.offset])
+			: await rc.db.all(`${by.sql} ORDER BY sessions DESC, key LIMIT ? OFFSET ?`, [...by.params, limit + 1, input.offset]);
 	const page = rows.slice(0, limit);
 	const keys = byName === "entry" ? page.map((r) => String(r.key)) : [];
 	const nav = new Map(keys.length ? (await backNav(rc, input, keys)).map((r) => [r.key, r]) : []);
@@ -168,14 +171,13 @@ export async function satisfaction(rc: ReportCtx, input: RunInput): Promise<Repo
 	const [tb] = await backNav(rc, input, null);
 	const { long, bad } = thresholds(rc);
 	const tc = counts(t);
-	// An impact measurement (`lean`) also reads the page loads the back/forward rate rests on, its base.
-	const loads = (n: { loads: number } | undefined): Record<string, number> => (input.lean ? { page_loads: n?.loads ?? 0 } : {});
 	return {
-		totals: { ...rates(tc), back_nav_rate: tb?.rate ?? null, low_sample: tc.measured < min, ...loads(tb) },
+		// An impact measurement (`lean`) also reads the page loads the back/forward rate rests on, its base.
+		totals: { ...rates(tc), back_nav_rate: tb?.rate ?? null, low_sample: tc.measured < min, ...(input.lean ? { page_loads: tb?.loads ?? 0 } : {}) },
 		rows: page.map((r): Row => {
 			const c = counts(r);
 			const b = nav.get(String(r.key));
-			return { key: String(r.key), ...rates(c), back_nav_rate: b?.rate ?? null, low_sample: c.measured < min, ...(byName === "entry" ? loads(b) : {}) };
+			return { key: String(r.key), ...rates(c), back_nav_rate: b?.rate ?? null, low_sample: c.measured < min };
 		}),
 		truncated: rows.length > limit,
 		thresholds: { long_click_seconds: long, bad_experience_seconds: bad },
@@ -183,7 +185,7 @@ export async function satisfaction(rc: ReportCtx, input: RunInput): Promise<Repo
 	};
 }
 
-/** Daily (or weekly) rates, zero-filled; `hour` is answered per day with a notice. */
+/** Daily (or weekly) rates and the score, zero-filled (the score is null in a bucket without a measured session); `hour` is answered per day with a notice. */
 export async function satisfactionSeries(rc: ReportCtx, input: RunInput): Promise<ReportData> {
 	const asked = resolveGranularity(input.granularity, input.from, input.to);
 	const gran = asked === "hour" ? "day" : asked;
@@ -198,8 +200,8 @@ export async function satisfactionSeries(rc: ReportCtx, input: RunInput): Promis
 		for (const k of COUNTS) b[k] += c[k];
 	}
 	const series: Point[] = [...buckets].map(([t, c]) => {
-		const { pct_long, pct_short, pct_bad, pogo_stick_rate, returned_from_search_rate, avg_engaged, sessions, measured, long_clicks, short_clicks, bad_experiences, pogo_sticks } = rates(c);
-		return { t, pct_long, pct_short, pct_bad, pogo_stick_rate, returned_from_search_rate, avg_engaged, sessions, measured, long_clicks, short_clicks, bad_experiences, pogo_sticks };
+		const { pct_long, pct_short, pct_bad, pogo_stick_rate, returned_from_search_rate, avg_engaged, sessions, measured, long_clicks, short_clicks, bad_experiences, pogo_sticks, score } = rates(c);
+		return { t, pct_long, pct_short, pct_bad, pogo_stick_rate, returned_from_search_rate, avg_engaged, sessions, measured, long_clicks, short_clicks, bad_experiences, pogo_sticks, score };
 	});
 	if (input.isCompare) return { series, granularity: gran };
 	const { long, bad } = thresholds(rc);

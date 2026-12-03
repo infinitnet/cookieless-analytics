@@ -1,8 +1,8 @@
 import { LINK_EVENTS, PLUGIN_ID, PRODUCT_NAME, ROUTES, SID_RE, VERSION, isPassiveEvent } from "./contract.mjs";
-import { $ as runChunk, $i as randomId, $n as SyncRows, $r as setPluginFacts, $t as storedThrough, Ai as isoDay, An as FunnelStepsSchema, Ar as compileSafeRegex, At as revenue, B as normalizeUrl, Bi as dayInZone, Bn as REVENUE_VALUE_RE, Bt as CUBE_SEG, C as registry, Ci as workerEnv, Cn as entryProp, Ct as journeysUnavailable, Di as docObject, Dn as DIM_NAMES, Dr as organicScope, Dt as currencyOf, E as drops, Ei as docJson, En as validateFilters, Er as lowSampleLine, Et as currencyList, F as classifyChannel, Fi as upsertChanged, Fn as OPS, Fr as isPath, Ft as withRevenue, G as dailyRowsApply, Gi as previousPeriod, Gn as chargeCopyRows, Gr as eachDatabase, Gt as clearScanCache, H as KV_WRITE_BUDGET, Hi as eachDay, Hn as TRAFFIC_DIMS, Hr as isCurrency, I as CLICK_IDS, Ii as visitDayKey, In as PROP_KEY_RE, Ir as isReservedEvent, It as bucketSeries, J as KV_DELETE_ROWS, Ji as samePeriodLastYear, Jn as nextUtcMidnight, Jr as factsDb, Jt as planFilters, Ki as saltBoundary, Kn as copiedToday, Kr as eachTarget, L as UTM_KEYS, Li as chunk, Ln as QuerySchema, Lr as isSid, Lt as resolveGranularity, M as BUILTIN_CHANNEL_RULES, Mi as paramRows, Mn as LINK_BY, Mr as OID_RE, Mt as revenueOrders, Ni as q, Nn as NEGATED, Nr as cleanProps, Nt as revenuePlan, O as MAX_DOC_BYTES, Oi as docPut, On as FUNNEL_MODES, Or as parseLinkRules, Ot as hasRevenue, P as buildChannelRules, Pi as textMatch, Pn as NUM_OPS, Pr as isEventName, Pt as revenueSeries, Q as rawFromDay, Qn as SYNC_BUDGET, Qr as pluginFactsOrNull, Qt as storedSessions, R as cleanHost, Ri as ident, Rn as REVENUE_BREAKDOWN_DIMS, Rr as validateIngest, Rt as timeseries, S as proxyHashOf, Si as isD1, Sn as entryCols, Sr as SATISFACTION_CAVEAT, St as journeysFromSummary, T as siteView, Ti as dayInt, Tn as inList, Tr as conflictsWithScope, Tt as WITH_REVENUE, U as budgetState, Ui as hourInZone, Un as unionAllChunked, Ur as normalizeCurrency, Ut as behindNotice, Vi as daysBetween, Vn as SEARCH_DIMS, Vr as formatAmount, W as budgetTargetOf, Wi as lastClosedDay, Wn as COPY_DAY_ROWS, Wr as roundMinor, Wt as clearOpenDays, X as clearEstimateDay, Xi as base64url, Xn as PROVIDER_DAYS, Xr as missingDb, Xt as readSummary, Y as cleanSalts, Yi as zonedToEpoch, Yn as KV_SYNC_ROWS, Yr as factsTargets, Z as effectiveRawDays, Zi as getOrCreateSalt, Zn as RowsPaused, Zt as splitRange, _ as linkedHosts, _i as isOwnDatabase, _n as TRUE, _r as parseSiteSearchParams, _t as linksPlan, ai as fromPg, an as keysIn, ar as SOURCE_IDS, at as KV_WATERMARK, b as markHostSeen, bi as selfCheck, bn as compileTraffic, br as POGO_DEFINITION, bt as journeyPaths, c as ClientSiteSchema, ci as pgScope, cn as ratio, cr as DEFAULT_SETTINGS, ct as SUMMARY_DIMS, d as SITE_ID_RE, dn as sessionBreakdown, dr as budgetMb, dt as rollupDay, ea as sha256, ei as stateKv, en as DURATION_MS, er as backfillRange, et as runRetention, f as SITE_KEY_RE, fi as SCHEMA_VERSION, fr as budgetRange, ft as runRevenue, g as invalidateRegistry, gi as ensureSchemaOnce, gn as QueryError, gr as normalizeSettings, gt as linksFromSummary, h as hostnameOf, hi as ensureSchema, hn as visitDays, hr as d1CapMb, ht as links, i as ingestStatus, ii as INGEST_STATEMENT_MS, in as hitJoin, ir as MAPPING_FIELD, it as KV_ROLLUP_CURSOR, j as isActive$1, ji as likeEscape, jn as GoalSchema, jr as validateSafeRegex, jt as revenueBreakdown, k as readVisits, ki as docRead, kn as FilterSchema, kr as publicNames, kt as metaOf, l as HOST_SEEN_PREFIX, li as pgStatementLimit, ln as refundDim, lr as HOST_FORM_POINTER, lt as counted$1, m as bindSite, mi as TABLES$1, mn as sessionWhere, mr as cachedSettings, mt as sitesOfDay, na as truncateIp, nn as annotationsIn, nr as utcDay, nt as CUBE_CAP, o as routedSink, oi as isHyperdrive, or as SourceError, ot as OTHER, p as SiteField, pi as SCHEMA_VERSION_KEY, pn as sessionTotals, pr as budgetWarning, pt as runRollup, q as KV_CURSOR, qi as saltDay, qn as copyRowsLeft, qr as ensureHostSchema, qt as openDay, ra as vkey, ri as queryCacheOn, rn as bounceRate, rr as BudgetExhausted, rt as KV_REVENUE_CURSOR, si as pgOwnScope, sn as num$2, sr as ThrottledError, st as SEGS, ta as timingSafeEqual, ti as statePrefix, tn as ORDER_SUMS, tr as nextUtcDay, tt as sitesInTables, u as LINKED_HOSTS_KEY, ui as redact, un as round, ur as PROFILES, ut as dayStatements, v as linkedHostsOf, vi as schemaVersion, vn as and, vr as settingsSchema, vt as JOURNEY_SESSION_CAP, w as siteProblem, wi as LIKE_ESCAPE, wn as goalPredicate, wr as SATISFACTION_REPORTS, wt as REVENUE_REPORTS, x as newSiteKey, xi as fromD1, xn as entriesOf, xr as SATISFACTION_BY, xt as journeyPrev, y as loadSites, yi as fromKysely, yn as compileSearch, yr as LOW_SAMPLE, yt as journeyNext, zi as addDays, zn as REVENUE_DIMS, zr as validateRevenue, zt as weekStart } from "./queue-sink-CaP3WkIr.mjs";
-import { A as AGENT_CATEGORIES, C as proxySecretOk, D as classifyUa, E as parseToken, O as createClassifier, S as newProxySecret, T as hashSecret, _ as sinkOf, a as scriptBody, b as siteSetting, d as bump, f as forwardedFacts, g as requestInfo, i as middlewareLiveAt, j as compileUserRules, k as AGENTS, m as recordClientEvent, o as AGENT_RULES_KEY, p as orderHitId, r as currentAudience, s as resetStoredAgentRules, t as MW_SEEN_KEY, u as MAX_RECORD_BYTES, v as parseUa, w as generateToken, x as PROXY_KEY_HEADER, y as uaNorm } from "./middleware-core-4cCk1_7E.mjs";
-import { a as runRollupReport, c as notFound$1, l as pages, n as ROLLUP_REPORTS, o as entryPages, r as rawOnly, s as exitPages, t as RAW_ONLY, u as overview } from "./rollup-B3W0TZWj.mjs";
-import { i as parseOptions, n as allowedHostsFor, r as engineOf, t as BINDING_RE } from "./config-CA_qEoFE.mjs";
+import { $ as runChunk, $i as randomId, $n as SyncRows, $r as setPluginFacts, $t as storedThrough, Ai as isoDay, An as FunnelStepsSchema, Ar as compileSafeRegex, At as revenue, B as normalizeUrl, Bi as dayInZone, Bn as REVENUE_VALUE_RE, Bt as CUBE_SEG, C as registry, Ci as workerEnv, Cn as entryProp, Ct as journeysUnavailable, Di as docObject, Dn as DIM_NAMES, Dr as organicScope, Dt as currencyOf, E as drops, Ei as docJson, En as validateFilters, Er as lowSampleLine, Et as currencyList, F as classifyChannel, Fi as upsertChanged, Fn as OPS, Fr as isPath, Ft as withRevenue, G as dailyRowsApply, Gi as previousPeriod, Gn as chargeCopyRows, Gr as eachDatabase, Gt as clearScanCache, H as KV_WRITE_BUDGET, Hi as eachDay, Hn as TRAFFIC_DIMS, Hr as isCurrency, I as CLICK_IDS, Ii as visitDayKey, In as PROP_KEY_RE, Ir as isReservedEvent, It as bucketSeries$1, J as KV_DELETE_ROWS, Ji as samePeriodLastYear, Jn as nextUtcMidnight, Jr as factsDb, Jt as planFilters, Ki as saltBoundary, Kn as copiedToday, Kr as eachTarget, L as UTM_KEYS, Li as chunk, Ln as QuerySchema, Lr as isSid, Lt as resolveGranularity, M as BUILTIN_CHANNEL_RULES, Mi as paramRows, Mn as LINK_BY, Mr as OID_RE, Mt as revenueOrders, Ni as q, Nn as NEGATED, Nr as cleanProps, Nt as revenuePlan, O as MAX_DOC_BYTES, Oi as docPut, On as FUNNEL_MODES, Or as parseLinkRules, Ot as hasRevenue, P as buildChannelRules, Pi as textMatch, Pn as NUM_OPS, Pr as isEventName, Pt as revenueSeries, Q as rawFromDay, Qn as SYNC_BUDGET, Qr as pluginFactsOrNull, Qt as storedSessions, R as cleanHost, Ri as ident, Rn as REVENUE_BREAKDOWN_DIMS, Rr as validateIngest, Rt as timeseries, S as proxyHashOf, Si as isD1, Sn as entryCols, Sr as SATISFACTION_CAVEAT, St as journeysFromSummary, T as siteView, Ti as dayInt, Tn as inList, Tr as conflictsWithScope, Tt as WITH_REVENUE, U as budgetState, Ui as hourInZone, Un as unionAllChunked, Ur as normalizeCurrency, Ut as behindNotice, Vi as daysBetween, Vn as SEARCH_DIMS, Vr as formatAmount, W as budgetTargetOf, Wi as lastClosedDay, Wn as COPY_DAY_ROWS, Wr as roundMinor, Wt as clearOpenDays, X as clearEstimateDay, Xi as base64url, Xn as PROVIDER_DAYS, Xr as missingDb, Xt as readSummary, Y as cleanSalts, Yi as zonedToEpoch, Yn as KV_SYNC_ROWS, Yr as factsTargets, Z as effectiveRawDays, Zi as getOrCreateSalt, Zn as RowsPaused, Zt as splitRange, _ as linkedHosts, _i as isOwnDatabase, _n as TRUE, _r as parseSiteSearchParams, _t as linksPlan, ai as fromPg, an as keysIn, ar as SOURCE_IDS, at as KV_WATERMARK, b as markHostSeen, bi as selfCheck, bn as compileTraffic, br as POGO_DEFINITION, bt as journeyPaths, c as ClientSiteSchema, ci as pgScope, cn as ratio, cr as DEFAULT_SETTINGS, ct as SUMMARY_DIMS, d as SITE_ID_RE, dn as sessionBreakdown, dr as budgetMb, dt as rollupDay, ea as sha256, ei as stateKv, en as DURATION_MS, er as backfillRange, et as runRetention, f as SITE_KEY_RE, fi as SCHEMA_VERSION, fr as budgetRange, ft as runRevenue, g as invalidateRegistry, gi as ensureSchemaOnce, gn as QueryError, gr as normalizeSettings, gt as linksFromSummary, h as hostnameOf, hi as ensureSchema, hn as visitDays, hr as d1CapMb, ht as links, i as ingestStatus, ii as INGEST_STATEMENT_MS, in as hitJoin, ir as MAPPING_FIELD, it as KV_ROLLUP_CURSOR, j as isActive$1, ji as likeEscape, jn as GoalSchema, jr as validateSafeRegex, jt as revenueBreakdown, k as readVisits, ki as docRead, kn as FilterSchema, kr as publicNames, kt as metaOf, l as HOST_SEEN_PREFIX, li as pgStatementLimit, ln as refundDim, lr as HOST_FORM_POINTER, lt as counted$1, m as bindSite, mi as TABLES$1, mn as sessionWhere, mr as cachedSettings, mt as sitesOfDay, na as truncateIp, nn as annotationsIn, nr as utcDay, nt as CUBE_CAP, o as routedSink, oi as isHyperdrive, or as SourceError, ot as OTHER, p as SiteField$1, pi as SCHEMA_VERSION_KEY, pn as sessionTotals, pr as budgetWarning, pt as runRollup, q as KV_CURSOR, qi as saltDay, qn as copyRowsLeft, qr as ensureHostSchema, qt as openDay, ra as vkey, ri as queryCacheOn, rn as bounceRate, rr as BudgetExhausted, rt as KV_REVENUE_CURSOR, si as pgOwnScope, sn as num$4, sr as ThrottledError, st as SEGS, ta as timingSafeEqual, ti as statePrefix, tn as ORDER_SUMS, tr as nextUtcDay, tt as sitesInTables, u as LINKED_HOSTS_KEY, ui as redact, un as round, ur as PROFILES, ut as dayStatements, v as linkedHostsOf, vi as schemaVersion, vn as and, vr as settingsSchema, vt as JOURNEY_SESSION_CAP, w as siteProblem, wi as LIKE_ESCAPE, wn as goalPredicate, wr as SATISFACTION_REPORTS, wt as REVENUE_REPORTS, x as newSiteKey, xi as fromD1, xn as entriesOf, xr as SATISFACTION_BY, xt as journeyPrev, y as loadSites, yi as fromKysely, yn as compileSearch, yr as LOW_SAMPLE, yt as journeyNext, zi as addDays, zn as REVENUE_DIMS, zr as validateRevenue, zt as weekStart } from "./queue-sink-BBADyvk2.mjs";
+import { A as AGENT_CATEGORIES, C as proxySecretOk, D as classifyUa, E as parseToken, O as createClassifier, S as newProxySecret, T as hashSecret, _ as sinkOf, a as scriptBody, b as siteSetting, d as bump, f as forwardedFacts, g as requestInfo, i as middlewareLiveAt, j as compileUserRules, k as AGENTS, m as recordClientEvent, o as AGENT_RULES_KEY, p as orderHitId, r as currentAudience, s as resetStoredAgentRules, t as MW_SEEN_KEY, u as MAX_RECORD_BYTES, v as parseUa, w as generateToken, x as PROXY_KEY_HEADER, y as uaNorm } from "./middleware-core-DVaK6MWa.mjs";
+import { a as runRollupReport, c as notFound$1, l as pages, n as ROLLUP_REPORTS, o as entryPages, r as rawOnly, s as exitPages, t as RAW_ONLY, u as overview } from "./rollup-CT9vE9D5.mjs";
+import { i as parseOptions, n as allowedHostsFor, r as engineOf, t as BINDING_RE } from "./config-CNkf1KNg.mjs";
 import { PluginRouteError, after, definePlugin, getPluginSettings, pluginResponse } from "emdash";
 import { getDb } from "emdash/runtime";
 import { z } from "zod";
@@ -1817,9 +1817,9 @@ async function events(rc, input) {
 	return {
 		rows: rows.slice(0, input.limit).map((r) => ({
 			key: String(r.key),
-			events: num$2(r.events),
-			sessions: num$2(r.sessions),
-			rate: round(ratio(num$2(r.sessions), total))
+			events: num$4(r.events),
+			sessions: num$4(r.sessions),
+			rate: round(ratio(num$4(r.sessions), total))
 		})),
 		truncated: rows.length > input.limit,
 		total_sessions: total
@@ -1853,10 +1853,10 @@ async function eventProps(rc, input) {
 			total: 0,
 			values: []
 		};
-		e.total += num$2(r.n);
+		e.total += num$4(r.n);
 		if (e.values.length < EV_VALUES_MAX) e.values.push({
 			value: r.value == null ? "" : String(r.value),
-			count: num$2(r.n)
+			count: num$4(r.n)
 		});
 		perKey.set(k, e);
 	}
@@ -1884,19 +1884,19 @@ async function goals(rc, input) {
 		});
 	}
 	const got = /* @__PURE__ */ new Map();
-	for (const r of await unionAllChunked(rc.db, parts)) got.set(num$2(r.g), r);
+	for (const r of await unionAllChunked(rc.db, parts)) got.set(num$4(r.g), r);
 	const rows = active.map((g, i) => {
 		const r = got.get(i);
-		const converting = num$2(r?.converting);
+		const converting = num$4(r?.converting);
 		return {
 			key: g.name,
 			type: g.type,
-			completions: num$2(r?.completions),
+			completions: num$4(r?.completions),
 			converting,
 			conversion_rate: round(ratio(converting, total))
 		};
 	});
-	rows.sort((a, b) => num$2(b.converting) - num$2(a.converting) || (a.key < b.key ? -1 : 1));
+	rows.sort((a, b) => num$4(b.converting) - num$4(a.converting) || (a.key < b.key ? -1 : 1));
 	return {
 		rows,
 		total_sessions: total
@@ -1981,10 +1981,10 @@ async function funnelRevenue(rc, input, cur, depth, data) {
 					refunds: 0,
 					sessions: 0
 				};
-				s.orders += num$2(r.orders);
-				s.revenue += num$2(r.revenue);
-				s.refunds += num$2(r.refunds);
-				s.sessions += num$2(r.sessions);
+				s.orders += num$4(r.orders);
+				s.revenue += num$4(r.revenue);
+				s.refunds += num$4(r.refunds);
+				s.sessions += num$4(r.sessions);
 				steps[i]?.set(code, s);
 			}
 		}
@@ -1995,7 +1995,7 @@ async function funnelRevenue(rc, input, cur, depth, data) {
 	})), null, cur);
 	const own = steps.map((m) => m.get(cur));
 	const withRefunds = own.some((s) => (s?.refunds ?? 0) > 0);
-	const lastSessions = num$2(rows[n - 1]?.sessions);
+	const lastSessions = num$4(rows[n - 1]?.sessions);
 	const perCompleter = ratio(roundMinor(own[n - 1]?.revenue ?? 0, cur), lastSessions);
 	return {
 		...data,
@@ -2004,7 +2004,7 @@ async function funnelRevenue(rc, input, cur, depth, data) {
 			const revenue = roundMinor(own[i]?.revenue ?? 0, cur);
 			const refunds = roundMinor(own[i]?.refunds ?? 0, cur);
 			const orders = own[i]?.orders ?? 0;
-			const left = i === 0 ? 0 : num$2(rows[i - 1]?.sessions) - num$2(row.sessions);
+			const left = i === 0 ? 0 : num$4(rows[i - 1]?.sessions) - num$4(row.sessions);
 			return {
 				...row,
 				revenue,
@@ -2015,7 +2015,7 @@ async function funnelRevenue(rc, input, cur, depth, data) {
 				orders,
 				aov: orders > 0 ? roundMinor(revenue / orders, cur) : null,
 				paying_sessions: own[i]?.sessions ?? 0,
-				revenue_per_session: round(ratio(revenue, num$2(row.sessions))),
+				revenue_per_session: round(ratio(revenue, num$4(row.sessions))),
 				est_lost_revenue: i === 0 || perCompleter === null ? null : roundMinor(left * perCompleter, cur),
 				revenue_currency: cur
 			};
@@ -2055,7 +2055,7 @@ function* secondGroups(rows) {
 function advance(group, step, n) {
 	for (let progress = true; progress && step < n;) {
 		progress = false;
-		for (const [k, r] of group.entries()) if (r && step < n && num$2(r[`m${step}`]) === 1) {
+		for (const [k, r] of group.entries()) if (r && step < n && num$4(r[`m${step}`]) === 1) {
 			step++;
 			group[k] = null;
 			progress = true;
@@ -2122,14 +2122,14 @@ async function funnelFlexible(rc, input, preds, depth) {
 		const reached = new Array(preds.length).fill(0);
 		for (const r of rows) {
 			let k = 0;
-			for (; k < preds.length && num$2(r[`f${k}`]) === 1; k++) reached[k] = (reached[k] ?? 0) + 1;
+			for (; k < preds.length && num$4(r[`f${k}`]) === 1; k++) reached[k] = (reached[k] ?? 0) + 1;
 			if (k > 0) depth.set(String(r.sid), k);
 		}
 		return reached;
 	}
 	const sums = preds.map((_, i) => `SUM(CASE WHEN ${preds.slice(0, i + 1).map((_p, j) => `t.f${j} = 1`).join(" AND ")} THEN 1 ELSE 0 END) AS r${i}`);
 	const [r] = await rc.db.all(`SELECT ${sums.join(", ")} FROM (SELECT ${flags.map((f) => f.sql).join(", ")} FROM ca_sessions s CROSS JOIN ${entriesOf(rc.db.dialect)} WHERE ${where.sql} GROUP BY s.day, s.sid) t`, params);
-	return preds.map((_, i) => num$2(r?.[`r${i}`]));
+	return preds.map((_, i) => num$4(r?.[`r${i}`]));
 }
 /** Reserved auto event by its fixed property: outbound `url`, download `file`, form `form`. */
 function reserved(name, prop) {
@@ -2147,8 +2147,8 @@ function reserved(name, prop) {
 		return {
 			rows: rows.slice(0, input.limit).map((r) => ({
 				key: String(r.key),
-				events: num$2(r.events),
-				sessions: num$2(r.sessions)
+				events: num$4(r.events),
+				sessions: num$4(r.sessions)
 			})),
 			truncated: rows.length > input.limit
 		};
@@ -2173,7 +2173,7 @@ async function scroll(rc, input) {
 	});
 	const bucket = `CASE WHEN ${sc} >= 100 THEN 100 WHEN ${sc} >= 75 THEN 75 WHEN ${sc} >= 50 THEN 50 WHEN ${sc} >= 25 THEN 25 ELSE 0 END`;
 	const rows = await rc.db.all(`SELECT ${bucket} AS b, COUNT(*) AS n ${j.sql} GROUP BY ${bucket}`, j.params);
-	const counts = new Map(rows.map((r) => [num$2(r.b), num$2(r.n)]));
+	const counts = new Map(rows.map((r) => [num$4(r.b), num$4(r.n)]));
 	const total = [...counts.values()].reduce((a, b) => a + b, 0);
 	return { rows: SCROLL_BUCKETS.map((b) => ({
 		key: String(b),
@@ -2266,7 +2266,7 @@ FROM (${inner}) t${group.length ? ` GROUP BY ${group.join(", ")}` : ""}`,
 		]
 	};
 }
-const counts = (r) => Object.fromEntries(COUNTS.map((c) => [c, num$2(r?.[c])]));
+const counts = (r) => Object.fromEntries(COUNTS.map((c) => [c, num$4(r?.[c])]));
 /**
 * Page score (docs/sessions.md "Best and worst pages"): long click rate minus bad experience rate minus pogo-sticking
 * rate, all over measured sessions, so `(long_clicks - bad_experiences - pogo_sticks) / measured`. Null when nothing
@@ -2306,8 +2306,8 @@ async function backNav(rc, input, keys) {
 	const cols = `SUM(CASE WHEN ${h.nav} = 2 THEN 1 ELSE 0 END) AS bf, COUNT(${h.nav}) AS loads`;
 	return (await rc.db.all(keys ? `SELECT ${h.path} AS key, ${cols} ${j.sql} GROUP BY ${h.path}` : `SELECT ${cols} ${j.sql}`, j.params)).map((r) => ({
 		key: r.key == null ? "" : String(r.key),
-		rate: round(ratio(num$2(r.bf), num$2(r.loads))),
-		loads: num$2(r.loads)
+		rate: round(ratio(num$4(r.bf), num$4(r.loads))),
+		loads: num$4(r.loads)
 	}));
 }
 /** Score order of `params.rank` over the grouped counts `g`; `1.0 *` keeps the division real on every dialect. */
@@ -2317,7 +2317,8 @@ const SCORE_SQL = "(1.0 * (g.long_clicks - g.bad_experiences - g.pogo_sticks) / 
 * and `params.rank` (`best` | `worst`) orders landing pages with at least `minMeasured(rc)` measured sessions
 * by score. A ranked compare run reads the previous period's busiest landing pages unranked, so a ranked page finds
 * its previous row by key (shortcut: up to 1000 pages; a page outside them shows no previous value). Totals and
-* every row carry `low_sample` (fewer measured sessions than `min_measured`) after `back_nav_rate`.
+* every row carry `low_sample` (fewer measured sessions than `min_measured`) after `back_nav_rate`. An impact
+* measurement (`lean`) reads the totals only: two statements, no rows.
 */
 async function satisfaction(rc, input) {
 	const byName = input.params.by ?? "entry";
@@ -2328,7 +2329,7 @@ async function satisfaction(rc, input) {
 	const ranked = rank && !input.isCompare;
 	const min = minMeasured(rc);
 	const limit = rank && input.isCompare ? 1e3 : input.limit;
-	const rows = ranked ? await rc.db.all(`SELECT g.* FROM (${by.sql}) g WHERE g.measured >= ? ORDER BY ${SCORE_SQL} ${rank === "best" ? "DESC" : "ASC"}, g.sessions DESC, g.key LIMIT ? OFFSET ?`, [
+	const rows = input.lean ? [] : ranked ? await rc.db.all(`SELECT g.* FROM (${by.sql}) g WHERE g.measured >= ? ORDER BY ${SCORE_SQL} ${rank === "best" ? "DESC" : "ASC"}, g.sessions DESC, g.key LIMIT ? OFFSET ?`, [
 		...by.params,
 		min,
 		limit + 1,
@@ -2346,13 +2347,12 @@ async function satisfaction(rc, input) {
 	const [tb] = await backNav(rc, input, null);
 	const { long, bad } = thresholds(rc);
 	const tc = counts(t);
-	const loads = (n) => input.lean ? { page_loads: n?.loads ?? 0 } : {};
 	return {
 		totals: {
 			...rates(tc),
 			back_nav_rate: tb?.rate ?? null,
 			low_sample: tc.measured < min,
-			...loads(tb)
+			...input.lean ? { page_loads: tb?.loads ?? 0 } : {}
 		},
 		rows: page.map((r) => {
 			const c = counts(r);
@@ -2361,8 +2361,7 @@ async function satisfaction(rc, input) {
 				key: String(r.key),
 				...rates(c),
 				back_nav_rate: b?.rate ?? null,
-				low_sample: c.measured < min,
-				...byName === "entry" ? loads(b) : {}
+				low_sample: c.measured < min
 			};
 		}),
 		truncated: rows.length > limit,
@@ -2373,7 +2372,7 @@ async function satisfaction(rc, input) {
 		min_measured: min
 	};
 }
-/** Daily (or weekly) rates, zero-filled; `hour` is answered per day with a notice. */
+/** Daily (or weekly) rates and the score, zero-filled (the score is null in a bucket without a measured session); `hour` is answered per day with a notice. */
 async function satisfactionSeries(rc, input) {
 	const asked = resolveGranularity(input.granularity, input.from, input.to);
 	const gran = asked === "hour" ? "day" : asked;
@@ -2388,7 +2387,7 @@ async function satisfactionSeries(rc, input) {
 		for (const k of COUNTS) b[k] += c[k];
 	}
 	const series = [...buckets].map(([t, c]) => {
-		const { pct_long, pct_short, pct_bad, pogo_stick_rate, returned_from_search_rate, avg_engaged, sessions, measured, long_clicks, short_clicks, bad_experiences, pogo_sticks } = rates(c);
+		const { pct_long, pct_short, pct_bad, pogo_stick_rate, returned_from_search_rate, avg_engaged, sessions, measured, long_clicks, short_clicks, bad_experiences, pogo_sticks, score } = rates(c);
 		return {
 			t,
 			pct_long,
@@ -2402,7 +2401,8 @@ async function satisfactionSeries(rc, input) {
 			long_clicks,
 			short_clicks,
 			bad_experiences,
-			pogo_sticks
+			pogo_sticks,
+			score
 		};
 	});
 	if (input.isCompare) return {
@@ -2478,13 +2478,13 @@ function searchWhere(rc, input, group, extra = TRUE) {
 }
 const SUMS = "SUM(d.clicks) AS clicks, SUM(d.impressions) AS impressions, SUM(d.pos_sum) AS pos_sum";
 function searchMetrics(r) {
-	const clicks = num$2(r.clicks);
-	const impressions = num$2(r.impressions);
+	const clicks = num$4(r.clicks);
+	const impressions = num$4(r.impressions);
 	return {
 		clicks,
 		impressions,
 		ctr: round(ratio(clicks, impressions)),
-		position: round(ratio(num$2(r.pos_sum), impressions), 2)
+		position: round(ratio(num$4(r.pos_sum), impressions), 2)
 	};
 }
 const notices = (input) => input.search?.ignored.length ? ["filters_not_applied"] : [];
@@ -2499,9 +2499,9 @@ async function searchOverview(rc, input) {
 		pos_sum: 0
 	};
 	for (const r of rows) {
-		total.clicks += num$2(r.clicks);
-		total.impressions += num$2(r.impressions);
-		total.pos_sum += num$2(r.pos_sum);
+		total.clicks += num$4(r.clicks);
+		total.impressions += num$4(r.impressions);
+		total.pos_sum += num$4(r.pos_sum);
 	}
 	const series = eachDay(input.from, input.to).map((t) => ({
 		t,
@@ -2579,9 +2579,9 @@ async function searchPageQueries(rc, input) {
 		});
 	};
 	for (const r of google.rows ?? []) add(r.key, {
-		clicks: num$2(r.clicks),
-		impressions: num$2(r.impressions),
-		pos_sum: num$2(r.position) * num$2(r.impressions)
+		clicks: num$4(r.clicks),
+		impressions: num$4(r.impressions),
+		pos_sum: num$4(r.position) * num$4(r.impressions)
 	});
 	let live;
 	try {
@@ -2594,7 +2594,7 @@ async function searchPageQueries(rc, input) {
 	const rows = [...sums].map(([key, r]) => ({
 		key,
 		...searchMetrics(r)
-	})).sort((a, b) => num$2(b.clicks) - num$2(a.clicks) || num$2(b.impressions) - num$2(a.impressions) || (a.key < b.key ? -1 : 1));
+	})).sort((a, b) => num$4(b.clicks) - num$4(a.clicks) || num$4(b.impressions) - num$4(a.impressions) || (a.key < b.key ? -1 : 1));
 	const filtered = (input.search?.pred ?? TRUE).sql !== TRUE.sql || (input.search?.ignored.length ?? 0) > 0;
 	return {
 		rows: rows.slice(input.offset, input.offset + input.limit),
@@ -2748,6 +2748,7 @@ const IMPACT_METRICS = {
 		"rate"
 	],
 	satisfaction: [
+		"score",
 		"sessions",
 		"measured",
 		"avg_duration",
@@ -2881,7 +2882,7 @@ const bandCase = (expr) => `CASE ${BAND_UPPER.map((u, i) => `WHEN ${expr} < ${u}
 /** Noise guard `abs(a - b) > 2 * sqrt(a + b)`, squared so no SQL `SQRT` is needed (both sides are not negative). */
 const notableExpr = (a, b) => `CASE WHEN (${a} - ${b}) * (${a} - ${b}) > 4 * (${a} + ${b}) THEN 1 ELSE 0 END`;
 const isNotable = (a, b) => Math.abs(a - b) > 2 * Math.sqrt(a + b);
-const pos = (sum, imp) => round(ratio(num$2(sum), num$2(imp)), 2);
+const pos = (sum, imp) => round(ratio(num$4(sum), num$4(imp)), 2);
 const bandOf = (i) => typeof i === "number" || typeof i === "bigint" || typeof i === "string" ? POSITION_BANDS[Number(i)] ?? null : null;
 /** Pair grain (page with query) rows: Google only, since Bing stores no pairs. */
 const PAIR_GRAIN = "d.page_key <> '' AND d.query <> '' AND d.country = '' AND d.device = ''";
@@ -2947,7 +2948,7 @@ async function coverage(rc, input) {
 		input.from,
 		input.to
 	]);
-	return round(ratio(num$2(r?.visible), num$2(r?.total)));
+	return round(ratio(num$4(r?.visible), num$4(r?.total)));
 }
 /** Best page: most clicks, then better position, then more impressions. */
 function bestPage(pages) {
@@ -2985,14 +2986,14 @@ SELECT r.query AS query, r.page AS page, r.clicks AS clicks, r.impressions AS im
 	for (const r of rows) {
 		const q = String(r.query);
 		const e = byQuery.get(q) ?? {
-			pages: num$2(r.q_pages),
-			impressions: num$2(r.q_impressions),
-			clicks: num$2(r.q_clicks),
-			total: num$2(r.q_total),
+			pages: num$4(r.q_pages),
+			impressions: num$4(r.q_impressions),
+			clicks: num$4(r.q_clicks),
+			total: num$4(r.q_total),
 			list: []
 		};
-		const imp = num$2(r.impressions);
-		const clicks = num$2(r.clicks);
+		const imp = num$4(r.impressions);
+		const clicks = num$4(r.clicks);
 		e.list.push({
 			page: String(r.page),
 			impressions: imp,
@@ -3019,8 +3020,8 @@ SELECT r.query AS query, r.page AS page, r.clicks AS clicks, r.impressions AS im
 		rows: out.slice(input.offset, input.offset + input.limit),
 		truncated: out.length > input.offset + input.limit,
 		totals: {
-			cannibalized_queries: num$2(t?.n),
-			cannibalized_impressions: num$2(t?.impressions),
+			cannibalized_queries: num$4(t?.n),
+			cannibalized_impressions: num$4(t?.impressions),
 			visible_share: await coverage(rc, input)
 		},
 		floors: {
@@ -3054,14 +3055,14 @@ FROM pq LEFT JOIN cp ON cp.query = pq.query AND cp.page = pq.page GROUP BY pq.pa
 	return {
 		rows: rows.slice(0, input.limit).map((r) => ({
 			key: String(r.page),
-			queries: num$2(r.queries),
-			overlapping_queries: num$2(r.overlapping_queries),
-			overlapping_queries_pct: round(ratio(num$2(r.overlapping_queries), num$2(r.queries))),
-			impressions: num$2(r.impressions),
-			overlapping_impressions: num$2(r.overlapping_impressions),
-			overlapping_impressions_pct: round(ratio(num$2(r.overlapping_impressions), num$2(r.impressions))),
-			clicks: num$2(r.clicks),
-			overlapping_clicks: num$2(r.overlapping_clicks)
+			queries: num$4(r.queries),
+			overlapping_queries: num$4(r.overlapping_queries),
+			overlapping_queries_pct: round(ratio(num$4(r.overlapping_queries), num$4(r.queries))),
+			impressions: num$4(r.impressions),
+			overlapping_impressions: num$4(r.overlapping_impressions),
+			overlapping_impressions_pct: round(ratio(num$4(r.overlapping_impressions), num$4(r.impressions))),
+			clicks: num$4(r.clicks),
+			overlapping_clicks: num$4(r.overlapping_clicks)
 		})),
 		truncated: rows.length > input.limit,
 		notices: [...notices, "coverage"]
@@ -3085,9 +3086,9 @@ SELECT a.query AS query, a.impressions AS impressions_this, a.pos_sum AS pos_thi
 	]);
 	const queries = rows.map((r) => ({
 		query: String(r.query),
-		impressions_this: num$2(r.impressions_this),
+		impressions_this: num$4(r.impressions_this),
 		position_this: pos(r.pos_this, r.impressions_this),
-		impressions_other: num$2(r.impressions_other),
+		impressions_other: num$4(r.impressions_other),
 		position_other: pos(r.pos_other, r.impressions_other),
 		other_page: String(r.other_page)
 	}));
@@ -3127,9 +3128,9 @@ async function searchCannibalizationQuery(rc, input) {
 			pos_sum: 0
 		};
 		sums.set(page, {
-			clicks: e.clicks + num$2(r.clicks),
-			impressions: e.impressions + num$2(r.impressions),
-			pos_sum: e.pos_sum + num$2(r.pos_sum)
+			clicks: e.clicks + num$4(r.clicks),
+			impressions: e.impressions + num$4(r.impressions),
+			pos_sum: e.pos_sum + num$4(r.pos_sum)
 		});
 	};
 	const notices = [];
@@ -3191,27 +3192,27 @@ async function searchPositionBands(rc, input) {
 	const w = searchWhere(rc, input, dim);
 	const rows = await rc.db.all(`SELECT k.band AS band, COUNT(*) AS n, SUM(k.impressions) AS impressions, SUM(k.clicks) AS clicks FROM (SELECT ${col} AS key, SUM(d.clicks) AS clicks, SUM(d.impressions) AS impressions, ${bandCase(AVG)} AS band FROM ca_search_daily d WHERE ${w.sql} GROUP BY ${col} HAVING SUM(d.impressions) > 0) k GROUP BY k.band`, w.params);
 	const byBand = new Map(rows.map((r) => [bandOf(r.band), r]));
-	const allImp = rows.reduce((a, r) => a + num$2(r.impressions), 0);
+	const allImp = rows.reduce((a, r) => a + num$4(r.impressions), 0);
 	const count = dim === "page" ? "pages" : "queries";
 	const totals = {
-		[count]: rows.reduce((a, r) => a + num$2(r.n), 0),
+		[count]: rows.reduce((a, r) => a + num$4(r.n), 0),
 		impressions: allImp
 	};
 	return {
 		rows: POSITION_BANDS.map((band) => {
 			const r = byBand.get(band);
-			const impressions = num$2(r?.impressions);
-			const clicks = num$2(r?.clicks);
+			const impressions = num$4(r?.impressions);
+			const clicks = num$4(r?.clicks);
 			const row = {
 				key: band,
-				[count]: num$2(r?.n),
+				[count]: num$4(r?.n),
 				impressions,
 				clicks,
 				ctr: round(ratio(clicks, impressions)),
 				impressions_share: round(ratio(impressions, allImp))
 			};
 			const s = bandSuffix(band);
-			totals[`${count}_${s}`] = num$2(r?.n);
+			totals[`${count}_${s}`] = num$4(r?.n);
 			totals[`impressions_${s}`] = impressions;
 			totals[`share_${s}`] = row.impressions_share;
 			totals[`ctr_${s}`] = row.ctr;
@@ -3240,7 +3241,7 @@ async function searchPositionBandsSeries(rc, input) {
 	for (const r of rows) {
 		const band = bandOf(r.band);
 		const b = buckets.get(String(r.bucket));
-		if (band && b) b[bandKey(band)] = metric === "impressions" ? num$2(r.impressions) : num$2(r.n);
+		if (band && b) b[bandKey(band)] = metric === "impressions" ? num$4(r.impressions) : num$4(r.n);
 	}
 	return {
 		keys: POSITION_BANDS.map(bandKey),
@@ -3301,8 +3302,8 @@ SELECT r.key AS key, r.cc AS cc, r.ic AS ic, r.pc AS pc, r.cp AS cp, r.ip AS ip,
 	const matrix = matrixRows.map((r) => ({
 		from: label(r.bf),
 		to: label(r.bt),
-		queries: num$2(r.n),
-		impressions: num$2(r.impressions)
+		queries: num$4(r.n),
+		impressions: num$4(r.impressions)
 	}));
 	const totals = {
 		moved_up: 0,
@@ -3315,7 +3316,7 @@ SELECT r.key AS key, r.cc AS cc, r.ic AS ic, r.pc AS pc, r.cp AS cp, r.ip AS ip,
 		const f = Number(r.bf);
 		const t = Number(r.bt);
 		const k = f === -1 ? "new" : t === -2 ? "lost" : t < f ? "moved_up" : t > f ? "moved_down" : "unchanged";
-		totals[k] += num$2(r.n);
+		totals[k] += num$4(r.n);
 	}
 	const lists = {
 		up: [],
@@ -3327,8 +3328,8 @@ SELECT r.key AS key, r.cc AS cc, r.ic AS ic, r.pc AS pc, r.cp AS cp, r.ip AS ip,
 		const lost = r.mv === "lost";
 		lists[String(r.mv)]?.push({
 			query: String(r.key),
-			impressions: num$2(lost ? r.ip : r.ic),
-			clicks: num$2(lost ? r.cp : r.cc),
+			impressions: num$4(lost ? r.ip : r.ic),
+			clicks: num$4(lost ? r.cp : r.cc),
 			position_previous: r.mv === "new" ? null : pos(r.pp, r.ip),
 			position_current: lost ? null : pos(r.pc, r.ic),
 			band_previous: r.mv === "new" ? null : bandOf(r.bf),
@@ -3368,12 +3369,12 @@ async function searchStrikingDistance(rc, input) {
 		input.from,
 		input.to
 	]);
-	const topImp = num$2(top?.impressions);
-	const ctr13 = topImp >= 1e3 ? num$2(top?.clicks) / topImp : null;
+	const topImp = num$4(top?.impressions);
+	const ctr13 = topImp >= 1e3 ? num$4(top?.clicks) / topImp : null;
 	return {
 		rows: rows.slice(0, input.limit).map((r) => {
-			const impressions = num$2(r.impressions);
-			const clicks = num$2(r.clicks);
+			const impressions = num$4(r.impressions);
+			const clicks = num$4(r.clicks);
 			const ctr = ratio(clicks, impressions) ?? 0;
 			return {
 				key: `${String(r.query)}\u0000${String(r.page)}`,
@@ -3435,15 +3436,15 @@ SELECT a.key AS key, a.cc AS cc, a.ic AS ic, a.pc AS pc, a.cp AS cp, a.ip AS ip,
 	const out = rows.slice(0, input.limit).map((r) => {
 		const pc = pos(r.pc, r.ic);
 		const pp = pos(r.pp, r.ip);
-		const both = num$2(r.ic) >= minImpressions && num$2(r.ip) >= minImpressions;
+		const both = num$4(r.ic) >= minImpressions && num$4(r.ip) >= minImpressions;
 		return {
-			...moverRow(String(r.key), num$2(metric === "clicks" ? r.cc : r.ic), num$2(metric === "clicks" ? r.cp : r.ip), {
-				impressions_current: num$2(r.ic),
-				impressions_previous: num$2(r.ip),
+			...moverRow(String(r.key), num$4(metric === "clicks" ? r.cc : r.ic), num$4(metric === "clicks" ? r.cp : r.ip), {
+				impressions_current: num$4(r.ic),
+				impressions_previous: num$4(r.ip),
 				position_current: pc,
 				position_previous: pp,
-				ctr_current: round(ratio(num$2(r.cc), num$2(r.ic))),
-				ctr_previous: round(ratio(num$2(r.cp), num$2(r.ip))),
+				ctr_current: round(ratio(num$4(r.cc), num$4(r.ic))),
+				ctr_previous: round(ratio(num$4(r.cp), num$4(r.ip))),
 				position_moved: both && pc !== null && pp !== null && Math.abs(pc - pp) >= 1
 			}),
 			notable: Number(r.notable) === 1
@@ -3487,7 +3488,7 @@ SELECT a.key AS key, a.c AS c, a.p AS p, ${notableExpr("a.c", "a.p")} AS notable
 		input.offset
 	]);
 	const out = rows.slice(0, input.limit).map((r) => ({
-		...moverRow(String(r.key), num$2(r.c), num$2(r.p)),
+		...moverRow(String(r.key), num$4(r.c), num$4(r.p)),
 		notable: Number(r.notable) === 1
 	}));
 	return {
@@ -3536,13 +3537,13 @@ SELECT a.key AS key, a.c1 AS c1, a.c2 AS c2, a.c3 AS c3, a.i1 AS i1, a.i3 AS i3,
 			const pc = pos(r.p3, r.i3);
 			return {
 				key: String(r.key),
-				oldest: num$2(r.c1),
-				middle: num$2(r.c2),
-				current: num$2(r.c3),
-				loss: num$2(r.loss),
+				oldest: num$4(r.c1),
+				middle: num$4(r.c2),
+				current: num$4(r.c3),
+				loss: num$4(r.loss),
 				position_oldest: po,
 				position_current: pc,
-				diagnosis: decayDiagnosis(po, pc, ratio(num$2(r.c1), num$2(r.i1)), ratio(num$2(r.c3), num$2(r.i3)))
+				diagnosis: decayDiagnosis(po, pc, ratio(num$4(r.c1), num$4(r.i1)), ratio(num$4(r.c3), num$4(r.i3)))
 			};
 		}),
 		truncated: rows.length > input.limit,
@@ -3570,10 +3571,10 @@ SELECT a.key AS key, a.c1 AS c1, a.c2 AS c2, a.c3 AS c3, a.c1 - a.c3 AS loss FRO
 		metric: "pageviews",
 		rows: rows.slice(0, input.limit).map((r) => ({
 			key: String(r.key),
-			oldest: num$2(r.c1),
-			middle: num$2(r.c2),
-			current: num$2(r.c3),
-			loss: num$2(r.loss)
+			oldest: num$4(r.c1),
+			middle: num$4(r.c2),
+			current: num$4(r.c3),
+			loss: num$4(r.loss)
 		})),
 		truncated: rows.length > input.limit,
 		periods: p,
@@ -3589,7 +3590,7 @@ const COLORS = [
 	"#0891b2",
 	"#64748b"
 ];
-const r1 = (v) => Math.round(v * 10) / 10;
+const r1$1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
 const nf = new Intl.NumberFormat("en-US");
 const compact = new Intl.NumberFormat("en-US", {
@@ -3626,8 +3627,8 @@ function lineScale(n, values, height, unit = 1, inset = {}) {
 		bottom,
 		max,
 		step: n <= 1 ? w : w / (n - 1),
-		x: (i) => r1(l + (n <= 1 ? w / 2 : i / (n - 1) * w)),
-		y: (v) => r1(bottom - (v ?? 0) / max * (bottom - top))
+		x: (i) => r1$1(l + (n <= 1 ? w / 2 : i / (n - 1) * w)),
+		y: (v) => r1$1(bottom - (v ?? 0) / max * (bottom - top))
 	};
 }
 /** The smallest of 1, 2, 2.5 or 5 times a power of ten at or above `v` (1 for 0 or less), so an axis ends on a round value. */
@@ -3663,15 +3664,15 @@ function axisScale(values, top, bottom, invert = false) {
 			mid,
 			max
 		],
-		y: (v) => r1(invert ? top + frac(v ?? min) * (bottom - top) : bottom - frac(v ?? 0) * (bottom - top))
+		y: (v) => r1$1(invert ? top + frac(v ?? min) * (bottom - top) : bottom - frac(v ?? 0) * (bottom - top))
 	};
 }
 /** Short tick label: compact counts ("9.2k"), whole percents, durations as `fmt`, money without its code (the code is in the axis caption). */
 function fmtTick(v, f) {
-	if (f === "percent") return `${r1(v * 100)}%`;
+	if (f === "percent") return `${r1$1(v * 100)}%`;
 	if (f === "points") return String(Math.round(v * 100) || 0);
 	if (f === "duration") return fmt(v, f);
-	if (f === "decimal") return String(r1(v));
+	if (f === "decimal") return String(r1$1(v));
 	return new Intl.NumberFormat("en-US", {
 		notation: "compact",
 		maximumFractionDigits: 1
@@ -3722,12 +3723,12 @@ function rangeText(from, to) {
 }
 /** Marker shape per series slot, so a line is told apart by more than its color: circle, square, triangle, diamond. */
 function shapePath(slot, cx, cy, r) {
-	const p = (x, y) => `${r1(cx + x)} ${r1(cy + y)}`;
+	const p = (x, y) => `${r1$1(cx + x)} ${r1$1(cy + y)}`;
 	switch (slot % 4) {
-		case 1: return `M${p(-r * .85, -r * .85)} H${r1(cx + r * .85)} V${r1(cy + r * .85)} H${r1(cx - r * .85)} Z`;
+		case 1: return `M${p(-r * .85, -r * .85)} H${r1$1(cx + r * .85)} V${r1$1(cy + r * .85)} H${r1$1(cx - r * .85)} Z`;
 		case 2: return `M${p(0, -r)} L${p(r, r * .8)} L${p(-r, r * .8)} Z`;
 		case 3: return `M${p(0, -r)} L${p(r, 0)} L${p(0, r)} L${p(-r, 0)} Z`;
-		default: return `M${p(-r, 0)} A${r1(r)} ${r1(r)} 0 1 0 ${p(r, 0)} A${r1(r)} ${r1(r)} 0 1 0 ${p(-r, 0)} Z`;
+		default: return `M${p(-r, 0)} A${r1$1(r)} ${r1$1(r)} 0 1 0 ${p(r, 0)} A${r1$1(r)} ${r1$1(r)} 0 1 0 ${p(-r, 0)} Z`;
 	}
 }
 /** Path of a line; null values break the line instead of drawing a false zero. */
@@ -3737,7 +3738,7 @@ function linePath(vals, s) {
 /** Closed area under a line path of `n` points (only drawn when no value is null). */
 const areaPath = (line, n, s) => `${line} L${s.x(n - 1)} ${s.bottom} L${s.x(0)} ${s.bottom} Z`;
 /** Bar length of `value` scaled to the largest value (at least 1) over `width`. */
-const barWidth = (value, max, width = 600) => r1(value / Math.max(1, max) * width);
+const barWidth = (value, max, width = 600) => r1$1(value / Math.max(1, max) * width);
 /** Vertical stacked bars: per entry, one rect per part from the bottom up. */
 function stackedRects(data, height) {
 	const max = Math.max(1, ...data.map((d) => d.parts.reduce((a, b) => a + b, 0)));
@@ -3749,10 +3750,10 @@ function stackedRects(data, height) {
 			const hgt = p / max * plot;
 			acc += hgt;
 			return {
-				x: r1(i * bw + bw * .1),
-				y: r1(height - acc),
-				width: r1(bw * .8),
-				height: r1(hgt)
+				x: r1$1(i * bw + bw * .1),
+				y: r1$1(height - acc),
+				width: r1$1(bw * .8),
+				height: r1$1(hgt)
 			};
 		});
 	});
@@ -3824,7 +3825,7 @@ function markerGroups(markers, xOf, gap = 10) {
 		});
 	}
 	return out.map((g) => ({
-		x: r1(g.xs.reduce((s, v) => s + v, 0) / g.xs.length),
+		x: r1$1(g.xs.reduce((s, v) => s + v, 0) / g.xs.length),
 		count: g.markers.length,
 		markers: g.markers,
 		ts: g.ts
@@ -3877,12 +3878,12 @@ const ARROW = {
 	down: "↓",
 	flat: "→"
 };
-const num$1 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
-const one = new Intl.NumberFormat("en-US", {
+const num$3 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+const one$2 = new Intl.NumberFormat("en-US", {
 	minimumFractionDigits: 1,
 	maximumFractionDigits: 1
 });
-const pct = (r) => `${r > 0 ? "+" : r < 0 ? "-" : ""}${one.format(Math.abs(r * 100))}%`;
+const pct = (r) => `${r > 0 ? "+" : r < 0 ? "-" : ""}${one$2.format(Math.abs(r * 100))}%`;
 function unitOf(metric, f) {
 	if (metric === "position") return "positions";
 	if (f === "percent") return "pp";
@@ -3907,8 +3908,8 @@ function signed(abs, unit, f) {
 function describeChange(metric, current, previous, opts) {
 	const f = opts.format;
 	const unit = unitOf(metric, f);
-	const cur = num$1(current);
-	const prev = unit === "positions" && num$1(previous) === 0 ? null : num$1(previous);
+	const cur = num$3(current);
+	const prev = unit === "positions" && num$3(previous) === 0 ? null : num$3(previous);
 	if (cur === null || prev === null || unit === "positions" && cur === 0) return {
 		kind: "none",
 		direction: null,
@@ -4008,7 +4009,7 @@ function describeChange(metric, current, previous, opts) {
 		rel,
 		label: pct(rel),
 		detail: `${signed(abs, unit, f)}, ${from}`,
-		words: `${direction} ${one.format(Math.abs(rel * 100))} percent${judged}`
+		words: `${direction} ${one$2.format(Math.abs(rel * 100))} percent${judged}`
 	};
 }
 /** The change as one plain line (email, share page, tooltip): `↑ +12.0% better, +231, from 1,925`; `short` leaves out the detail. */
@@ -4024,7 +4025,7 @@ function rateBase(prev) {
 		"impressions",
 		"orders"
 	]) {
-		const v = num$1(prev?.[k]);
+		const v = num$3(prev?.[k]);
 		if (v !== null) return v;
 	}
 }
@@ -4087,7 +4088,9 @@ const FLAT_SHARE = .05;
 /**
 * Up, Down or Flat from equal complete windows; Too early while the after window is short; Not enough data
 * when a value is missing or the base is small. Counts use the `notable` noise rule of the impact report,
-* rates and averages a 5 percent band. The verdict is the raw direction: `good` says whether it is good news.
+* rates and averages a 5 percent band. The Search Satisfaction score (a signed fraction shown in points) needs
+* the sample minimum in both windows (`low_sample`) and is flat under `FLAT_POINTS`, compared on the printed
+* points. The verdict is the raw direction: `good` says whether it is good news.
 */
 function verdictOf(metric, f) {
 	if (f.days_after < f.window) return {
@@ -4100,6 +4103,23 @@ function verdictOf(metric, f) {
 		verdict: "no_data",
 		good: null
 	};
+	if (metric === "score") {
+		if (f.low_sample) return {
+			verdict: "no_data",
+			good: null
+		};
+		const pa = Math.round(a * 100);
+		const pb = Math.round(b * 100);
+		if (Math.abs(pa - pb) < 2) return {
+			verdict: "flat",
+			good: null
+		};
+		const verdict = pa > pb ? "up" : "down";
+		return {
+			verdict,
+			good: verdict === "up"
+		};
+	}
 	let flat;
 	if (COUNT_METRICS.has(metric)) {
 		if (a + b < 20) return {
@@ -4483,7 +4503,7 @@ function annotationSearchMatches(a, q) {
 }
 const SEARCH_TARGET = (r) => r.startsWith("search_");
 /** Target reports whose session metrics the `timeseries` report serves per day (with the key as a filter). */
-const TRAFFIC_SERIES = /* @__PURE__ */ new Set([
+const TRAFFIC_SERIES$1 = /* @__PURE__ */ new Set([
 	"overview",
 	"channels",
 	"sources",
@@ -4492,7 +4512,7 @@ const TRAFFIC_SERIES = /* @__PURE__ */ new Set([
 	"devices",
 	"browsers"
 ]);
-const SESSION_SERIES = /* @__PURE__ */ new Set([
+const SESSION_SERIES$1 = /* @__PURE__ */ new Set([
 	"sessions",
 	"visitors",
 	"pageviews",
@@ -4501,12 +4521,27 @@ const SESSION_SERIES = /* @__PURE__ */ new Set([
 	"avg_duration",
 	"views_per_session"
 ]);
-const SEARCH_SERIES = /* @__PURE__ */ new Set([
+const SEARCH_SERIES$1 = /* @__PURE__ */ new Set([
 	"clicks",
 	"impressions",
 	"ctr",
 	"position"
 ]);
+/** Search Satisfaction metrics the `satisfaction_series` report serves per day. */
+const SATISFACTION_SERIES$1 = /* @__PURE__ */ new Set([
+	"score",
+	"pct_long",
+	"pct_short",
+	"pct_bad",
+	"pogo_stick_rate",
+	"returned_from_search_rate"
+]);
+/**
+* The dimension a page of the scope, `params.path` or `params.key` filters. Search Satisfaction targets read the
+* landing page (`entry`), so the figure equals the landing page's figure on the Search Satisfaction page; the
+* back/forward rate is a share of page loads and keeps `page`, like every other target.
+*/
+const pageDimOf = (report, metric) => report === "satisfaction" && metric !== "back_nav_rate" ? "entry" : "page";
 /** Denominator a rate metric is read with: its field name, returned as `measured.base` with the two values. */
 function denominator(metric, report) {
 	if (COUNT_METRICS.has(metric)) return null;
@@ -4520,7 +4555,7 @@ function denominator(metric, report) {
 	if (metric === "bounce_rate" || metric === "engaged_rate" || metric === "avg_duration" || metric === "views_per_session") return "sessions";
 	return null;
 }
-const num = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+const num$2 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
 /** The newest complete day: yesterday, and for search targets also the newest final day. */
 async function lastCompleteDay(rc, search, source) {
 	const yesterday = addDays(dayInZone(rc.now, rc.settings.siteTimezone), -1);
@@ -4530,42 +4565,60 @@ async function lastCompleteDay(rc, search, source) {
 		last: final && final < yesterday ? final : yesterday
 	};
 }
+/**
+* The equal windows of day `day`: `n` days after it up to the last complete day, and as many before it. While no
+* day after D is complete, the first day an after window exists (`not_yet`).
+*/
+function impactWindows(day, window, days) {
+	const { yesterday, last } = days;
+	const afterTo = addDays(day, window) < last ? addDays(day, window) : last;
+	const n = afterTo > day ? daysBetween(addDays(day, 1), afterTo) : 0;
+	if (n <= 0) return { not_yet: addDays(day, 2 + Math.max(0, daysBetween(last, yesterday) - 1)) };
+	return {
+		n,
+		before: {
+			from: addDays(day, -n),
+			to: addDays(day, -1)
+		},
+		after: {
+			from: addDays(day, 1),
+			to: afterTo
+		}
+	};
+}
 /** Both windows of day `day` on one target; `filters` are the page's own. */
 async function measure(rc, filters0, day, m, days) {
 	const { report, metric, window, key } = m;
 	const search = SEARCH_TARGET(report);
-	const { yesterday, last: lastComplete } = days;
-	const afterTo = addDays(day, window) < lastComplete ? addDays(day, window) : lastComplete;
-	const n = afterTo > day ? daysBetween(addDays(day, 1), afterTo) : 0;
-	if (n <= 0) return {
-		not_yet: addDays(day, 2 + Math.max(0, daysBetween(lastComplete, yesterday) - 1)),
+	const w = impactWindows(day, window, days);
+	if ("not_yet" in w) return {
+		not_yet: w.not_yet,
 		complete: false,
 		days_after: 0,
 		notices: ["not_yet"]
 	};
-	const after = {
-		from: addDays(day, 1),
-		to: afterTo
-	};
-	const before = {
-		from: addDays(day, -n),
-		to: addDays(day, -1)
-	};
+	const { n, before, after } = w;
 	const target = search ? "search" : "traffic";
 	const pageKey = (path) => search ? normalizeUrl(path, []).path : path;
+	const pageDim = pageDimOf(report, metric);
+	const onPageDim = (f) => f.dim === "page" ? {
+		...f,
+		dim: pageDim
+	} : f;
 	const notices = [];
 	const filters = [...filters0];
 	if (m.scope) {
 		const s = scopeToFilters(m.scope, target, pageKey);
-		filters.push(...s.filters);
+		filters.push(...s.filters.map(onPageDim));
 		notices.push(...s.notices);
 	}
 	if (m.path) filters.push({
-		dim: "page",
+		dim: pageDim,
 		op: "is",
 		values: [pageKey(m.path)]
 	});
-	const keyDim = IMPACT_KEY_DIM[report];
+	const totalsOnly = report === "satisfaction";
+	const keyDim = IMPACT_KEY_DIM[report] ?? (totalsOnly ? pageDim : void 0);
 	const runFilters = key && keyDim ? [...filters, {
 		dim: keyDim,
 		op: "is",
@@ -4588,15 +4641,16 @@ async function measure(rc, filters0, day, m, days) {
 	const [b, a] = [await run(before), await run(after)];
 	const pick = (d) => {
 		if (!d) return void 0;
-		if (!key) return d.totals;
+		if (!key || totalsOnly) return d.totals;
 		return d.rows?.find((r) => r.key === key);
 	};
 	const pb = pick(b?.data);
 	const pa = pick(a?.data);
 	for (const x of [...b?.notices ?? [], ...a?.notices ?? []]) if (!notices.includes(x)) notices.push(x);
-	const vb = num(pb?.[metric]);
-	const va = num(pa?.[metric]);
+	const vb = num$2(pb?.[metric]);
+	const va = num$2(pa?.[metric]);
 	const delta = vb === null || va === null ? null : Math.round((va - vb) * 1e4) / 1e4;
+	const isScore = report === "satisfaction" && metric === "score";
 	const out = {
 		...key ? { key } : {},
 		complete: n >= window,
@@ -4608,22 +4662,29 @@ async function measure(rc, filters0, day, m, days) {
 		before: vb,
 		after: va,
 		delta,
-		delta_pct: vb === null || va === null || vb === 0 ? null : Math.round((va - vb) / vb * 1e4) / 1e4,
+		delta_pct: isScore || vb === null || va === null || vb === 0 ? null : Math.round((va - vb) / vb * 1e4) / 1e4,
 		notices: [
 			...notices,
 			...n < window ? ["incomplete"] : [],
-			...vb === null && va === null ? ["metric_unavailable"] : []
+			...(isScore ? vb === null || va === null : vb === null && va === null) ? ["metric_unavailable"] : []
 		]
 	};
+	if (isScore) {
+		out.low_sample = {
+			before: pb?.low_sample !== false,
+			after: pa?.low_sample !== false
+		};
+		out.min_measured = num$2(a?.data.min_measured ?? b?.data.min_measured);
+	}
 	if (report === "revenue") out.currency = a?.data.currency ?? b?.data.currency ?? null;
 	if (COUNT_METRICS.has(metric) && vb !== null && va !== null) out.notable = Math.abs(va - vb) > 2 * Math.sqrt(va + vb);
 	const den = denominator(metric, report);
 	if (den) out.measured = {
 		base: den,
-		before: num(pb?.[den]),
-		after: num(pa?.[den])
+		before: num$2(pb?.[den]),
+		after: num$2(pa?.[den])
 	};
-	const seriesReport = search && SEARCH_SERIES.has(metric) && report !== "search_position_bands" ? "search_overview" : !search && TRAFFIC_SERIES.has(report) && SESSION_SERIES.has(metric) ? "timeseries" : null;
+	const seriesReport = search && SEARCH_SERIES$1.has(metric) && report !== "search_position_bands" ? "search_overview" : !search && TRAFFIC_SERIES$1.has(report) && SESSION_SERIES$1.has(metric) ? "timeseries" : report === "satisfaction" && SATISFACTION_SERIES$1.has(metric) ? "satisfaction_series" : null;
 	if (m.series && seriesReport) {
 		out.series = ((await rc.dispatch?.({
 			report: seriesReport,
@@ -4632,7 +4693,7 @@ async function measure(rc, filters0, day, m, days) {
 			lean: true
 		}))?.data.series ?? []).map((pt) => ({
 			t: pt.t,
-			value: num(pt[metric])
+			value: num$2(pt[metric])
 		}));
 		out.marker = day;
 	}
@@ -4795,7 +4856,29 @@ async function annotationImpacts(rc, input) {
 			params,
 			series: false,
 			context: false
-		}, d);
+		}, d).catch((e) => {
+			if (!(e instanceof QueryError && e.code === "raw_only")) throw e;
+			const w = impactWindows(day, window, d);
+			return {
+				complete: false,
+				days_after: 0,
+				..."not_yet" in w ? {} : {
+					complete: w.n >= window,
+					days_after: w.n,
+					periods: {
+						before: w.before,
+						after: w.after
+					}
+				},
+				before: null,
+				after: null,
+				delta: null,
+				delta_pct: null,
+				notices: ["raw_only"]
+			};
+		});
+		const rawOnly = figures.notices?.includes("raw_only") === true;
+		const lowSample = figures.low_sample;
 		const periods = figures.periods;
 		const from = periods?.before.from ?? addDays(day, -window);
 		const to = periods?.after.to ?? addDays(day, window);
@@ -4804,13 +4887,17 @@ async function annotationImpacts(rc, input) {
 			day: dayOf(o),
 			text: o.text
 		}));
-		const v = verdictOf(target.metric, {
+		const v = rawOnly ? {
+			verdict: "no_data",
+			good: null
+		} : verdictOf(target.metric, {
 			window,
 			days_after: Number(figures.days_after ?? 0),
 			before: figures.before,
 			after: figures.after,
 			...typeof figures.notable === "boolean" ? { notable: figures.notable } : {},
-			...figures.measured ? { measured: figures.measured } : {}
+			...figures.measured ? { measured: figures.measured } : {},
+			...lowSample ? { low_sample: lowSample.before || lowSample.after } : {}
 		});
 		const { collection, ref, slug } = a;
 		rows.push({
@@ -4880,7 +4967,7 @@ async function aiReferrals(rc, input) {
 		const list = top.get(String(r.key)) ?? [];
 		if (list.length < 5) list.push({
 			path: String(r.path),
-			sessions: num$2(r.n)
+			sessions: num$4(r.n)
 		});
 		top.set(String(r.key), list);
 	}
@@ -4945,7 +5032,7 @@ async function dimensionValues(rc, input) {
 	]);
 	return { rows: (await rc.db.all(`SELECT ${expr} AS v, COUNT(*) AS n FROM ${table} WHERE ${where.sql} GROUP BY ${expr} ORDER BY n DESC, v LIMIT ?`, [...where.params, limit])).map((r) => ({
 		key: String(r.v),
-		count: num$2(r.n)
+		count: num$4(r.n)
 	})) };
 }
 // src/content/path.ts
@@ -5048,7 +5135,7 @@ async function collections(rc, input) {
 	let dayTotal = 0;
 	for (const r of rows) {
 		if (r.dim === "all") {
-			dayTotal += num$2(r.pageviews);
+			dayTotal += num$4(r.pageviews);
 			continue;
 		}
 		if (r.key === "(other)") continue;
@@ -5061,11 +5148,11 @@ async function collections(rc, input) {
 			hits: 0,
 			pages: 0
 		};
-		s.pageviews += num$2(r.pageviews);
-		s.visitors += num$2(r.visitors);
-		s.sessions += num$2(r.sessions);
-		s.engaged_ms += num$2(r.engaged_ms);
-		s.hits += num$2(r.hits);
+		s.pageviews += num$4(r.pageviews);
+		s.visitors += num$4(r.visitors);
+		s.sessions += num$4(r.sessions);
+		s.engaged_ms += num$4(r.engaged_ms);
+		s.hits += num$4(r.hits);
 		s.pages += 1;
 		sums.set(c, s);
 	}
@@ -5077,7 +5164,7 @@ async function collections(rc, input) {
 		avg_time: round(ratio(s.engaged_ms / 1e3, s.hits), 1),
 		pages: s.pages
 	})).sort((a, b) => b.pageviews - a.pageviews || (a.key === "(other)" ? 1 : b.key === "(other)" ? -1 : a.key < b.key ? -1 : 1));
-	const classified = all.reduce((a, r) => a + num$2(r.pageviews), 0);
+	const classified = all.reduce((a, r) => a + num$4(r.pageviews), 0);
 	return {
 		rows: all.slice(input.offset, input.offset + input.limit),
 		truncated: all.length > input.offset + input.limit,
@@ -5120,8 +5207,8 @@ async function siteSearch(rc, input) {
 				sessions: 0,
 				strings: 0
 			};
-			t.searches += num$2(r.searches);
-			t.sessions += num$2(r.sessions);
+			t.searches += num$4(r.searches);
+			t.sessions += num$4(r.sessions);
 			t.strings += 1;
 			terms.set(term, t);
 		}
@@ -5135,7 +5222,7 @@ async function siteSearch(rc, input) {
 	})).sort((a, b) => b.searches - a.searches || b.sessions - a.sessions || (a.key < b.key ? -1 : 1));
 	let hidden_terms;
 	if (rc.publicSurface) {
-		const kept = all.filter((r) => num$2(r.sessions) >= 2);
+		const kept = all.filter((r) => num$4(r.sessions) >= 2);
 		hidden_terms = all.length - kept.length;
 		all = kept;
 	}
@@ -5143,7 +5230,7 @@ async function siteSearch(rc, input) {
 		rows: all.slice(input.offset, input.offset + input.limit),
 		truncated: all.length > input.offset + input.limit,
 		totals: {
-			searches: all.reduce((a, r) => a + num$2(r.searches), 0),
+			searches: all.reduce((a, r) => a + num$4(r.searches), 0),
 			terms: all.length
 		},
 		...hidden_terms !== void 0 ? { hidden_terms } : {},
@@ -5174,8 +5261,8 @@ function summaryTotals(list) {
 		});
 	}
 	return {
-		sessions: rows.reduce((n, r) => n + num$2(r.sessions), 0),
-		pageviews: rows.reduce((n, r) => n + num$2(r.pageviews), 0),
+		sessions: rows.reduce((n, r) => n + num$4(r.sessions), 0),
+		pageviews: rows.reduce((n, r) => n + num$4(r.pageviews), 0),
 		visitors: null,
 		revenue: revenueList(m)
 	};
@@ -5215,7 +5302,7 @@ async function sitesSummary(rc, input) {
 			bounces: 0,
 			engaged: 0
 		};
-		for (const k of Object.keys(t)) t[k] = (t[k] ?? 0) + num$2(r[k]);
+		for (const k of Object.keys(t)) t[k] = (t[k] ?? 0) + num$4(r[k]);
 		bySite.set(site, t);
 	};
 	const addMoney = (site, cur, r) => {
@@ -5226,8 +5313,8 @@ async function sitesSummary(rc, input) {
 			orders: 0
 		};
 		per.set(cur, {
-			revenue: v.revenue + num$2(r.revenue),
-			orders: v.orders + num$2(r.orders)
+			revenue: v.revenue + num$4(r.revenue),
+			orders: v.orders + num$4(r.orders)
 		});
 	};
 	for (const { rc: g, sites: gSites } of groups.values()) {
@@ -5252,19 +5339,19 @@ async function sitesSummary(rc, input) {
 	}
 	const all = sites.map((key) => {
 		const r = bySite.get(key) ?? {};
-		const sessions = num$2(r.sessions);
-		const engaged_rate = round(ratio(num$2(r.engaged), sessions));
+		const sessions = num$4(r.sessions);
+		const engaged_rate = round(ratio(num$4(r.engaged), sessions));
 		return {
 			key,
 			sessions,
-			pageviews: num$2(r.pageviews),
-			visitors: num$2(r.visitors),
+			pageviews: num$4(r.pageviews),
+			visitors: num$4(r.visitors),
 			bounce_rate: bounceRate(engaged_rate),
 			engaged_rate,
 			revenue: revenueList(revenue.get(key))
 		};
 	});
-	all.sort((a, b) => num$2(b.pageviews) - num$2(a.pageviews) || (a.key < b.key ? -1 : 1));
+	all.sort((a, b) => num$4(b.pageviews) - num$4(a.pageviews) || (a.key < b.key ? -1 : 1));
 	const { revenue: totalRevenue, ...totals } = summaryTotals(all);
 	return {
 		totals,
@@ -5880,6 +5967,7 @@ const SESSION_METRICS = [
 	"avg_duration"
 ];
 const SAT_RATES = [
+	"score",
 	"pct_long",
 	"pct_short",
 	"pct_bad",
@@ -6297,10 +6385,10 @@ const refine = (d, ctx) => {
 		seen.add(t.id);
 	});
 };
-const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
+const CONTROL$2 = /[\u0000-\u001f\u007f-\u009f]/;
 /** A plain address: no display name, no list separators, at most 254 characters. */
 const RECIPIENT_RE = /^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[A-Za-z]{2,}$/;
-const Recipient = z.string().max(254).refine((v) => RECIPIENT_RE.test(v) && !CONTROL.test(v), { message: "Use a plain email address such as reports@example.com." });
+const Recipient = z.string().max(254).refine((v) => RECIPIENT_RE.test(v) && !CONTROL$2.test(v), { message: "Use a plain email address such as reports@example.com." });
 /** What `dashboards/email/save` accepts. */
 const EmailSettings = z.object({
 	enabled: z.boolean(),
@@ -6314,7 +6402,7 @@ const EmailSettings = z.object({
 	recipients: z.array(Recipient).min(1).max(5),
 	range: Preset,
 	compare: z.boolean(),
-	subject: z.string().min(1).max(80).refine((v) => !CONTROL.test(v), { message: "The subject cannot contain control characters." }).optional()
+	subject: z.string().min(1).max(80).refine((v) => !CONTROL$2.test(v), { message: "The subject cannot contain control characters." }).optional()
 }).strict();
 /** The stored `Dashboard.email`: the settings plus the send state. `emailNext` is a top level field (an index reaches top level names only). */
 const EmailRecord = EmailSettings.extend({
@@ -6366,7 +6454,7 @@ var DashboardError = class extends Error {
 		this.tiles = tiles;
 	}
 };
-const bytes$1 = (v) => new TextEncoder().encode(JSON.stringify(v)).length;
+const bytes$2 = (v) => new TextEncoder().encode(JSON.stringify(v)).length;
 /** Parse with typed errors: tile count first, then the zod structure (naming the offending tiles), then the record size. */
 function parseStrict(schema, input, code) {
 	const raw = input;
@@ -6380,7 +6468,7 @@ function parseStrict(schema, input, code) {
 		const first = r.error.issues[0];
 		throw new DashboardError(code, `${first ? `${first.path.join(".")}: ${first.message}` : "invalid"}${bad.size ? ` (tiles ${[...bad].join(", ")})` : ""}`, [...bad]);
 	}
-	if (code === "invalid_dashboard" && bytes$1(r.data) > 16384) throw new DashboardError("record_too_large", `The record is larger than ${MAX_RECORD_BYTES} bytes.`);
+	if (code === "invalid_dashboard" && bytes$2(r.data) > 16384) throw new DashboardError("record_too_large", `The record is larger than ${MAX_RECORD_BYTES} bytes.`);
 	return r.data;
 }
 /** A stored record: unknown `v` is a typed error. */
@@ -6690,7 +6778,7 @@ const METRICS = {
 	returned_from_search: "Measured search sessions that a later arrival from a search engine joined and whose landing page view (the first) was left for the back and forward cache (measured sessions only).",
 	avg_engaged: "Mean active time per measured session in seconds (Search Satisfaction reports): time with interaction, not the time the page was open.",
 	measured_rate: "measured / sessions: the share of sessions with a measurable end.",
-	score: "(long_clicks - bad_experiences - pogo_sticks) / measured, equal to pct_long - pct_bad - pogo_stick_rate; null without measured sessions. low_sample is true on totals, rows and previous when measured is under data.min_measured. Ranks best and worst pages (satisfaction params.rank).",
+	score: "(long_clicks - bad_experiences - pogo_sticks) / measured, equal to pct_long - pct_bad - pogo_stick_rate; null without measured sessions. low_sample is true on totals, rows and previous when measured is under data.min_measured. Ranks best and worst pages (satisfaction params.rank). As an impact target: delta in points, delta_pct null, low_sample per window.",
 	pct_long: "long_clicks / measured.",
 	pct_short: "short_clicks / measured.",
 	pct_bad: "bad_experiences / measured.",
@@ -7093,6 +7181,7 @@ const SEO_CATALOG = {
 		windows: IMPACT_WINDOWS,
 		metrics: IMPACT_METRICS,
 		periodRule: "The annotation day D is in neither window. after = [D + 1, min(D + window, last complete day)], before = the same number of days ending at D - 1; the last complete day is yesterday, and for search targets also the newest final search day. complete is false while the after window is shorter than window.",
+		scoreRule: "The Search Satisfaction score (metric score of the Search Satisfaction report) is a signed fraction shown in points: delta is the difference (0.04 is 4 points) and delta_pct is null. The answer adds low_sample { before, after } (a window with fewer measured sessions than min_measured, the setting satisfactionMinMeasured) and min_measured. A path scope, params.path and params.key filter the landing page (entry) for every Search Satisfaction metric but back_nav_rate.",
 		caution: SEO_TEXT.caution
 	},
 	annotationImpacts: {
@@ -7105,7 +7194,7 @@ const SEO_CATALOG = {
 		],
 		maxRows: 6,
 		maxRowsSmallProfile: 5,
-		rule: "One row per annotation of the range, newest first (limit, offset; total counts every match), each measured on its target (or visitors of its scope, Search clicks for a query scope with withSearch) over equal windows as in impact, with verdict up, down, flat, too_early or no_data, good (true when the change is good news; a fall is good for lower-is-better metrics) and overlaps (annotations of an overlapping scope inside the windows). kind and scopeKind filter; q keeps annotations whose title, kind, scope or source slug contains the text (case-insensitive, at most 100 characters). withSearch measures Search targets and needs read:search. Reads only."
+		rule: "One row per annotation of the range, newest first (limit, offset; total counts every match), each measured on its target (or visitors of its scope, Search clicks for a query scope with withSearch) over equal windows as in impact, with verdict up, down, flat, too_early or no_data, good (true when the change is good news; a fall is good for lower-is-better metrics) and overlaps (annotations of an overlapping scope inside the windows). Rates and averages are flat under a 5 percent move; the Search Satisfaction score is flat under 2 points and no_data when either window is low_sample. A row whose before window starts before the detailed data of a target read from session rows (Search Satisfaction) has before and after null, the notice raw_only and verdict no_data. kind and scopeKind filter; q keeps annotations whose title, kind, scope or source slug contains the text (case-insensitive, at most 100 characters). withSearch measures Search targets and needs read:search. Reads only."
 	}
 };
 /** Metrics computed from passive browser signals; everything else is a count or a ratio of counts. */
@@ -7395,7 +7484,8 @@ async function answer$1(env, ctx, body, preloaded) {
 				compareSegment: segB.ref
 			} : {},
 			...body.limit !== void 0 ? { limit: body.limit } : {},
-			...body.offset !== void 0 ? { offset: body.offset } : {}
+			...body.offset !== void 0 ? { offset: body.offset } : {},
+			...body.lean ? { lean: true } : {}
 		});
 	} catch (err) {
 		routeError(err);
@@ -7772,7 +7862,7 @@ const SITE_SEARCH_LINE = "If a site search parameter is configured, the words se
 /** Fixed line of the copyable block: the legal basis of counting visits and the right to object. */
 const LEGAL_BASIS_LINE = "Visits are counted on the basis of our legitimate interest in knowing how this site is used (Article 6(1)(f) GDPR). You can object at any time.";
 /** Fixed receipt line for scheduled dashboard email. */
-const EMAIL_LINE = "If you schedule an email, the recipients you enter are kept with the dashboard.";
+const EMAIL_LINE = "If you schedule an email or an alert, the recipients you enter are kept with the dashboard or the alert rule.";
 /** Fixed receipt line under the drop counters. */
 const DROPS_LINE = "Counted in memory per server instance and written every few seconds, so the figures are a lower bound. Nothing about these requests is kept: no address, no browser string, no row per request. Bots are counted under bot and never stored.";
 /** Plain-language table list (`kind` avoids the forbidden public words). Keep in step with `src/db/schema.ts` and the storage collections. */
@@ -7903,6 +7993,12 @@ const TABLES = [
 		description: "Shared dashboard links: a hash of the link, an optional password verifier, an expiry and how often and when the link was last opened. Never the link or the password."
 	},
 	{
+		name: "alerts",
+		kind: "storage",
+		retention: "config",
+		description: `Alert rules: name, conditions on report figures, cooldown, the last check's status and figures, and when it last notified. No visitor data. ${EMAIL_LINE}`
+	},
+	{
 		name: "salt:<day>",
 		kind: "kv",
 		retention: "salts",
@@ -7927,7 +8023,7 @@ const TABLES = [
 		description: "Time, task and kind of the last background run stopped by a platform request limit or an overloaded database; no visitor data."
 	}
 ];
-const ReceiptBody = z.object({ site: SiteField }).strict().optional();
+const ReceiptBody = z.object({ site: SiteField$1 }).strict().optional();
 /** Shown with a client site's receipt. */
 const PER_DATABASE_NOTE = "Retention settings apply to every site measured by this install; they cannot differ per site.";
 /** Requests not recorded per reason over the `days` days up to `today` (site time zone), from `ca_drops`. */
@@ -10773,18 +10869,18 @@ const Day$3 = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const ListBody$1 = z.object({
 	cursor: z.string().max(512).optional(),
 	limit: z.number().int().min(1).max(100).optional(),
-	site: SiteField,
+	site: SiteField$1,
 	from: Day$3.optional(),
 	to: Day$3.optional()
 }).strict();
 const DeleteBody$1 = z.object({
 	id: Id$2,
-	site: SiteField
+	site: SiteField$1
 }).strict();
 const saveBody = (c) => z.object({
 	id: Id$2.optional(),
 	data: CONFIG_SCHEMAS[c],
-	site: SiteField
+	site: SiteField$1
 }).strict();
 /** The bound site of a config call: the body `site` when it is local or registered, else the local site. */
 const siteFor = async (env, ctx, site) => (await bindSite(site, (await env.settings()).siteId, ctx.storage.sites)).id;
@@ -11086,7 +11182,7 @@ async function annotate(ctx, kind, content, collection, s, ts = Math.floor(Date.
 	});
 }
 const PreviewBody = z.object({
-	site: SiteField,
+	site: SiteField$1,
 	scope: ScopeSchema.optional(),
 	days: z.number().int().min(1).max(90).optional()
 }).strict();
@@ -11220,11 +11316,11 @@ GROUP BY COALESCE(s.source, '(not set)') ORDER BY sessions DESC, key LIMIT ${TOP
 			let search = null;
 			if (SOURCES.google.configured(s) || SOURCES.bing.configured(s)) {
 				const [r] = await db.all("SELECT SUM(d.clicks) AS clicks, SUM(d.impressions) AS impressions, SUM(d.pos_sum) AS pos_sum FROM ca_search_daily d WHERE d.site = ? AND d.day BETWEEN ? AND ? AND d.page_key = ? AND d.query = '' AND d.country = '' AND d.device = ''", [...range, path]);
-				const impressions = num$2(r?.impressions);
+				const impressions = num$4(r?.impressions);
 				search = {
-					clicks: num$2(r?.clicks),
+					clicks: num$4(r?.clicks),
 					impressions,
-					position: round(ratio(num$2(r?.pos_sum), impressions), 2)
+					position: round(ratio(num$4(r?.pos_sum), impressions), 2)
 				};
 			}
 			let revenue = null;
@@ -11242,8 +11338,8 @@ GROUP BY COALESCE(s.source, '(not set)') ORDER BY sessions DESC, key LIMIT ${TOP
 				]);
 				revenue = {
 					currency,
-					revenue: round(num$2(r?.revenue), 2) ?? 0,
-					orders: num$2(r?.orders)
+					revenue: round(num$4(r?.revenue), 2) ?? 0,
+					orders: num$4(r?.orders)
 				};
 			}
 			const annotations = matchAnnotations((await loadAnnotations(ctx.storage.annotations, site, from, to, s.siteTimezone)).items, {
@@ -11258,10 +11354,10 @@ GROUP BY COALESCE(s.source, '(not set)') ORDER BY sessions DESC, key LIMIT ${TOP
 					values: [path]
 				}]
 			}).slice(-5).reverse().map((a) => annotationView(a, s.siteTimezone));
-			const pageviews = days.reduce((a, r) => a + num$2(r.pageviews), 0);
-			const series = bucketSeries(from, to, "day", days).map((p) => ({
+			const pageviews = days.reduce((a, r) => a + num$4(r.pageviews), 0);
+			const series = bucketSeries$1(from, to, "day", days).map((p) => ({
 				t: p.t,
-				pageviews: num$2(p.pageviews)
+				pageviews: num$4(p.pageviews)
 			}));
 			return {
 				path,
@@ -11270,12 +11366,12 @@ GROUP BY COALESCE(s.source, '(not set)') ORDER BY sessions DESC, key LIMIT ${TOP
 					to
 				},
 				pageviews,
-				visitors: days.reduce((a, r) => a + num$2(r.visitors), 0),
-				avg_time: round(ratio(days.reduce((a, r) => a + num$2(r.dur_sum), 0) / 1e3, days.reduce((a, r) => a + num$2(r.dur_n), 0)), 1),
+				visitors: days.reduce((a, r) => a + num$4(r.visitors), 0),
+				avg_time: round(ratio(days.reduce((a, r) => a + num$4(r.dur_sum), 0) / 1e3, days.reduce((a, r) => a + num$4(r.dur_n), 0)), 1),
 				series,
 				sources: sources.map((r) => ({
 					key: String(r.key),
-					sessions: num$2(r.sessions)
+					sessions: num$4(r.sessions)
 				})),
 				search,
 				annotations,
@@ -11428,7 +11524,8 @@ const NOTICE_COPY = {
 	not_yet: null,
 	incomplete: null,
 	search_lags: null,
-	search_no_data: null
+	search_no_data: null,
+	raw_only: () => "Outside the detailed data window."
 };
 /** The text of one notice code, or null (unknown, or shown by its own view). */
 function noticeCopy(code, c = {}) {
@@ -11459,6 +11556,8 @@ const lowSampleRow = (r) => r.low_sample === true || r.low_sample === "yes";
 const scoreNote = (key, r) => key === "score" && lowSampleRow(r) ? LOW_SAMPLE : null;
 /** Why a Score tile shows no change: the comparison's own score rests on too few measured sessions. */
 const LOW_SAMPLE_COMPARE = "The comparison has fewer measured sessions than the sample minimum, so its score is no base for a change.";
+/** Why an impact tile on the score shows no change: a window rests on too few measured sessions. */
+const LOW_SAMPLE_WINDOW = "A window has fewer measured sessions than the sample minimum, so the score is no base for a change.";
 const TRIMMED_COMPARE = "Comparison on: showing the first 2 metrics.";
 /** A series more than this many times another of its family moves to the right axis (as on the report pages). */
 const SCALE_RATIO = 20;
@@ -11573,7 +11672,7 @@ function tileChange(d) {
 	if (d.compare === void 0 || !d.metric) return null;
 	if (d.metric === "score" && d.compare?.low_sample === true) return describeChange(d.metric, d.value, null, {
 		format: valueFormat(d.metric, d.currency),
-		reason: LOW_SAMPLE_COMPARE
+		reason: d.impact ? LOW_SAMPLE_WINDOW : LOW_SAMPLE_COMPARE
 	});
 	return describeChange(d.metric, d.value, d.compare?.[d.metric], {
 		format: valueFormat(d.metric, d.currency),
@@ -11653,7 +11752,13 @@ function tileFigures(tile, result, opts) {
 			...typeof d.notable === "boolean" ? { notable: d.notable } : {}
 		};
 		out.value = v("after");
-		if (m) out.compare = { [m]: v("before") };
+		const ls = d.low_sample;
+		const lowSample = m === "score" && (ls?.before === true || ls?.after === true);
+		if (m) out.compare = {
+			[m]: v("before"),
+			...lowSample ? { low_sample: true } : {}
+		};
+		if (lowSample) out.note = lowSampleLine(typeof d.min_measured === "number" ? d.min_measured : 30);
 		if (tile.kind === "line" && m) {
 			out.buckets = series.map((p) => String(p.t));
 			out.lines = [{
@@ -11761,7 +11866,7 @@ function kpi(d) {
 		const i = d.impact;
 		const change = changeHtml(tileChange(d), i.notable === false ? " (not notable)" : "");
 		const partial = i.complete ? "" : `<p class="note">${e(`The after window has ${i.daysAfter} days so far; numbers will change.`)}</p>`;
-		return `<div class="kpi">${e(fmt(i.after, f))}</div><div>Before: ${e(fmt(i.before, f))}, after ${e(i.day)}</div>${change}${partial}`;
+		return `<div class="kpi">${e(fmt(i.after, f))}</div><div>Before: ${e(fmt(i.before, f))}, after ${e(i.day)}</div>${change}${d.note ? `<div class="upd">${e(d.note)}</div>` : ""}${partial}`;
 	}
 	return `<div class="kpi">${e(formatValue(d.metric, d.value, d.currency))}</div>${changeHtml(tileChange(d))}${d.note ? `<div class="upd">${e(d.note)}</div>` : ""}`;
 }
@@ -11790,7 +11895,7 @@ function annotationParts(d, sc, tz) {
 	});
 	const svg = groups.map((g) => {
 		const tip = `${annotationCount(g.count)} on ${groupDate(g)}: ${g.markers.map((m) => m.a.text).join("; ")}`;
-		const badge = g.count > 1 ? `<text x="${r1(g.x + 6)}" y="${sc.top - 4}" font-size="9" fill="${c(2)}">${g.count}</text>` : "";
+		const badge = g.count > 1 ? `<text x="${r1$1(g.x + 6)}" y="${sc.top - 4}" font-size="9" fill="${c(2)}">${g.count}</text>` : "";
 		return `<g data-marker="${e(g.ts[0])}"><title>${e(tip)}</title><line x1="${g.x}" x2="${g.x}" y1="${sc.top}" y2="${sc.bottom}" stroke="${c(2)}" stroke-dasharray="2 2"/><circle cx="${g.x}" cy="${sc.top}" r="4" fill="${c(2)}"/>${badge}</g>`;
 	}).join("");
 	const shown = groups.flatMap((g) => g.markers.map((m) => m.a));
@@ -11828,8 +11933,8 @@ function line(d, title, area, tz) {
 	const val = (l, v) => formatValue(l.key, v, d.currency);
 	const parts = left.scale.ticks.map((v, k) => {
 		const y = left.scale.y(v);
-		const r = right.list.length ? `<text x="600" y="${r1(y - 3)}" font-size="10" fill="${MUTED}" text-anchor="end">${e(fmtTick(right.scale.ticks[k] ?? 0, right.format))}</text>` : "";
-		return `<line x1="0" x2="600" y1="${y}" y2="${y}" stroke="${MUTED}" stroke-opacity="0.3"${k === (left.scale.invert ? 2 : 0) ? "" : " stroke-dasharray=\"2 3\""}/><text x="0" y="${r1(y - 3)}" font-size="10" fill="${MUTED}">${e(fmtTick(v, left.format))}</text>${r}`;
+		const r = right.list.length ? `<text x="600" y="${r1$1(y - 3)}" font-size="10" fill="${MUTED}" text-anchor="end">${e(fmtTick(right.scale.ticks[k] ?? 0, right.format))}</text>` : "";
+		return `<line x1="0" x2="600" y1="${y}" y2="${y}" stroke="${MUTED}" stroke-opacity="0.3"${k === (left.scale.invert ? 2 : 0) ? "" : " stroke-dasharray=\"2 3\""}/><text x="0" y="${r1$1(y - 3)}" font-size="10" fill="${MUTED}">${e(fmtTick(v, left.format))}</text>${r}`;
 	});
 	lines.forEach((l, slot) => {
 		const cur = path(l.values, l);
@@ -11853,12 +11958,12 @@ function line(d, title, area, tz) {
 	});
 	const ys = ends.flatMap((p) => p ? [p.y] : []).sort((a, b) => a - b);
 	if (lines.length > 1 && !right.list.length && n > 1 && ys.every((y, i) => i === 0 || y - ys[i - 1] >= 14)) {
-		for (const p of ends) if (p) parts.push(`<text x="${r1(sc.x(p.i) - 6)}" y="${r1(p.y - 6)}" font-size="10" text-anchor="end" fill="#334155" data-end="${e(p.l.key)}">${e(metricLabel(p.l.key))}</text>`);
+		for (const p of ends) if (p) parts.push(`<text x="${r1$1(sc.x(p.i) - 6)}" y="${r1$1(p.y - 6)}" font-size="10" text-anchor="end" fill="#334155" data-end="${e(p.l.key)}">${e(metricLabel(p.l.key))}</text>`);
 	}
 	d.buckets.forEach((t, i) => {
 		const now = lines.map((l) => `${metricLabel(l.key)} ${val(l, l.values[i] ?? null)}`).join(", ");
 		const was = compare ? `; ${d.compareLabel ?? "comparison"}: ${lines.map((l) => `${metricLabel(l.key)} ${val(l, l.compare?.[i] ?? null)}`).join(", ")}` : "";
-		parts.push(`<rect x="${r1(sc.x(i) - sc.step / 2)}" y="0" width="${r1(sc.step)}" height="${height}" fill="transparent"><title>${e(`${t}: ${now}${was}`)}</title></rect>`);
+		parts.push(`<rect x="${r1$1(sc.x(i) - sc.step / 2)}" y="0" width="${r1$1(sc.step)}" height="${height}" fill="transparent"><title>${e(`${t}: ${now}${was}`)}</title></rect>`);
 	});
 	if (n > 0) parts.push(`<text x="0" y="176" font-size="10" fill="${MUTED}">${e(d.buckets[0])}</text><text x="600" y="176" font-size="10" fill="${MUTED}" text-anchor="end">${e(d.buckets[n - 1])}</text>`);
 	const ann = annotationParts(d, sc, tz);
@@ -11914,7 +12019,7 @@ function tileBody(d, title, tz) {
 	if (d.empty) return `<p>${e(d.empty)}</p>`;
 	if (d.kind === "stacked") return stacked(d, title);
 	if (d.kind === "kpi") return kpi(d);
-	if (d.kind === "line" || d.kind === "area") return d.buckets.length && d.lines.length ? line(d, title, d.kind === "area", tz) : "<p>No data for this range.</p>";
+	if (d.kind === "line" || d.kind === "area") return `${d.buckets.length && d.lines.length ? line(d, title, d.kind === "area", tz) : "<p>No data for this range.</p>"}${d.note ? `<p class="upd">${e(d.note)}</p>` : ""}`;
 	if (!d.rows.length) return "<p>No data for this range.</p>";
 	if (d.kind === "bars") return bars(d, title);
 	if (d.kind === "donut") return donut(d, title);
@@ -11932,7 +12037,7 @@ function footnotes(input) {
 		if ([...VISITOR_KEYS].some((k) => shows(d, k))) out.add(CAVEATS.visitors);
 		if (shows(d, "bounce_rate")) out.add(CAVEATS.bounce_footnote);
 		if (shows(d, "avg_duration")) out.add(CAVEATS.duration_footnote);
-		if (t.report === "satisfaction" || t.report === "satisfaction_series") out.add(CAVEATS.satisfaction_estimate);
+		if (t.report === "satisfaction" || t.report === "satisfaction_series" || t.report === "impact" && t.params?.report === "satisfaction") out.add(CAVEATS.satisfaction_estimate);
 		if (tileNeedsSearch(t)) out.add(CAVEATS.searchLag);
 		if (d?.notices.includes("coverage")) out.add(SEO_TEXT.coverage);
 		if (d?.period) out.add(d.period);
@@ -11960,41 +12065,293 @@ function renderShared(input) {
 	});
 	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><title>${e(dash.name)}</title><style>${CSS}</style></head><body><header><h1>${e(dash.name)}</h1><nav aria-label="Date range">${nav.join("")}</nav><p class="upd">Updated <time datetime="${e(updated)}">${e(updated.slice(0, 16).replace("T", " "))}</time> UTC</p></header><main class="grid">${tiles.join("")}</main><footer>${footnotes(input).map((f) => `<p>${e(f)}</p>`).join("")}<p>Shared view</p></footer></body></html>`;
 }
+// src/dashboards/email-kit.ts
+/**
+* Email-safe building blocks of the plugin's emails: the document shell, delta pills, horizontal bar pairs,
+* column sparklines, share bars and a two column grid. Every indicator is an HTML table with inline styles and
+* `bgcolor`: mail clients strip SVG and `data:` images, and the host mail API carries no attachments. One fixed
+* `<style>` block (`EMAIL_STYLE`) adds dark colors and stacking under 480 px where a client keeps it; the inline
+* styles alone render the full light design, because Outlook for Windows and several Gmail apps drop the block.
+*
+* Every function is pure. Text arguments are escaped here; arguments named `html`, `rows`, `cells` or `footer` are
+* inserted as they are and must be built from escaped parts (the functions of this module return escaped HTML).
+*/
+/** Light colors of the design, inline everywhere; text colors have at least 4.5:1 on the card. */
+const EMAIL_COLORS = {
+	page: "#f8fafc",
+	card: "#ffffff",
+	border: "#e2e8f0",
+	rule: "#f1f5f9",
+	text: "#0f172a",
+	muted: "#64748b",
+	accent: "#2563eb",
+	/** Current period bars and sparkline columns. */
+	now: "#2563eb",
+	/** Baseline bars and sparkline columns outside the highlighted window. */
+	base: "#94a3b8",
+	rail: "#f1f5f9"
+};
+/** Pill tints: a light background with dark text of the same hue, at least 4.5:1. */
+const PILL_TONES = {
+	better: {
+		bg: "#dcfce7",
+		fg: "#166534"
+	},
+	worse: {
+		bg: "#fee2e2",
+		fg: "#991b1b"
+	},
+	neutral: {
+		bg: "#f1f5f9",
+		fg: "#475569"
+	}
+};
+/**
+* Dark counterparts of every class the kit sets next to an inline color: `bg` background, `fg` text, `bd` border.
+* Each element with an inline color, background or border color carries one of these classes.
+*/
+const DARK_COLORS = {
+	"ec-page": { bg: "#0b1120" },
+	"ec-card": {
+		bg: "#111827",
+		bd: "#1f2937"
+	},
+	"ec-rule": { bd: "#1f2937" },
+	"ec-text": { fg: "#e5e7eb" },
+	"ec-muted": { fg: "#94a3b8" },
+	"ec-better": {
+		bg: "#14532d",
+		fg: "#bbf7d0"
+	},
+	"ec-worse": {
+		bg: "#7f1d1d",
+		fg: "#fecaca"
+	},
+	"ec-neutral": {
+		bg: "#1e293b",
+		fg: "#cbd5e1"
+	},
+	"ec-now": { bg: "#60a5fa" },
+	"ec-base": { bg: "#64748b" },
+	"ec-rail": { bg: "#1f2937" },
+	"ec-link": {
+		bg: "#1d4ed8",
+		fg: "#ffffff"
+	}
+};
+const darkDecl = (d) => [
+	d.bg && `background-color:${d.bg}!important`,
+	d.fg && `color:${d.fg}!important`,
+	d.bd && `border-color:${d.bd}!important`
+].filter(Boolean).join(";");
+const DARK_ENTRIES = Object.entries(DARK_COLORS);
+/**
+* The one `<style>` block of every email, under 2 KB: grid stacking and no share bar column under 480 px (Gmail
+* with a Google account, Apple Mail, iOS Mail), dark colors under `prefers-color-scheme` (Apple Mail, iOS Mail, Outlook for Mac), and the
+* same dark colors for Outlook.com through its `[data-ogsc]` (text) and `[data-ogsb]` (background) markers. Gmail
+* drops the selectors it does not support one by one, so the stacking rule stays. Valid CSS only: a syntax error
+* makes Gmail discard the block.
+*/
+const EMAIL_STYLE = [
+	"@media screen and (max-width:480px){.ec-col{display:block!important;width:100%!important;padding:0 0 16px!important}.ec-wrap{padding:12px!important}.ec-sharecol{display:none!important}}",
+	`@media (prefers-color-scheme:dark){${DARK_ENTRIES.map(([c, d]) => `.${c}{${darkDecl(d)}}`).join("")}}`,
+	DARK_ENTRIES.filter(([, d]) => d.fg).map(([c, d]) => `[data-ogsc] .${c}{color:${d.fg}!important}`).join(""),
+	DARK_ENTRIES.filter(([, d]) => d.bg).map(([c, d]) => `[data-ogsb] .${c}{background-color:${d.bg}!important}`).join("")
+].join("");
+const finite$1 = (v) => typeof v === "number" && Number.isFinite(v);
+const TABLE = "role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"";
+/** A muted 12 px paragraph of `text` (caveats, notes, detail lines). */
+const mutedLine = (text) => `<p class="ec-muted" style="margin:4px 0;color:${EMAIL_COLORS.muted};font-size:12px;line-height:17px">${escapeHtml(text)}</p>`;
+/** A 14 px paragraph of `text` in the body color. */
+const textLine = (text) => `<p class="ec-text" style="margin:4px 0 0;color:${EMAIL_COLORS.text};font-size:14px;line-height:20px">${escapeHtml(text)}</p>`;
+/** The title of a section (a tile, an alert rule). */
+const sectionTitle = (text) => `<h2 class="ec-text" style="margin:0 0 6px;color:${EMAIL_COLORS.text};font-size:14px;line-height:20px">${escapeHtml(text)}</h2>`;
+/** The large figure of a number tile or condition, already formatted (`1,234`, `24`, `41.0%`). */
+const bigValue = (text) => `<div class="ec-text" style="color:${EMAIL_COLORS.text};font-size:24px;line-height:30px;font-weight:bold">${escapeHtml(text)}</div>`;
+/** Tone of a change: no comparison and small numbers are neutral, a flat change too; else its judgment. */
+function pillTone(c) {
+	if (c.kind === "none" || c.muted) return "neutral";
+	return c.judgment === "better" || c.judgment === "worse" ? c.judgment : "neutral";
+}
+/**
+* The change as a tinted pill: arrow, label and the word better or worse (`changeText(c, true)`), then `tail`
+* (for example " (not notable)"). Input: a `describeChange` result; null gives an empty string. The words carry the
+* meaning, the tint repeats it. Rounded where the client supports `border-radius`, square in Outlook for Windows.
+*/
+function deltaPill(c, tail = "") {
+	if (!c) return "";
+	const tone = pillTone(c);
+	const t = PILL_TONES[tone];
+	const title = c.note ? ` title="${escapeHtml(c.note)}"` : "";
+	return `<table ${TABLE} style="margin:6px 0 0;border-collapse:separate"><tr><td class="ec-pill ec-${tone}" bgcolor="${t.bg}"${title} style="background-color:${t.bg};color:${t.fg};border-radius:999px;padding:3px 10px;font-size:13px;line-height:18px;font-weight:bold;white-space:nowrap">${escapeHtml(`${changeText(c, true)}${tail}`)}</td></tr></table>`;
+}
+/** Whether a change unit gets a bar pair: not position (lower is better) and not the signed Search Satisfaction score. */
+const barPairFits = (unit) => unit !== "positions" && unit !== "points";
+/**
+* Widths of a bar pair in percent of the larger value, each 0 to 100; a positive value is at least 1 so it stays
+* visible. Null when a value is missing or negative, or both are 0: no bar pair is drawn then.
+*/
+function barWidths(current, baseline) {
+	if (!finite$1(current) || !finite$1(baseline) || current < 0 || baseline < 0) return null;
+	const top = Math.max(current, baseline);
+	if (top <= 0) return null;
+	const w = (v) => v <= 0 ? 0 : Math.min(100, Math.max(1, Math.round(v / top * 100)));
+	return {
+		current: w(current),
+		baseline: w(baseline)
+	};
+}
+/** Width of a share bar in percent of `top` (the largest value of the table), 0 to 100; null when it cannot be drawn. */
+function shareWidth(value, top) {
+	if (!finite$1(value) || value < 0 || !finite$1(top) || top <= 0) return null;
+	return value <= 0 ? 0 : Math.min(100, Math.max(1, Math.round(value / top * 100)));
+}
+/** One horizontal bar `pct` percent wide on a rail, `height` px tall: a one row table of two `bgcolor` cells. */
+function barTable(pct, cls, color, height) {
+	const cell = (c, bg, w) => `<td class="${c}"${w} height="${height}" bgcolor="${bg}" style="${w ? `width:${pct}%;` : ""}height:${height}px;background-color:${bg};font-size:1px;line-height:1px">&nbsp;</td>`;
+	const fill = pct > 0 ? cell(cls, color, ` width="${pct}%"`) : "";
+	const rail = pct < 100 ? cell("ec-rail", EMAIL_COLORS.rail, "") : "";
+	return `<table ${TABLE} width="100%" style="border-collapse:collapse"><tr>${fill}${rail}</tr></table>`;
+}
+/**
+* Two horizontal bars, current (solid) over baseline (muted), each labeled with its name and printed figure, so the
+* bars repeat what the text says. Empty string when `barWidths` returns null. Callers skip it for units where
+* `barPairFits` is false.
+*/
+function barPair(current, baseline) {
+	const w = barWidths(current.value, baseline.value);
+	if (!w) return "";
+	const row = (s, pct, cls, color) => `<tr><td class="ec-muted" style="padding:2px 8px 2px 0;width:1%;white-space:nowrap;color:${EMAIL_COLORS.muted};font-size:12px;line-height:16px">${escapeHtml(s.label)}: ${escapeHtml(s.text)}</td><td style="padding:2px 0;width:99%">${barTable(pct, cls, color, 8)}</td></tr>`;
+	return `<table ${TABLE} class="ec-bars" width="100%" style="margin:6px 0 0;border-collapse:collapse">${row(current, w.current, "ec-now", EMAIL_COLORS.now)}${row(baseline, w.baseline, "ec-base", EMAIL_COLORS.base)}</table>`;
+}
+/**
+* A thin bar for a breakdown row: `value` in percent of `top`, 6 px tall; empty string when `shareWidth` is null.
+* The cell that holds it takes the class `SHARE_COLUMN_CLASS`, so the column hides under 480 px.
+*/
+function shareBar(value, top) {
+	const w = shareWidth(value, top);
+	return w === null ? "" : `<div class="ec-share">${barTable(w, "ec-now", EMAIL_COLORS.now, 6)}</div>`;
+}
+/** Class of a table cell that holds a share bar: hidden on narrow screens where the style block is kept. */
+const SHARE_COLUMN_CLASS = "ec-sharecol";
+const SPARK_COL_WIDTH = 10;
+const BLOCKS = [
+	"▁",
+	"▂",
+	"▃",
+	"▄",
+	"▅",
+	"▆",
+	"▇",
+	"█"
+];
+/**
+* Columns of a sparkline: the series itself when it has at most `max` points, else buckets of `step` points when
+* that fits (a daily series by week), else of `ceil(n / max)` points. Buckets end at the latest point, so the last
+* column is always complete; the first may hold fewer points. A bucket's value is the mean of its finite points,
+* null when it has none. `start` is the index of the bucket's first point in `values`.
+*/
+function bucketSeries(values, opts = {}) {
+	const max = Math.max(1, opts.max ?? 14);
+	const n = values.length;
+	const size = n <= max ? 1 : opts.step && opts.step > 1 && Math.ceil(n / opts.step) <= max ? opts.step : Math.ceil(n / max);
+	const out = [];
+	for (let end = n; end > 0; end -= size) {
+		const start = Math.max(0, end - size);
+		const vs = values.slice(start, end).filter(finite$1);
+		out.unshift({
+			value: vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null,
+			start
+		});
+	}
+	return out;
+}
+/**
+* Column heights in px, 1 to `height`, measured from the lower of 0 and the smallest value, so a signed series
+* (the Search Satisfaction score) is drawn too; a series of zeros is 1 px everywhere. Null for a missing value.
+*/
+function sparkHeights(values, height = 32) {
+	const vs = values.filter(finite$1);
+	if (!vs.length) return values.map(() => null);
+	const lo = Math.min(0, ...vs);
+	const span = Math.max(0, ...vs) - lo;
+	return values.map((v) => finite$1(v) ? span > 0 ? Math.max(1, Math.round((v - lo) / span * height)) : 1 : null);
+}
+/**
+* A sparkline of at most 14 columns: fixed width cells, bottom aligned, each holding a `bgcolor` cell of its height.
+* Decorative (`aria-hidden`): the figures it shows are in the text next to it. Empty string without a finite value.
+*/
+function sparkColumns(input) {
+	const cols = bucketSeries(input.values, input);
+	if (!cols.some((c) => c.value !== null)) return "";
+	const height = input.height ?? 32;
+	const hs = sparkHeights(cols.map((c) => c.value), height);
+	const accentFrom = input.accentFrom ?? 0;
+	const cells = cols.map((c, i) => {
+		const h = hs[i] ?? null;
+		const [cls, color] = c.start >= accentFrom ? ["ec-now", EMAIL_COLORS.now] : ["ec-base", EMAIL_COLORS.base];
+		const inner = h === null ? "&nbsp;" : `<table ${TABLE} width="100%"><tr><td class="${cls}" height="${h}" bgcolor="${color}" style="height:${h}px;background-color:${color};font-size:1px;line-height:1px">&nbsp;</td></tr></table>`;
+		return `<td valign="bottom" width="${SPARK_COL_WIDTH}" height="${height}" style="width:${SPARK_COL_WIDTH}px;height:${height}px;padding:0 1px;vertical-align:bottom;font-size:1px;line-height:1px">${inner}</td>`;
+	});
+	return `<table ${TABLE} class="ec-spark" aria-hidden="true" style="margin:6px 0 2px;border-collapse:collapse"><tr>${cells.join("")}</tr></table>`;
+}
+/** The same columns as block characters for the plain text part (U+2581 to U+2588); a space for a missing value. */
+function sparkText(values, opts = {}) {
+	return sparkHeights(bucketSeries(values, opts).map((c) => c.value), BLOCKS.length).map((h) => h === null ? " " : BLOCKS[h - 1]).join("");
+}
+/**
+* Number tiles side by side: a row of two equal columns that stack under 480 px where the style block is kept. One
+* cell fills the row alone. `cells` are escaped HTML.
+*/
+function gridRow(cells) {
+	if (cells.length < 2) return cells[0] ?? "";
+	const [a, b] = cells;
+	const col = (html, pad) => `<td class="ec-col" width="50%" valign="top" style="width:50%;vertical-align:top;${pad}">${html ?? ""}</td>`;
+	return `<table ${TABLE} class="ec-grid" width="100%" style="border-collapse:collapse"><tr>${col(a, "padding-right:8px")}${col(b, "padding-left:8px")}</tr></table>`;
+}
+/** One body row of the card with a rule above it; `html` is escaped HTML. */
+const sectionRow = (html) => `<tr><td class="ec-text ec-rule ec-wrap" style="padding:14px 20px;border-top:1px solid ${EMAIL_COLORS.border};color:${EMAIL_COLORS.text};font-family:Arial,Helvetica,sans-serif">${html}</td></tr>`;
+/** The one link of an email as a button with a tap area of at least 40 px; `href` and `label` are escaped here. */
+const linkButton = (href, label) => `<table ${TABLE} style="margin:12px 0 4px;border-collapse:separate"><tr><td class="ec-link" bgcolor="${EMAIL_COLORS.accent}" style="background-color:${EMAIL_COLORS.accent};color:#ffffff;border-radius:6px"><a class="ec-link" href="${escapeHtml(href)}" style="display:inline-block;padding:11px 18px;color:#ffffff;background-color:${EMAIL_COLORS.accent};border-radius:6px;font-size:14px;line-height:18px;font-weight:bold;text-decoration:none">${escapeHtml(label)}</a></td></tr></table>`;
+/**
+* Why the reader gets the email and how to stop it. `site`: the site's name ("this site" when absent); `place`: where
+* an administrator removes the address, for example "Dashboards, Schedule email".
+*/
+const recipientLine = (input) => `You receive this because an administrator of ${input.site || "this site"} added your address. To stop it, ask them to remove it under ${input.place}.`;
+/**
+* The full document: color scheme meta tags, the `EMAIL_STYLE` block, the hidden preheader, a card of at most
+* 640 px (a fixed 640 px table in Outlook for Windows) with a header band, the body rows and the footer row.
+*/
+function emailShell(input) {
+	const pre = input.preheader.length > 140 ? `${input.preheader.slice(0, 137).trimEnd()}...` : input.preheader;
+	const c = EMAIL_COLORS;
+	const eyebrow = input.eyebrow ? `<p class="ec-muted" style="margin:0 0 4px;color:${c.muted};font-size:12px;line-height:16px;text-transform:uppercase;letter-spacing:0.5px">${escapeHtml(input.eyebrow)}</p>` : "";
+	const head = `<tr><td class="ec-text ec-wrap" style="padding:18px 20px 14px;border-top:4px solid ${c.accent};color:${c.text};font-family:Arial,Helvetica,sans-serif">${eyebrow}<h1 class="ec-text" style="margin:0 0 4px;color:${c.text};font-size:20px;line-height:26px">${escapeHtml(input.heading)}</h1><p class="ec-muted" style="margin:0;color:${c.muted};font-size:13px;line-height:18px">${escapeHtml(input.sub)}</p></td></tr>`;
+	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${escapeHtml(input.title)}</title><style>${EMAIL_STYLE}</style></head><body class="ec-page ec-text" style="margin:0;padding:0;background-color:${c.page};color:${c.text};font-family:Arial,Helvetica,sans-serif"><div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px">${escapeHtml(pre)}</div><table ${TABLE} class="ec-page" width="100%" bgcolor="${c.page}" style="background-color:${c.page}"><tr><td align="center" style="padding:16px 8px"><!--[if mso]><table ${TABLE} width="640" align="center"><tr><td><![endif]--><table ${TABLE} class="ec-card" width="100%" bgcolor="${c.card}" style="max-width:640px;margin:0 auto;background-color:${c.card};border:1px solid ${c.border};border-collapse:collapse;text-align:left">${head}${input.rows}${sectionRow(input.footer)}</table><!--[if mso]></td></tr></table><![endif]--></td></tr></table></body></html>`;
+}
 // src/dashboards/email.ts
 /**
-* Scheduled dashboard email body: `renderEmail` returns `{ subject, text, html }`. The HTML is table
-* based with inline styles, because mail clients strip SVG: KPI tiles as label, value and change; series tiles as one
-* line with latest, previous and change; breakdowns and tables as a table. No image, script, remote resource or share
-* link; the only URL is the one link to the dashboard in the admin. Every dynamic string is escaped (paths, sources,
-* event names and search terms are visitor controlled).
+* Scheduled dashboard email body: `renderEmail` returns `{ subject, text, html }`. The HTML is built from the
+* email kit (`email-kit.ts`): tables with inline styles only, because mail clients strip SVG and the mail API
+* carries no attachments. Number tiles sit two per row with their value, a delta pill and a bar pair; series tiles
+* show latest, previous and change per metric with a column sparkline; breakdowns and tables show the name, a
+* share bar and at most three figures. No image, script, remote resource or share link; the only URL is the one
+* link to the dashboard in the admin. Every dynamic string is escaped (paths, sources, event names and search
+* terms are visitor controlled). The plain text part carries the same figures, with sparklines as block characters.
 */
 const BUDGET_LINE = "Not included in this email: query budget reached.";
 const TOO_LARGE_LINE = "Not included in this email: too large for an email.";
+/** Where an administrator removes a recipient of the scheduled email. */
+const RECIPIENT_PLACE = "Dashboards, Schedule email";
 const presetLabel = (p) => PRESETS.find((x) => x[0] === p)?.[1] ?? p;
+const C = EMAIL_COLORS;
 const S = {
-	body: "margin:0;padding:0;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#0f172a",
-	box: "max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0",
-	cell: "padding:12px 16px",
-	h1: "font-size:20px;margin:0 0 4px",
-	h2: "font-size:14px;margin:0 0 6px",
-	muted: "color:#64748b;font-size:12px;margin:4px 0",
-	kpi: "font-size:24px;font-weight:bold",
-	th: "text-align:left;padding:3px 6px;border-bottom:1px solid #e2e8f0;font-size:12px",
-	td: "text-align:left;padding:3px 6px;border-bottom:1px solid #f1f5f9;font-size:12px",
-	num: "text-align:right;padding:3px 6px;border-bottom:1px solid #f1f5f9;font-size:12px"
+	table: `border-collapse:collapse;color:${C.text};font-family:Arial,Helvetica,sans-serif`,
+	th: `text-align:left;padding:4px 6px;border-bottom:1px solid ${C.border};font-size:12px;line-height:16px`,
+	td: `text-align:left;padding:4px 6px;border-bottom:1px solid ${C.rule};font-size:12px;line-height:16px;word-break:break-word;overflow-wrap:break-word`,
+	num: `text-align:right;padding:4px 6px;border-bottom:1px solid ${C.rule};font-size:12px;line-height:16px;white-space:nowrap`,
+	bar: `padding:4px 6px;border-bottom:1px solid ${C.rule};width:64px`
 };
-/** Change colors with at least 4.5:1 on white; the words carry the meaning too. */
-const JUDGE_COLOR = {
-	better: "#15803d",
-	worse: "#b91c1c",
-	neutral: "#64748b"
-};
-/** The change line of a KPI tile under its value: arrow, label and word in the judgment color, then the detail. */
-function changeLine(d) {
-	const c = tileChange(d);
-	if (!c) return "";
-	return `<p style="margin:2px 0 0;font-size:13px;color:${c.kind === "none" || c.muted ? JUDGE_COLOR.neutral : JUDGE_COLOR[c.judgment ?? "neutral"]}">${escapeHtml(changeText(c, true))}</p>${c.detail ? `<p style="${S.muted}">${escapeHtml(c.detail)}</p>` : ""}`;
-}
 /** A revenue tile whose site has no revenue is left out of the email. */
 const omitted = (report, d) => report.startsWith("revenue") && d?.empty === "No revenue recorded yet";
 const lastTwo = (l) => {
@@ -12004,25 +12361,34 @@ const lastTwo = (l) => {
 		previous: l.compare ? l.compare[i] ?? null : l.values[i - 1] ?? null
 	};
 };
+const num$1 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+/** Counts and amounts get share bars; rates, positions, durations and the score do not. */
+const shareable = (key, currency) => !!key && (metricFormat(key) === "number" || valueFormat(key, currency).startsWith("money:"));
 /** Table rows of a tile as label and cells; `null` when the tile has no table form. */
 function tableOf(d, maxRows) {
 	if (d.kind === "table") {
 		const shown = d.rows.slice(0, maxRows);
 		const rows = shown.map((r) => d.columns.map((k) => k === "key" || k === "query" ? fmt(r[k], "text") : formatValue(k, r[k], d.currency)));
 		const notes = shown.map((r) => d.columns.map((k) => scoreNote(k, r)));
+		const first = d.columns[1] ?? null;
+		const share = shareable(first, d.currency) && first ? shown.map((r) => num$1(r[first])) : void 0;
 		return {
 			head: d.columns.map((k) => valueLabel(k, d.currency)),
 			rows,
 			numeric: d.columns.map((k) => k !== "key" && k !== "query"),
-			notes
+			notes,
+			...share ? { share } : {}
 		};
 	}
 	if (d.kind === "bars" || d.kind === "donut") {
-		const rows = d.rows.slice(0, maxRows).map((r) => [r.label, formatValue(d.metric, r.value, d.currency)]);
+		const shown = d.rows.slice(0, maxRows);
+		const rows = shown.map((r) => [r.label, formatValue(d.metric, r.value, d.currency)]);
+		const share = shareable(d.metric, d.currency) ? shown.map((r) => num$1(r.value)) : void 0;
 		return {
 			head: ["Name", valueLabel(d.metric ?? "value", d.currency)],
 			rows,
-			numeric: [false, true]
+			numeric: [false, true],
+			...share ? { share } : {}
 		};
 	}
 	if (d.kind === "stacked" && d.stack) {
@@ -12036,13 +12402,51 @@ function tableOf(d, maxRows) {
 	}
 	return null;
 }
-/** The figures of one tile as plain lines (shared by the text part and the HTML lines). */
+/** The impact figures of a tile: the after window, the before window and its change, with the not notable mark. */
+function impactParts(d) {
+	const i = d.impact;
+	if (!i) return null;
+	const after = formatValue(d.metric, i.after, d.currency);
+	const before = formatValue(d.metric, i.before, d.currency);
+	return {
+		after,
+		before,
+		change: tileChange(d),
+		tail: i.notable === false ? " (not notable)" : "",
+		line: `After ${i.day}: ${after}, before: ${before}`
+	};
+}
+/** The partial window line of an impact tile whose after window is not complete yet. */
+const partialLine = (d) => d.impact && !d.impact.complete ? `The after window has ${d.impact.daysAfter} days so far; numbers will change.` : null;
+function seriesItems(d) {
+	if (d.kind !== "line" && d.kind !== "area" || !d.buckets.length || !d.lines.length) return [];
+	const after = d.impact ? d.buckets.findIndex((t) => t > (d.impact?.day ?? "")) : 0;
+	const accentFrom = after < 0 ? d.buckets.length : after;
+	return d.lines.map((l) => {
+		const { latest, previous } = lastTwo(l);
+		const c = describeChange(l.key, latest, previous, { format: valueFormat(l.key, d.currency) });
+		const text = `${d.lines.length > 1 ? `${valueLabel(l.key, d.currency)}, latest` : "Latest"}: ${formatValue(l.key, latest, d.currency)}, previous: ${formatValue(l.key, previous, d.currency)}${c.kind !== "none" ? `, change: ${changeText(c, true)}` : ""}`;
+		return {
+			key: l.key,
+			text,
+			values: l.values,
+			accentFrom
+		};
+	});
+}
+/** Sparkline buckets: a daily series of more than 14 points is grouped by week. */
+const sparkStep = (d) => d.granularity === "day" || !d.granularity ? 7 : void 0;
+/** The figures of one tile as plain lines (the text part; the HTML part draws the same figures). */
 function lines(d) {
 	if (d.empty) return [d.empty];
-	if (d.kind === "kpi" && d.impact) {
-		const i = d.impact;
-		const c = tileChange(d);
-		return [`After ${i.day}: ${formatValue(d.metric, i.after, d.currency)}, before: ${formatValue(d.metric, i.before, d.currency)}${c ? ` (${changeText(c, true)})` : ""}`];
+	const imp = impactParts(d);
+	if (imp) {
+		const partial = partialLine(d);
+		return [
+			`${imp.line}${imp.change ? ` (${changeText(imp.change, true)}${imp.tail})` : ""}`,
+			...partial ? [partial] : [],
+			...d.note ? [d.note] : []
+		];
 	}
 	if (d.kind === "kpi") {
 		const c = tileChange(d);
@@ -12053,35 +12457,91 @@ function lines(d) {
 		];
 	}
 	if (d.kind === "line" || d.kind === "area") {
-		if (!d.buckets.length || !d.lines.length) return ["No data for this range."];
-		return d.lines.map((l) => {
-			const { latest, previous } = lastTwo(l);
-			const c = describeChange(l.key, latest, previous, { format: valueFormat(l.key, d.currency) });
-			return `${d.lines.length > 1 ? `${valueLabel(l.key, d.currency)}, latest` : "Latest"}: ${formatValue(l.key, latest, d.currency)}, previous: ${formatValue(l.key, previous, d.currency)}${c.kind !== "none" ? `, change: ${changeText(c, true)}` : ""}`;
+		const items = seriesItems(d);
+		if (!items.length) return ["No data for this range."];
+		const step = sparkStep(d);
+		return items.flatMap((it) => {
+			const spark = sparkText(it.values, step ? { step } : {});
+			const label = d.lines.length > 1 ? `${valueLabel(it.key, d.currency)} trend` : "Trend";
+			return [it.text, ...spark.trim() ? [`${label}: ${spark}`] : []];
 		});
 	}
 	return [];
 }
-function tileHtml(title, t, maxRows) {
-	const head = `<h2 style="${S.h2}">${escapeHtml(title)}</h2>`;
-	if (t.budget) return `${head}<p style="${S.muted}">${escapeHtml(BUDGET_LINE)} Open the dashboard in the admin to see it.</p>`;
+/** Number tile: value, delta pill, detail, bar pair (counts, rates, durations and amounts) and the note. */
+function kpiHtml(d, indicators) {
+	const imp = impactParts(d);
+	if (imp) {
+		const fits = !!imp.change && barPairFits(imp.change.unit);
+		const bars = indicators && fits ? barPair({
+			label: "After",
+			value: d.impact?.after ?? null,
+			text: imp.after
+		}, {
+			label: "Before",
+			value: d.impact?.before ?? null,
+			text: imp.before
+		}) : "";
+		const partial = partialLine(d);
+		return `${bigValue(imp.after)}${deltaPill(imp.change, imp.tail)}${mutedLine(imp.line)}${bars}${partial ? mutedLine(partial) : ""}${d.note ? mutedLine(d.note) : ""}`;
+	}
+	const c = tileChange(d);
+	const prev = c && c.kind !== "none" && d.metric ? num$1(d.compare?.[d.metric]) : null;
+	const bars = indicators && c && prev !== null && barPairFits(c.unit) ? barPair({
+		label: "This period",
+		value: d.value,
+		text: formatValue(d.metric, d.value, d.currency)
+	}, {
+		label: "Previous",
+		value: prev,
+		text: formatValue(d.metric, prev, d.currency)
+	}) : "";
+	return `${bigValue(formatValue(d.metric, d.value, d.currency))}${deltaPill(c)}${c?.detail ? mutedLine(c.detail) : ""}${bars}${d.note ? mutedLine(d.note) : ""}`;
+}
+function tableHtml(tbl, indicators) {
+	if (!tbl.rows.length) return textLine("No data for this range.");
+	const cols = Math.min(tbl.head.length, 4);
+	const top = Math.max(0, ...(tbl.share ?? []).map((v) => v ?? 0));
+	const bars = indicators && !!tbl.share && top > 0;
+	const th = tbl.head.slice(0, cols).map((h, i) => `<th class="ec-rule" style="${tbl.numeric[i] ? `${S.th};text-align:right` : S.th}">${escapeHtml(h)}</th>${i === 0 && bars ? `<th class="ec-rule ${SHARE_COLUMN_CLASS}" style="${S.th}"></th>` : ""}`).join("");
+	const rows = tbl.rows.map((r, ri) => `<tr>${r.slice(0, cols).map((c, i) => {
+		const note = tbl.notes?.[ri]?.[i];
+		const cell = `<td class="ec-rule" style="${tbl.numeric[i] ? S.num : S.td}">${escapeHtml(c)}${note ? mutedLine(note) : ""}</td>`;
+		return i === 0 && bars ? `${cell}<td class="ec-rule ${SHARE_COLUMN_CLASS}" style="${S.bar}">${shareBar(tbl.share?.[ri], top)}</td>` : cell;
+	}).join("")}</tr>`).join("");
+	const more = tbl.head.length - cols;
+	const rest = more > 0 ? mutedLine(`${more} more column${more === 1 ? "" : "s"} in the admin and in the text version of this email.`) : "";
+	return `<table role="presentation" class="ec-text" width="100%" cellpadding="0" cellspacing="0" border="0" style="${S.table}"><tr>${th}</tr>${rows}</table>${rest}`;
+}
+function seriesHtml(d, indicators) {
+	const imp = impactParts(d);
+	const head = imp ? `${bigValue(imp.after)}${deltaPill(imp.change, imp.tail)}${mutedLine(imp.line)}` : "";
+	const items = seriesItems(d);
+	const partial = partialLine(d);
+	const tail = `${partial ? mutedLine(partial) : ""}${d.note ? mutedLine(d.note) : ""}`;
+	if (!items.length) return `${head}${imp ? "" : textLine("No data for this range.")}${tail}`;
+	const step = sparkStep(d);
+	return `${head}${items.map((it) => `${imp ? "" : textLine(it.text)}${indicators ? sparkColumns({
+		values: it.values,
+		accentFrom: it.accentFrom,
+		...step ? { step } : {}
+	}) : ""}`).join("")}${tail}`;
+}
+function tileHtml(title, t, maxRows, indicators) {
+	const head = sectionTitle(title);
+	if (t.budget) return `${head}${mutedLine(`${BUDGET_LINE} Open the dashboard in the admin to see it.`)}`;
 	const d = t.data;
-	if (!d) return `${head}<p style="${S.muted}">This tile could not be loaded.</p>`;
-	const notes = noticeText(d.notices).map((n) => `<p style="${S.muted}">${escapeHtml(n)}</p>`).join("");
+	if (!d) return `${head}${mutedLine("This tile could not be loaded.")}`;
+	const notes = noticeText(d.notices).map(mutedLine).join("");
 	let body;
 	const tbl = d.empty ? null : tableOf(d, maxRows);
-	if (tbl) {
-		if (!tbl.rows.length) body = `<p style="margin:0">No data for this range.</p>`;
-		else body = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>${tbl.head.map((h, i) => `<th style="${tbl.numeric[i] ? S.num : S.th}">${escapeHtml(h)}</th>`).join("")}</tr>${tbl.rows.map((r, ri) => `<tr>${r.map((c, i) => {
-			const note = tbl.notes?.[ri]?.[i];
-			return `<td style="${tbl.numeric[i] ? S.num : S.td}">${escapeHtml(c)}${note ? `<div style="${S.muted}">${escapeHtml(note)}</div>` : ""}</td>`;
-		}).join("")}</tr>`).join("")}</table>`;
-	} else {
-		const ls = lines(d);
-		body = d.kind === "kpi" && !d.empty ? `<div style="${S.kpi}">${escapeHtml(ls[0] ?? "")}</div>${d.impact ? "" : changeLine(d)}${d.note && !d.impact ? `<p style="${S.muted}">${escapeHtml(d.note)}</p>` : ""}` : ls.map((l) => `<p style="margin:0">${escapeHtml(l)}</p>`).join("");
-	}
-	const money = d.empty ? "" : currencyLines(d).map((l) => `<p style="${S.muted}">${escapeHtml(l)}</p>`).join("");
-	const hidden = t.hiddenTerms ? `<p style="${S.muted}">${escapeHtml(hiddenLine(t.hiddenTerms))}</p>` : "";
+	if (d.empty) body = textLine(d.empty);
+	else if (tbl) body = tableHtml(tbl, indicators);
+	else if (d.kind === "kpi") body = kpiHtml(d, indicators);
+	else if (d.kind === "line" || d.kind === "area") body = seriesHtml(d, indicators);
+	else body = lines(d).map(textLine).join("");
+	const money = d.empty ? "" : currencyLines(d).map(mutedLine).join("");
+	const hidden = t.hiddenTerms ? mutedLine(hiddenLine(t.hiddenTerms)) : "";
 	return `${head}${notes}${body}${money}${hidden}`;
 }
 const hiddenLine = (n) => `${n} search term${n === 1 ? "" : "s"} used in only one session ${n === 1 ? "is" : "are"} not shown.`;
@@ -12103,7 +12563,29 @@ function tileText(title, t, maxRows) {
 	}
 	return out.join("\n");
 }
-const bytes = (s) => new TextEncoder().encode(s).length;
+/** The inbox preview: the first three number tiles as "Visitors 1,234 (arrow +12.0% better)", else the range line. */
+function preheaderOf(shown, fallback) {
+	const parts = shown.flatMap(({ title, t }) => {
+		const d = t.data;
+		if (!d || d.empty || d.kind !== "kpi") return [];
+		const imp = impactParts(d);
+		const value = imp ? imp.after : formatValue(d.metric, d.value, d.currency);
+		const c = imp ? imp.change : tileChange(d);
+		return [`${title} ${value}${c && c.kind !== "none" ? ` (${changeText(c, true)})` : ""}`];
+	});
+	return parts.length ? parts.slice(0, 3).join("; ") : fallback;
+}
+const bytes$1 = (s) => new TextEncoder().encode(s).length;
+/** Consecutive number tiles pair up in one grid row; every other tile has a row of its own. */
+function groupRows(items) {
+	const out = [];
+	for (const it of items) {
+		const last = out[out.length - 1];
+		if (it.kind === "kpi" && last && last.length === 1 && last[0]?.kind === "kpi") last.push(it);
+		else out.push([it]);
+	}
+	return out;
+}
 function renderEmail(input) {
 	const { dashboard: dash } = input;
 	const range = presetLabel(input.range);
@@ -12114,7 +12596,8 @@ function renderEmail(input) {
 		const t = input.tiles[i] ?? { data: null };
 		return omitted(tile.report, t.data) ? [] : [{
 			title: tileTitle(tile, t.data?.currency),
-			t
+			t,
+			kind: tile.kind
 		}];
 	});
 	const notes = footnotes({
@@ -12124,22 +12607,42 @@ function renderEmail(input) {
 		},
 		tiles: input.tiles.map((t) => t.data)
 	});
-	const build = (maxRows, bodies) => {
-		const cells = shown.map(({ title, t }) => `<tr><td style="${S.cell};border-top:1px solid #e2e8f0">${bodies ? tileHtml(title, t, maxRows) : `<h2 style="${S.h2}">${escapeHtml(title)}</h2><p style="${S.muted}">${escapeHtml(TOO_LARGE_LINE)}</p>`}</td></tr>`).join("");
-		const foot = notes.map((n) => `<p style="${S.muted}">${escapeHtml(n)}</p>`).join("");
-		return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(subject)}</title></head><body style="${S.body}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${S.box}"><tr><td style="${S.cell}"><h1 style="${S.h1}">${escapeHtml(dash.name)}</h1><p style="${S.muted}">${escapeHtml(sub)}</p></td></tr>${cells}<tr><td style="${S.cell};border-top:1px solid #e2e8f0">${foot}<p style="font-size:13px;margin:8px 0 0"><a href="${escapeHtml(input.adminUrl)}" style="color:#2563eb">Open this dashboard in the admin</a></p></td></tr></table></td></tr></table></body></html>`;
+	const recipients = recipientLine({
+		site: input.site,
+		place: RECIPIENT_PLACE
+	});
+	const preheader = preheaderOf(shown, sub);
+	const build = (maxRows, bodies, indicators) => {
+		const cell = ({ title, t }) => bodies ? tileHtml(title, t, maxRows, indicators) : `${sectionTitle(title)}${mutedLine(TOO_LARGE_LINE)}`;
+		const rows = groupRows(shown).map((g) => sectionRow(gridRow(g.map(cell)))).join("");
+		const footer = `${notes.map(mutedLine).join("")}${linkButton(input.adminUrl, "Open this dashboard in the admin")}${mutedLine(recipients)}`;
+		return emailShell({
+			title: subject,
+			preheader,
+			eyebrow: input.site,
+			heading: dash.name,
+			sub,
+			rows,
+			footer
+		});
 	};
-	let html = build(Number.POSITIVE_INFINITY, true);
-	if (bytes(html) > 1e5) html = build(5, true);
-	if (bytes(html) > 1e5) html = build(0, false);
+	let html = build(Number.POSITIVE_INFINITY, true, true);
+	if (bytes$1(html) > 1e5) html = build(Number.POSITIVE_INFINITY, true, false);
+	if (bytes$1(html) > 1e5) html = build(5, true, false);
+	if (bytes$1(html) > 1e5) html = build(0, false, false);
 	return {
 		subject,
 		text: [
-			dash.name,
-			sub,
-			"",
+			...[
+				...input.site ? [input.site] : [],
+				dash.name,
+				sub,
+				""
+			],
 			...shown.map(({ title, t }) => `${tileText(title, t, Number.POSITIVE_INFINITY)}\n`),
 			...notes,
+			"",
+			recipients,
 			"",
 			`Open this dashboard in the admin: ${input.adminUrl}`
 		].join("\n"),
@@ -12258,6 +12761,7 @@ async function composeEmail(c, d, email) {
 			});
 		}
 	}
+	const site = await Promise.resolve(c.siteName?.(d.site, counting.take)).catch(() => void 0);
 	return {
 		...renderEmail({
 			dashboard: d,
@@ -12266,14 +12770,15 @@ async function composeEmail(c, d, email) {
 			compare: compare !== "none",
 			subject: email.subject,
 			adminUrl: c.adminUrl(d),
-			generatedAt: c.now
+			generatedAt: c.now,
+			...site ? { site } : {}
 		}),
 		statements: counting.used()
 	};
 }
-const LOCK_SECONDS = 300;
+const LOCK_SECONDS$1 = 300;
 /** Due again on the next tick (they run 10 to 20 minutes apart). */
-const RETRY_DELAY = 60;
+const RETRY_DELAY$1 = 60;
 /** One run of the `mail` cron task. */
 async function runMailTick(c) {
 	if (!c.email) return {
@@ -12294,7 +12799,7 @@ async function runMailTick(c) {
 	const lockKey = `mail:lock:${hit.id}`;
 	const lock = await c.kv.get(lockKey);
 	if (lock && (lock.until ?? 0) <= c.now) await c.kv.delete(lockKey);
-	if (!(await c.kv.compareAndSet(lockKey, null, { until: c.now + LOCK_SECONDS })).applied) return {
+	if (!(await c.kv.compareAndSet(lockKey, null, { until: c.now + LOCK_SECONDS$1 })).applied) return {
 		id: hit.id,
 		sent: 0,
 		failed: [],
@@ -12316,7 +12821,7 @@ async function runMailTick(c) {
 		}
 		const email = d.email;
 		if (!email?.enabled) {
-			await c.dashboards.put(d.id, withoutNext(d));
+			await c.dashboards.put(d.id, withoutNext$1(d));
 			return {
 				id: d.id,
 				sent: 0,
@@ -12346,11 +12851,11 @@ async function runMailTick(c) {
 				});
 			} catch (err) {
 				failed.push(addr);
-				lastError = errText(err);
+				lastError = errText$1(err);
 			}
 		} catch (err) {
 			failed.push(...to);
-			lastError = errText(err);
+			lastError = errText$1(err);
 		}
 		const used = retry ? email.retries ?? 0 : 0;
 		const { pending: _p, retries: _r, lastError: _l, ...base } = email;
@@ -12368,7 +12873,7 @@ async function runMailTick(c) {
 				pending: failed,
 				retries: used + 1
 			};
-			emailNext = c.now + RETRY_DELAY;
+			emailNext = c.now + RETRY_DELAY$1;
 		} else {
 			state = {
 				...base,
@@ -12406,8 +12911,8 @@ async function runMailTick(c) {
 		await c.kv.delete(lockKey);
 	}
 }
-const errText = (err) => String(err?.message ?? err).slice(0, 300);
-function withoutNext(d) {
+const errText$1 = (err) => String(err?.message ?? err).slice(0, 300);
+function withoutNext$1(d) {
 	const { emailNext: _n, ...rest } = d;
 	return rest;
 }
@@ -12416,12 +12921,25 @@ function adminUrl(origin, d, localSite) {
 	return `${origin.replace(/\/+$/, "")}/_emdash/admin/plugins/${PLUGIN_ID}/dashboards?d=${d.id}${d.site === localSite ? "" : `&site=${encodeURIComponent(d.site)}`}`;
 }
 /**
-* The compose context of the host: reports through `answer` over the given (counting) database, no annotations
-* (an email has no chart), goal names for goal KPI tiles. `origin` is `siteOrigin`, else the host site URL.
+* The name an email gives a site: the host site name for the local site, the client site's name from the sites
+* registry (one read, shared for 60 s per isolate), else the client site's id.
 */
-function mailDeps(env, base, s, origin) {
+function siteNameOf(base, localSite, name) {
+	return async (site, take) => {
+		if (site === localSite) return name || void 0;
+		take?.(1);
+		return (await registry(base.storage.sites)).byId.get(site)?.label ?? site;
+	};
+}
+/**
+* The compose context of the host: reports through `answer` over the given (counting) database, no annotations
+* (an email has no chart), goal names for goal KPI tiles, the site name. `origin` is `siteOrigin`, else the host
+* site URL; `name` the host site name.
+*/
+function mailDeps(env, base, s, origin, name) {
 	return {
 		tz: s.siteTimezone,
+		siteName: siteNameOf(base, s.siteId, name),
 		db: env.db,
 		adminUrl: (d) => adminUrl(s.siteOrigin || origin, d, s.siteId),
 		async runner(site, db, now, take) {
@@ -13770,7 +14288,7 @@ async function fromTemplate(tpl, lookups, opts) {
 }
 /** The host text when no email provider is configured. */
 const NO_PROVIDER_TEXT = "No email provider is configured. Install and activate an email provider plugin, then select it in Settings > Email.";
-const TEST_SEND_SECONDS = 60;
+const TEST_SEND_SECONDS$1 = 60;
 /** `email` without recipients for callers below Admin, plus `recipientCount`. */
 function forCaller(d, role) {
 	if (!d.email) return d;
@@ -13788,22 +14306,22 @@ function forCaller(d, role) {
 const Id$1 = z.string().regex(/^[a-z0-9]{12}$/);
 const Sites = z.array(z.string().regex(/^[a-z0-9-]{1,32}$/)).min(1).max(20);
 const DashBodies = {
-	list: z.object({ site: SiteField }).strict(),
+	list: z.object({ site: SiteField$1 }).strict(),
 	get: z.object({
 		id: Id$1,
-		site: SiteField
+		site: SiteField$1
 	}).strict(),
 	save: z.object({
 		dashboard: z.record(z.string(), z.unknown()),
-		site: SiteField
+		site: SiteField$1
 	}).strict(),
 	delete: z.object({
 		id: Id$1,
-		site: SiteField
+		site: SiteField$1
 	}).strict(),
 	export: z.object({
 		id: Id$1,
-		site: SiteField,
+		site: SiteField$1,
 		withDependencies: z.boolean().optional()
 	}).strict(),
 	import: z.object({
@@ -13814,22 +14332,22 @@ const DashBodies = {
 	}).strict().refine((b) => b.template === void 0 !== (b.builtin === void 0), { message: "give template or builtin" }),
 	copy: z.object({
 		id: Id$1,
-		site: SiteField,
+		site: SiteField$1,
 		sites: Sites,
 		createDependencies: z.boolean().optional()
 	}).strict(),
 	emailSave: z.object({
 		id: Id$1,
-		site: SiteField,
+		site: SiteField$1,
 		email: EmailSettings
 	}).strict(),
 	emailTest: z.object({
 		id: Id$1,
-		site: SiteField
+		site: SiteField$1
 	}),
-	emailStatus: z.object({ site: SiteField }).strict()
+	emailStatus: z.object({ site: SiteField$1 }).strict()
 };
-const typed$1 = (err) => {
+const typed$2 = (err) => {
 	if (err instanceof DashboardError) throw new PluginRouteError(err.code, err.message, 400);
 	throw err;
 };
@@ -13862,7 +14380,7 @@ function dashboardRoutes(env) {
 		return out;
 	}
 	async function found(ctx, s, id) {
-		const d = await getDashboard(coll(ctx), s.id, id).catch(typed$1);
+		const d = await getDashboard(coll(ctx), s.id, id).catch(typed$2);
 		if (!d) throw new PluginRouteError("not_found", "Unknown dashboard.", 404);
 		return d;
 	}
@@ -13871,7 +14389,7 @@ function dashboardRoutes(env) {
 		try {
 			tpl = readTemplate(tplInput);
 		} catch (err) {
-			return typed$1(err);
+			return typed$2(err);
 		}
 		const report = {
 			created: [],
@@ -13973,7 +14491,7 @@ function dashboardRoutes(env) {
 			async handler(ctx) {
 				const b = DashBodies.save.parse(ctx.input);
 				const s = await site(ctx, b.site);
-				return forCaller(await saveDashboard(coll(ctx), s.id, b.dashboard, now()).catch(typed$1), ctx.user?.role);
+				return forCaller(await saveDashboard(coll(ctx), s.id, b.dashboard, now()).catch(typed$2), ctx.user?.role);
 			}
 		},
 		"dashboards/delete": {
@@ -14042,7 +14560,7 @@ function dashboardRoutes(env) {
 				try {
 					checkSchedule(d, b.email, others);
 				} catch (err) {
-					typed$1(err);
+					typed$2(err);
 				}
 				const record = applySchedule(d, b.email, (await env.mail(ctx)).tz, now());
 				await coll(ctx).put(d.id, record);
@@ -14063,7 +14581,7 @@ function dashboardRoutes(env) {
 				const d = await found(ctx, s, b.id);
 				const key = `mail:test:${d.id}`;
 				const last = await ctx.kv.get(key);
-				if (last?.at !== void 0 && now() - last.at < TEST_SEND_SECONDS) throw new PluginRouteError("too_many_requests", "One test email per minute. Try again shortly.", 429);
+				if (last?.at !== void 0 && now() - last.at < TEST_SEND_SECONDS$1) throw new PluginRouteError("too_many_requests", "One test email per minute. Try again shortly.", 429);
 				await ctx.kv.set(key, { at: now() });
 				const msg = await composeEmail({
 					...await env.mail(ctx),
@@ -14071,6 +14589,1921 @@ function dashboardRoutes(env) {
 				}, d, d.email ?? {
 					range: d.defaults.range,
 					compare: false
+				});
+				await ctx.email.send({
+					to,
+					subject: msg.subject,
+					text: msg.text,
+					html: msg.html
+				});
+				return {
+					sent: true,
+					to
+				};
+			}
+		}
+	};
+}
+const MAX_ALERT_RECIPIENTS = 5;
+/** Messages one tick sends at most, like the mail tick; the other recipients wait for the next tick. */
+const ALERT_MAX_EMAILS_PER_TICK = 5;
+const ALERT_BASELINES = [
+	"none",
+	"previous",
+	"week_ago",
+	"year"
+];
+const ALERT_QUANTITIES = [
+	"value",
+	"change_pct",
+	"change_abs"
+];
+const ALERT_CMPS = [
+	"gt",
+	"gte",
+	"lt",
+	"lte"
+];
+const ALERT_STATUSES = [
+	"ok",
+	"firing",
+	"no_data"
+];
+/** Reports a condition can read: the annotation target reports, funnel steps and not found pages. */
+const ALERT_REPORTS = [
+	...IMPACT_REPORTS,
+	"funnels",
+	"not_found"
+];
+/**
+* Metric keys per signal report. An event's `rate` is left out: the row's own key filter narrows the sessions to
+* those with the event, so its share of them is always 100 percent.
+*/
+const ALERT_METRICS = {
+	...IMPACT_METRICS,
+	events: IMPACT_METRICS.events.filter((m) => m !== "rate"),
+	funnels: [
+		"sessions",
+		"conversion",
+		"drop_off"
+	],
+	not_found: ["hits"]
+};
+/** Signals read from detailed rows only: no daily summaries, so a baseline a year back is refused. */
+const RAW_ONLY_SIGNALS = /* @__PURE__ */ new Set([
+	"satisfaction",
+	"funnels",
+	"not_found"
+]);
+const isSearchSignal = (s) => s.report.startsWith("search_");
+function metricClass(report, metric) {
+	if (metric === "position") return "position";
+	if (report === "satisfaction" && metric === "score") return "points";
+	if (report === "funnels") return metric === "sessions" ? "count" : "rate";
+	if (MONEY_KEYS.has(metric)) return "money";
+	const f = metricFormat(metric);
+	if (f === "percent") return "rate";
+	if (f === "duration" || f === "decimal") return f;
+	if (f === "points") return "points";
+	return "count";
+}
+function quantitiesFor(report, metric) {
+	const c = metricClass(report, metric);
+	return c === "rate" || c === "points" || c === "position" ? ["value", "change_abs"] : ALERT_QUANTITIES;
+}
+function thresholdUnit(report, metric, of) {
+	if (of === "change_pct") return "percent";
+	const c = metricClass(report, metric);
+	if (c === "rate") return of === "value" ? "percent" : "pp";
+	if (c === "points") return "points";
+	if (c === "position") return "positions";
+	if (c === "duration") return "seconds";
+	if (c === "money") return "amount";
+	return c === "decimal" ? "decimal" : "count";
+}
+const isGroup = (x) => "op" in x;
+const ALERT_MESSAGES = {
+	metric: "This metric is not offered for that report.",
+	eventRate: "An event's rate is always 100% in an alert, because the event narrows the sessions it is a share of. Test the event count or its sessions instead.",
+	installRules: `An install has at most 100 alert rules across all its sites.`,
+	budgetRun: `Reading this rule took more than the 36 queries one check allows. Remove a condition, test some without a baseline, or use fewer regex filters.`,
+	key: "Pick the row to measure (a channel, a page, an event or a query).",
+	goal: "Pick a goal.",
+	funnel: "Pick a funnel.",
+	step: "Pick the funnel step (1 to 6).",
+	quantity: "This metric cannot be tested on that quantity: rates, the Search Satisfaction score and Search position offer the value and the change in their own unit.",
+	none: "A test without a baseline can only check the value.",
+	year: "This signal is read from detailed data only, so it cannot compare with a year earlier.",
+	conditions: `A rule has at most 6 conditions.`,
+	depth: "A rule has one nested group level at most.",
+	name: "Give the rule a name.",
+	control: "The name cannot contain control characters.",
+	value: "Enter a number."
+};
+const CONTROL$1 = /[\u0000-\u001f\u007f-\u009f]/;
+const RECORD_ID = z.string().min(1).max(128);
+const SignalSchema = z.object({
+	report: z.enum(ALERT_REPORTS),
+	metric: z.string().regex(/^[a-z0-9_]{1,40}$/),
+	params: z.object({
+		key: z.string().min(1).max(512).optional(),
+		goal: RECORD_ID.optional(),
+		funnel: RECORD_ID.optional(),
+		source: z.enum([
+			"all",
+			"google",
+			"bing"
+		]).optional(),
+		prop: z.string().regex(PROP_KEY_RE).optional(),
+		currency: z.string().min(3).max(8).optional()
+	}).strict().optional(),
+	filters: z.array(FilterSchema).max(5).optional(),
+	segment: RECORD_ID.optional()
+}).strict().superRefine((s, ctx) => {
+	if (!ALERT_METRICS[s.report].includes(s.metric)) ctx.addIssue({
+		code: "custom",
+		path: ["metric"],
+		message: s.report === "events" && s.metric === "rate" ? ALERT_MESSAGES.eventRate : ALERT_MESSAGES.metric
+	});
+	if (s.report === "goals" && !s.params?.goal) ctx.addIssue({
+		code: "custom",
+		path: ["params", "goal"],
+		message: ALERT_MESSAGES.goal
+	});
+	else if (s.report === "funnels") {
+		if (!s.params?.funnel) ctx.addIssue({
+			code: "custom",
+			path: ["params", "funnel"],
+			message: ALERT_MESSAGES.funnel
+		});
+		if (!/^[1-6]$/.test(s.params?.key ?? "")) ctx.addIssue({
+			code: "custom",
+			path: ["params", "key"],
+			message: ALERT_MESSAGES.step
+		});
+	} else if (IMPACT_KEY_DIM[s.report] && !s.params?.key) ctx.addIssue({
+		code: "custom",
+		path: ["params", "key"],
+		message: ALERT_MESSAGES.key
+	});
+});
+const ConditionSchema = z.object({
+	signal: SignalSchema,
+	window: z.union([
+		z.literal(1),
+		z.literal(7),
+		z.literal(14),
+		z.literal(28)
+	]),
+	baseline: z.enum(ALERT_BASELINES),
+	test: z.object({
+		of: z.enum(ALERT_QUANTITIES),
+		cmp: z.enum(ALERT_CMPS),
+		value: z.number({ message: ALERT_MESSAGES.value }).finite().min(-1e9).max(1e9)
+	}).strict(),
+	minBase: z.number().int().min(1).max(1e6).optional()
+}).strict().superRefine((c, ctx) => {
+	if (!ALERT_METRICS[c.signal.report]?.includes(c.signal.metric)) return;
+	if (!quantitiesFor(c.signal.report, c.signal.metric).includes(c.test.of)) ctx.addIssue({
+		code: "custom",
+		path: ["test", "of"],
+		message: ALERT_MESSAGES.quantity
+	});
+	if (c.baseline === "none" && c.test.of !== "value") ctx.addIssue({
+		code: "custom",
+		path: ["baseline"],
+		message: ALERT_MESSAGES.none
+	});
+	if (c.baseline === "year" && RAW_ONLY_SIGNALS.has(c.signal.report)) ctx.addIssue({
+		code: "custom",
+		path: ["baseline"],
+		message: ALERT_MESSAGES.year
+	});
+});
+const Op = z.enum(["and", "or"]);
+/** The nested level holds conditions only, which bounds the depth at two. */
+const NestedGroupSchema = z.object({
+	op: Op,
+	items: z.array(ConditionSchema).min(1).max(6)
+}).strict();
+const GroupSchema = z.object({
+	op: Op,
+	items: z.array(z.union([NestedGroupSchema, ConditionSchema])).min(1).max(6)
+}).strict().superRefine((g, ctx) => {
+	if (conditionsOf(g).length > 6) ctx.addIssue({
+		code: "custom",
+		path: ["items"],
+		message: ALERT_MESSAGES.conditions
+	});
+});
+const Name = z.string().trim().min(1, ALERT_MESSAGES.name).max(80).refine((v) => !CONTROL$1.test(v), { message: ALERT_MESSAGES.control });
+const Cooldown = z.union([
+	z.literal(0),
+	z.literal(1),
+	z.literal(3),
+	z.literal(7)
+]);
+/** What the editor sends (`alerts/save`): `id` absent creates. */
+const AlertInputSchema = z.object({
+	id: z.string().regex(/^[a-z0-9]{12}$/).optional(),
+	name: Name,
+	enabled: z.boolean().default(true),
+	when: GroupSchema,
+	cooldownDays: Cooldown.default(0),
+	notifyRecovery: z.boolean().default(false),
+	recipients: z.array(Recipient).min(1).max(MAX_ALERT_RECIPIENTS)
+}).strict();
+/** A draft for `alerts/preview` and `alerts/send-test`: recipients are optional there. */
+const AlertDraftSchema = AlertInputSchema.extend({ recipients: z.array(Recipient).max(MAX_ALERT_RECIPIENTS).default([]) }).strict();
+const ConditionValueSchema = z.object({
+	result: z.boolean().nullable(),
+	value: z.number().nullable(),
+	previous: z.number().nullable(),
+	change: z.number().nullable().optional(),
+	reason: z.enum([
+		"no_data",
+		"below_floor",
+		"noise",
+		"error",
+		"raw_only",
+		"search_not_final"
+	]).optional()
+}).strict();
+const AlertStateSchema = z.object({
+	status: z.enum(ALERT_STATUSES),
+	since: z.number().int(),
+	checked: z.number().int(),
+	through: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+	notified: z.number().int().optional(),
+	decided: z.enum(["ok", "firing"]).optional(),
+	values: z.array(ConditionValueSchema).max(6).optional(),
+	error: z.string().max(300).optional(),
+	pending: z.array(Recipient).max(MAX_ALERT_RECIPIENTS).optional(),
+	retries: z.number().int().min(0).max(9).optional()
+}).strict();
+const AlertRuleSchema = z.object({
+	id: z.string().regex(/^[a-z0-9]{12}$/),
+	site: z.string().min(1).max(32),
+	v: z.literal(1),
+	name: Name,
+	enabled: z.boolean(),
+	when: GroupSchema,
+	cooldownDays: Cooldown,
+	notifyRecovery: z.boolean(),
+	recipients: z.array(Recipient).min(1).max(MAX_ALERT_RECIPIENTS),
+	created: z.number().int(),
+	updated: z.number().int(),
+	next: z.number().int().optional(),
+	state: AlertStateSchema.optional()
+}).strict();
+var AlertError = class extends Error {
+	code;
+	constructor(code, message) {
+		super(message);
+		this.code = code;
+	}
+};
+function firstIssue(e) {
+	const i = e.issues[0];
+	return i ? `${i.path.join(".")}${i.path.length ? ": " : ""}${i.message}` : "invalid";
+}
+/** Parse what the editor sent; a typed `invalid_alert`, then `alert_over_budget` when the rule cannot fit a tick. */
+function parseAlertInput(input) {
+	const r = AlertInputSchema.safeParse(input);
+	if (!r.success) throw new AlertError("invalid_alert", firstIssue(r.error));
+	checkBudget(r.data.when);
+	return r.data;
+}
+function parseAlertDraft(input) {
+	const r = AlertDraftSchema.safeParse(input);
+	if (!r.success) throw new AlertError("invalid_alert", firstIssue(r.error));
+	checkBudget(r.data.when);
+	return r.data;
+}
+/** A stored record; an unknown `v` is a typed error. */
+function readAlert(data) {
+	const raw = data;
+	if (raw && typeof raw === "object" && "v" in raw && raw.v !== 1) throw new AlertError("unknown_version", `Unknown alert record version ${String(raw.v).slice(0, 16)}; this reader knows version 1.`);
+	const r = AlertRuleSchema.safeParse(data);
+	if (!r.success) throw new AlertError("invalid_alert", firstIssue(r.error));
+	return r.data;
+}
+/** Conditions in reading order, depth first; `ConditionValue` lists follow this order. */
+function conditionsOf(g) {
+	return g.items.flatMap((it) => isGroup(it) ? conditionsOf(it) : [it]);
+}
+/**
+* Statements the reads of one condition are charged: one or two windows, each with one more per regex filter, the
+* final Search day, the name of its goal, and for a funnel or a segment its name plus its definition read with each
+* window.
+*/
+function conditionStatements(c) {
+	const windows = c.baseline === "none" ? 1 : 2;
+	const p = c.signal.params ?? {};
+	return windows * (4 + (c.signal.filters ?? []).filter((f) => f.op === "regex" || f.op === "not_regex").length * 1) + (isSearchSignal(c.signal) ? 1 : 0) + (p.goal ? 1 : 0) + (p.funnel ? windows + 1 : 0) + (c.signal.segment ? windows + 1 : 0);
+}
+/** Estimated statements of a rule's check in a tick, without the tick's own overhead. */
+const ruleStatements = (g) => 2 + conditionsOf(g).reduce((n, c) => n + conditionStatements(c), 0);
+/** Estimated statements of a tick that checks this rule alone: the tick overhead plus the rule's own. The editor shows this figure. */
+const checkStatements = (g) => 8 + ruleStatements(g);
+/** The refusal of a rule over the budget; `n` is its estimate. */
+const overBudgetText = (n) => `This rule needs about ${n} queries per check; one check allows 36. Remove a condition, test some without a baseline, or use fewer regex filters.`;
+/** A rule must fit one tick on its own: the tick overhead plus its reads within `ALERT_STATEMENT_BUDGET`. */
+function checkBudget(g) {
+	const n = checkStatements(g);
+	if (n > 36) throw new AlertError("alert_over_budget", overBudgetText(n));
+}
+const WINDOW_WORDS = {
+	1: "yesterday",
+	7: "in the last 7 days",
+	14: "in the last 14 days",
+	28: "in the last 28 days"
+};
+function baselineWords(b, window) {
+	if (b === "none") return "";
+	const days = window === 1 ? "the day before" : `the ${window} days before`;
+	if (b === "previous") return `compared with ${days}`;
+	if (b === "week_ago") return window === 1 ? "compared with the same weekday a week earlier" : "compared with the same days a week earlier";
+	return "compared with the same days a year earlier";
+}
+const one$1 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const two = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+/** A threshold in its unit: `30%`, `2 pp`, `5 points`, `2 positions`, `90s`, `1,000`, `50 USD`. */
+function thresholdText(v, unit, currency) {
+	const n = Math.abs(v);
+	if (unit === "percent") return `${one$1.format(n)}%`;
+	if (unit === "pp") return `${one$1.format(n)} pp`;
+	if (unit === "points") return `${one$1.format(n)} ${n === 1 ? "point" : "points"}`;
+	if (unit === "positions") return `${one$1.format(n)} ${n === 1 ? "position" : "positions"}`;
+	if (unit === "seconds") return `${one$1.format(n)}s`;
+	if (unit === "amount") return `${two.format(n)}${currency ? ` ${currency}` : ""}`;
+	return unit === "decimal" ? two.format(n) : one$1.format(n);
+}
+const CMP_VALUE = {
+	gt: "is above",
+	gte: "is at least",
+	lt: "is below",
+	lte: "is at most"
+};
+const CMP_STATE = {
+	gt: "above",
+	gte: "at or above",
+	lt: "below",
+	lte: "at or below"
+};
+/**
+* The test as the editor words it: "is below 1", "falls by more than 30%", "rises by at least 2 pp"; with `past`, as
+* the rule sentence words it: "below 1", "fell by more than 30%", "rose by at least 2 pp".
+*/
+function testWords(c, past = false) {
+	const { of, cmp, value } = c.test;
+	const unit = thresholdUnit(c.signal.report, c.signal.metric, of);
+	const shown = (v) => thresholdText(v, unit, c.signal.params?.currency);
+	if (of === "value") return `${(past ? CMP_STATE : CMP_VALUE)[cmp]} ${value < 0 ? "-" : ""}${shown(value)}`;
+	const strict = cmp === "gt" || cmp === "lt";
+	const up = cmp === "gt" || cmp === "gte";
+	if (up && value >= 0) return `${past ? "rose" : "rises"} by ${strict ? "more than" : "at least"} ${shown(value)}`;
+	if (!up && value <= 0) return `${past ? "fell" : "falls"} by ${strict ? "more than" : "at least"} ${shown(value)}`;
+	return `${past ? "changed" : "changes"} by ${up ? strict ? "more than" : "at least" : strict ? "less than" : "at most"} ${value < 0 ? "-" : "+"}${shown(value)}`;
+}
+const SIGNAL_LABELS = {
+	"satisfaction:score": "Search Satisfaction score",
+	"funnels:sessions": "Funnel sessions",
+	"funnels:conversion": "Funnel conversion",
+	"funnels:drop_off": "Funnel drop-off",
+	"not_found:hits": "Not found hits",
+	"goals:completions": "Goal completions",
+	"goals:converting": "Goal converting sessions",
+	"goals:conversion_rate": "Goal conversion rate"
+};
+/** Label of a signal's metric: "Sessions", "Search clicks", "Search Satisfaction score", "Funnel drop-off". */
+function signalMetricLabel(s) {
+	const own = SIGNAL_LABELS[`${s.report}:${s.metric}`];
+	if (own) return own;
+	const label = metricLabel(s.metric);
+	if (isSearchSignal(s)) return `Search ${label.charAt(0).toLowerCase()}${label.slice(1)}`.replace("Search cTR", "Search CTR");
+	if (s.report === "satisfaction") return `${label} (Search Satisfaction)`;
+	return label;
+}
+/** The signal with its row and narrowing: "Sessions of channel Organic Search", "Goal completions of Signup". */
+function signalWords(s, names = {}) {
+	const p = s.params ?? {};
+	let out = signalMetricLabel(s);
+	if (s.report === "goals" && p.goal) out += ` of ${names.goals?.get(p.goal) ?? p.goal}`;
+	else if (s.report === "funnels" && p.funnel) out += ` at step ${p.key ?? "?"} of ${names.funnels?.get(p.funnel) ?? p.funnel}`;
+	else if (p.key) out += ` for ${p.key}`;
+	if (p.source && p.source !== "all") out += ` (${p.source === "google" ? "Google" : "Bing"})`;
+	if (s.segment) out += ` in segment ${names.segments?.get(s.segment) ?? s.segment}`;
+	if (s.filters?.length) out += ` with ${s.filters.length} ${s.filters.length === 1 ? "filter" : "filters"}`;
+	return out;
+}
+/** One condition as a sentence part: "Sessions fell by more than 30% in the last 7 days compared with the 7 days before", "Sessions below 1 yesterday". */
+function conditionSentence(c, names = {}) {
+	const base = c.test.of === "value" ? "" : baselineWords(c.baseline, c.window);
+	return `${signalWords(c.signal, names)} ${testWords(c, true)} ${WINDOW_WORDS[c.window]}${base ? ` ${base}` : ""}`;
+}
+/** A group as one sentence; a nested group is set off in parentheses. */
+function groupSentence(g, names = {}, nested = false) {
+	const parts = g.items.map((it) => isGroup(it) ? groupSentence(it, names, true) : conditionSentence(it, names));
+	const joined = parts.length <= 1 ? parts[0] ?? "" : `${parts.slice(0, -1).join(", ")}, ${g.op} ${parts[parts.length - 1]}`;
+	return nested && parts.length > 1 ? `(${joined})` : joined;
+}
+/** The rule as one sentence, ending with a period. */
+const ruleSentence = (r, names = {}) => {
+	const s = groupSentence(r.when, names);
+	return `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
+};
+const cond = (report, metric, window, baseline, of, cmp, value, params) => ({
+	signal: {
+		report,
+		metric,
+		...params ? { params } : {}
+	},
+	window,
+	baseline,
+	test: {
+		of,
+		cmp,
+		value
+	}
+});
+const preset = (id, label, c, extra = {}, notifyRecovery = false) => ({
+	id,
+	label,
+	...extra,
+	rule: {
+		name: label,
+		when: {
+			op: "and",
+			items: [c]
+		},
+		cooldownDays: 0,
+		notifyRecovery
+	}
+});
+preset("traffic_drop", "Traffic drop", cond("overview", "sessions", 7, "previous", "change_pct", "lt", -30)), preset("traffic_surge", "Traffic surge", cond("overview", "sessions", 1, "week_ago", "change_pct", "gt", 100)), preset("recording_stopped", "Recording stopped", cond("overview", "sessions", 1, "none", "value", "lt", 1), {}, true), preset("goal_conversion_drop", "Goal conversion drop", cond("goals", "conversion_rate", 7, "previous", "change_abs", "lt", -1), { needs: "goal" }), preset("funnel_drop_off_rise", "Funnel step drop-off rise", cond("funnels", "drop_off", 7, "previous", "change_abs", "gt", 10, { key: "2" }), { needs: "funnel" }), preset("search_clicks_drop", "Search clicks drop", cond("search_overview", "clicks", 7, "previous", "change_pct", "lt", -30), { search: true }), preset("search_position_worse", "Search position worse by 2", cond("search_overview", "position", 7, "previous", "change_abs", "gt", 2), { search: true }), preset("satisfaction_score_down", "Search Satisfaction score down 5 points", cond("satisfaction", "score", 7, "previous", "change_abs", "lt", -5)), preset("not_found_surge", "Not found pages surge", cond("not_found", "hits", 1, "week_ago", "change_pct", "gt", 100)), preset("revenue_drop", "Revenue drop", cond("revenue", "revenue", 7, "previous", "change_pct", "lt", -30));
+const SiteField = z.string().regex(/^[a-z0-9-]{1,32}$/).optional();
+const AlertId = z.string().regex(/^[a-z0-9]{12}$/);
+/** Bodies of the alert routes. Rule bodies are checked by `parseAlertInput` / `parseAlertDraft` for typed errors. */
+const AlertBodies = {
+	list: z.object({ site: SiteField }).strict(),
+	save: z.object({
+		site: SiteField,
+		rule: z.record(z.string(), z.unknown())
+	}).strict(),
+	delete: z.object({
+		site: SiteField,
+		id: AlertId
+	}).strict(),
+	/** `id` alone previews a stored rule; `rule` previews a draft. */
+	preview: z.object({
+		site: SiteField,
+		id: AlertId.optional(),
+		rule: z.record(z.string(), z.unknown()).optional()
+	}).strict().refine((b) => b.id === void 0 !== (b.rule === void 0), { message: "give id or rule" }),
+	sendTest: z.object({
+		site: SiteField,
+		id: AlertId.optional(),
+		rule: z.record(z.string(), z.unknown()).optional()
+	}).refine((b) => b.id === void 0 !== (b.rule === void 0), { message: "give id or rule" }),
+	status: z.object({ site: SiteField }).strict()
+};
+// src/alerts/email.ts
+/**
+* Alert email: one message per recipient listing every rule that notified them in a tick. Built on the email kit
+* (`email-kit.ts`): tables with inline styles, one fixed style block, no image, SVG, script or remote resource. Per
+* rule: its name and status, one block per condition with the figures as a sentence, a delta pill, a bar pair, a
+* column sparkline when the condition fired and a daily report serves its metric, the base line when a volume floor
+* applies, the annotations of the windows, and one link to the matching report in the admin. The footer holds the
+* caveats, the link to the Alerts page and why the reader gets the email. Every dynamic string is escaped; the
+* plain text part carries the same figures.
+*/
+/** Where an administrator removes a recipient of an alert. */
+const ALERT_RECIPIENT_PLACE = "Alerts";
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g;
+const bytes = (s) => new TextEncoder().encode(s).length;
+const one = new Intl.NumberFormat("en-US", {
+	minimumFractionDigits: 1,
+	maximumFractionDigits: 1
+});
+/** Display format of a signal's figure: rates in percent, the score in points, amounts with their code. */
+function signalFormat(c) {
+	const cls = metricClass(c.signal.report, c.signal.metric);
+	if (cls === "rate") return "percent";
+	if (cls === "points") return "points";
+	if (cls === "position") return "decimal";
+	return valueFormat(c.signal.metric, cls === "money" ? c.signal.params?.currency : void 0);
+}
+/** The window in words: "yesterday (2026-12-02)", "last 7 days (2026-11-26 to 2026-12-02)". */
+function windowText(c, r) {
+	const p = r.periods.current;
+	return c.window === 1 ? `yesterday (${p.to})` : `last ${c.window} days (${p.from} to ${p.to})`;
+}
+/** Where the baseline lies, after "from 1,825": "in the 7 days before", "a week earlier". */
+function baselinePlace(c) {
+	if (c.baseline === "previous") return c.window === 1 ? "the day before" : `in the ${c.window} days before`;
+	if (c.baseline === "week_ago") return "a week earlier";
+	if (c.baseline === "year") return "a year earlier";
+	return "";
+}
+/** Short label of the baseline bar. */
+function baselineLabel(c) {
+	if (c.baseline === "previous") return c.window === 1 ? "Day before" : `${c.window} days before`;
+	if (c.baseline === "week_ago") return "A week earlier";
+	return "A year earlier";
+}
+/** The size of a change without its sign: `34.0%`, `2.1 pp`, `5 points`, `0.4 positions`, `120`. */
+function magnitude(ch, f) {
+	if (ch.unit === "pp") return `${Math.abs((ch.abs ?? 0) * 100).toFixed(1)} pp`;
+	if (ch.unit === "points") {
+		const n = Math.round(Math.abs((ch.abs ?? 0) * 100));
+		return `${n} ${n === 1 ? "point" : "points"}`;
+	}
+	if (ch.unit === "positions") return `${Math.abs(ch.abs ?? 0).toFixed(1)} positions`;
+	if (ch.rel !== null && !ch.muted) return `${one.format(Math.abs(ch.rel * 100))}%`;
+	return fmt(Math.abs(ch.abs ?? 0), f);
+}
+const REASON_TEXT = {
+	no_data: "Not enough data: a window has no figure yet.",
+	below_floor: "Not enough data: too few sessions, impressions or counts to judge.",
+	noise: "Not enough data: the change is within the normal ups and downs of the counts.",
+	raw_only: "Not enough data: a window starts before the detailed data.",
+	search_not_final: "Not enough data: no final Search day yet.",
+	error: "This condition could not be read."
+};
+/** One condition's figures as text lines and its change (null without a comparison). */
+function conditionFigures(ec) {
+	const { condition: c, report: r } = ec;
+	const f = signalFormat(c);
+	const lines = [`${ec.label ?? r.sentence}, ${windowText(c, r)}: ${fmt(r.value, f)}.`];
+	let change = null;
+	if (c.baseline !== "none" && r.previous !== null && r.value !== null) {
+		change = describeChange(c.signal.metric, r.value, r.previous, {
+			format: f,
+			base: r.floor?.baseline ?? null
+		});
+		const dir = change.direction === "up" ? "Up" : change.direction === "down" ? "Down" : null;
+		lines.push(dir ? `${dir} ${magnitude(change, f)} from ${fmt(r.previous, f)} ${baselinePlace(c)}.` : `No change from ${fmt(r.previous, f)} ${baselinePlace(c)}.`);
+	}
+	lines.push(`Rule: ${testWords(c)}.`);
+	if (r.result === null && r.reason) lines.push(REASON_TEXT[r.reason] ?? "Not enough data.");
+	return {
+		lines,
+		change,
+		format: f
+	};
+}
+/** The base line of a condition with a volume floor: "Based on 1,204 sessions (1,825 before); the rule needs at least 100." */
+function floorLine(r) {
+	const fl = r.floor;
+	if (!fl || fl.current === null) return null;
+	const before = fl.baseline !== null && r.periods.baseline ? ` (${fmt(fl.baseline)} before)` : "";
+	return `Based on ${fmt(fl.current)} ${fl.base}${before}; the rule needs at least ${fmt(fl.min)}.`;
+}
+/** The status line, its date in the site timezone. */
+function statusText(it, tz) {
+	const day = dayInZone(it.since, tz);
+	if (it.kind === "recovered") return `Back to normal since ${day}.`;
+	if (it.kind === "reminder") return `Still firing since ${day}.`;
+	return `Firing since ${day}.`;
+}
+const resultWord = (r) => r === true ? "Met" : r === false ? "Not met" : "Not enough data";
+/** The subject: "<site>: <rule name>" for one rule, "<site>: 3 alerts" for several; control characters removed, 80 characters at most. */
+function alertSubject(input) {
+	const site = (input.site ?? "").replace(CONTROL, " ").trim();
+	const first = input.items[0];
+	const what = input.items.length === 1 && first ? `${first.name}${first.kind === "recovered" ? " is back to normal" : ""}` : `${input.items.length} alerts`;
+	const s = `${input.test ? "Test: " : ""}${site ? `${site}: ` : ""}${what}`.replace(CONTROL, " ");
+	return s.length > 80 ? `${s.slice(0, 77).trimEnd()}...` : s;
+}
+function renderAlertEmail(input) {
+	const subject = alertSubject(input);
+	const tz = input.tz ?? "UTC";
+	const checked = (/* @__PURE__ */ new Date(input.generatedAt * 1e3)).toISOString().slice(0, 16).replace("T", " ");
+	const n = input.items.length;
+	const heading = `${input.test ? "Test: " : ""}${n === 1 ? input.items[0]?.name ?? "Alert" : `${n} alerts`}`;
+	const sub = `Checked ${checked} UTC.`;
+	const signals = input.items.flatMap((it) => it.conditions.map((c) => c.condition.signal));
+	const notes = [
+		...signals.some((s) => s.report === "satisfaction") ? [CAVEATS.satisfaction_estimate] : [],
+		...signals.some((s) => isSearchSignal(s)) ? [CAVEATS.searchLag] : [],
+		...input.test ? ["This is a test send with the current figures; the rule may not be firing."] : []
+	];
+	const recipients = recipientLine({
+		site: input.site,
+		place: ALERT_RECIPIENT_PLACE
+	});
+	const preheader = input.items.flatMap((it) => it.conditions.filter((c) => c.report.result === true).map((c) => conditionFigures(c).lines.slice(0, 2).join(" ")))[0] ?? input.items.map((it) => it.name).join("; ");
+	const build = (indicators, details) => {
+		const rows = input.items.map((it) => {
+			const head = `${sectionTitle(it.name)}${mutedLine(statusText(it, tz))}${mutedLine(it.sentence)}`;
+			if (!details) return sectionRow(head);
+			const conds = it.conditions.map((ec) => {
+				const { lines, change, format } = conditionFigures(ec);
+				const r = ec.report;
+				const parts = [
+					...it.conditions.length > 1 ? [mutedLine(resultWord(r.result))] : [],
+					...lines.map(textLine),
+					...change ? [deltaPill(change)] : [],
+					...indicators && change && barPairFits(change.unit) && r.previous !== null ? [barPair({
+						label: "This period",
+						value: r.value,
+						text: fmt(r.value, format)
+					}, {
+						label: baselineLabel(ec.condition),
+						value: r.previous,
+						text: fmt(r.previous, format)
+					})] : [],
+					...indicators && ec.series ? [sparkColumns({
+						values: ec.series.values,
+						accentFrom: ec.series.accentFrom
+					})] : []
+				];
+				const fl = floorLine(r);
+				if (fl) parts.push(mutedLine(fl));
+				return `<div style="margin:10px 0 0">${parts.join("")}</div>`;
+			}).join("");
+			const ann = it.annotations.slice(0, 5);
+			const changes = ann.length ? `${sectionTitle("Changes in this period")}${ann.map((a) => mutedLine(`${a.day}: ${a.text}`)).join("")}` : "";
+			return sectionRow(`${head}${conds}${changes ? `<div style="margin:10px 0 0">${changes}</div>` : ""}${linkButton(it.reportUrl, "Open the report in the admin")}`);
+		}).join("");
+		const footer = `${notes.map(mutedLine).join("")}${linkButton(input.alertsUrl, "Manage alerts in the admin")}${mutedLine(recipients)}`;
+		return emailShell({
+			title: subject,
+			preheader,
+			eyebrow: input.site,
+			heading,
+			sub,
+			rows,
+			footer
+		});
+	};
+	let html = build(true, true);
+	if (bytes(html) > 1e5) html = build(false, true);
+	if (bytes(html) > 1e5) html = build(false, false);
+	const textItems = input.items.map((it) => {
+		const conds = it.conditions.map((ec) => {
+			const { lines } = conditionFigures(ec);
+			const spark = ec.series ? sparkText(ec.series.values) : "";
+			const fl = floorLine(ec.report);
+			return [
+				...it.conditions.length > 1 ? [`[${resultWord(ec.report.result)}]`] : [],
+				...lines,
+				...spark.trim() ? [spark] : [],
+				...fl ? [fl] : []
+			].join("\n");
+		});
+		const ann = it.annotations.slice(0, 5).map((a) => `- ${a.day}: ${a.text}`);
+		return [
+			it.name.toUpperCase(),
+			statusText(it, tz),
+			it.sentence,
+			"",
+			...conds.flatMap((c) => [c, ""]),
+			...ann.length ? [
+				"Changes in this period:",
+				...ann,
+				""
+			] : [],
+			`Open the report in the admin: ${it.reportUrl}`,
+			""
+		].join("\n");
+	});
+	return {
+		subject,
+		text: [
+			...input.site ? [input.site] : [],
+			heading,
+			sub,
+			"",
+			...textItems,
+			...notes,
+			...notes.length ? [""] : [],
+			recipients,
+			"",
+			`Manage alerts in the admin: ${input.alertsUrl}`
+		].join("\n"),
+		html
+	};
+}
+// src/alerts/evaluate.ts
+/**
+* Alert evaluation: the windows of a condition, its volume floor, the tested quantity, three valued logic over
+* groups, and the state transition that decides whether a rule notifies. Pure: it takes the figures the tick read
+* and returns results; no storage, no SQL.
+*
+* Arithmetic follows `describeChange`: a rate changes by the difference of its two printed percentages
+* (percentage points), the Search Satisfaction score by the difference of its printed points, Search position by
+* the difference in positions; counts, durations, decimals and amounts by their plain difference or percent change.
+*/
+/** The condition's window ending on `last`, and its baseline window (absent for `none`). */
+function windowsOf(c, last) {
+	const current = {
+		from: addDays(last, -(c.window - 1)),
+		to: last
+	};
+	if (c.baseline === "none") return { current };
+	if (c.baseline === "previous") {
+		const to = addDays(current.from, -1);
+		return {
+			current,
+			baseline: {
+				from: addDays(to, -(c.window - 1)),
+				to
+			}
+		};
+	}
+	if (c.baseline === "week_ago") return {
+		current,
+		baseline: {
+			from: addDays(current.from, -7),
+			to: addDays(current.to, -7)
+		}
+	};
+	return {
+		current,
+		baseline: samePeriodLastYear(current)
+	};
+}
+/** Sums of money: a change test rests on the orders behind them, like a count. */
+const MONEY_SUMS = /* @__PURE__ */ new Set([
+	"revenue",
+	"refunds",
+	"net_revenue"
+]);
+function floorOf(c, minMeasured) {
+	const cls = metricClass(c.signal.report, c.signal.metric);
+	const change = c.test.of !== "value";
+	const raise = (n) => Math.max(n, c.minBase ?? 0);
+	if (cls === "points") return {
+		kind: "sample",
+		min: raise(minMeasured)
+	};
+	if (cls === "count" || cls === "money" && MONEY_SUMS.has(c.signal.metric)) return change ? {
+		kind: "count",
+		min: raise(30)
+	} : {
+		kind: "none",
+		min: 0
+	};
+	return {
+		kind: "base",
+		min: raise(100)
+	};
+}
+/** The `notable` rule of counts: the change is larger than twice the square root of the two counts added up. */
+const notable = (a, b) => Math.abs(a - b) > 2 * Math.sqrt(a + b);
+const finite = (v) => typeof v === "number" && Number.isFinite(v);
+const r1 = (v) => Math.round(v * 10) / 10;
+/** A rate as printed (`fmt` percent, one decimal), in percent. */
+const pctPrinted = (v) => Math.round(v * 1e3) / 10;
+/** The quantity a test compares, in its threshold unit; null when it cannot be computed (a zero base for a percent). */
+function testedQuantity(c, cur, prev) {
+	const cls = metricClass(c.signal.report, c.signal.metric);
+	const of = c.test.of;
+	if (of === "value") return cls === "rate" ? pctPrinted(cur) : cls === "points" ? Math.round(cur * 100) : cur;
+	if (prev === null) return null;
+	if (of === "change_pct") return prev === 0 ? null : (cur - prev) / Math.abs(prev) * 100;
+	if (cls === "rate") return r1(pctPrinted(cur) - pctPrinted(prev));
+	if (cls === "points") return Math.round(cur * 100) - Math.round(prev * 100);
+	if (cls === "position") return r1(cur - prev);
+	return cur - prev;
+}
+const compare = (v, cmp, t) => cmp === "gt" ? v > t : cmp === "gte" ? v >= t : cmp === "lt" ? v < t : v <= t;
+/**
+* One condition: true, false, or null (unknown) with the reason. Missing data, a failed read or a floor not met give
+* unknown. A change within the noise rule cannot make a count test true: it is unknown when the test would hold, and
+* false when it would not.
+*/
+function evaluateCondition(c, read, opts) {
+	const unit = thresholdUnit(c.signal.report, c.signal.metric, c.test.of);
+	const floorDef = floorOf(c, opts.minMeasured);
+	const needsBaseline = c.test.of !== "value";
+	const cls = metricClass(c.signal.report, c.signal.metric);
+	const val = (w) => w && finite(w.value) && !(cls === "position" && w.value === 0) ? w.value : null;
+	const cur = val(read.current);
+	const prev = val(read.baseline);
+	const baseOf = (w) => w && finite(w.base) ? w.base : null;
+	const ownCount = floorDef.kind === "count" && !MONEY_SUMS.has(c.signal.metric);
+	const floor = floorDef.kind === "none" ? null : {
+		...floorDef,
+		current: ownCount ? cur : baseOf(read.current),
+		baseline: ownCount ? prev : baseOf(read.baseline)
+	};
+	const out = (result, reason, tested = null) => ({
+		result,
+		...reason ? { reason } : {},
+		value: cur,
+		previous: prev,
+		...needsBaseline ? { change: tested } : {},
+		tested,
+		unit,
+		floor
+	});
+	if (read.failed) return out(null, read.failed);
+	if (cur === null || needsBaseline && prev === null) return out(null, "no_data");
+	if (floorDef.kind === "count") {
+		if ((floor?.baseline ?? 0) < floorDef.min) return out(null, "below_floor");
+	} else if (floorDef.kind === "base") {
+		if (floor?.current !== null && floor?.current !== void 0 && floor.current < floorDef.min) return out(null, "below_floor");
+		if (needsBaseline && floor?.baseline !== null && floor?.baseline !== void 0 && floor.baseline < floorDef.min) return out(null, "below_floor");
+	} else if (floorDef.kind === "sample") {
+		const low = (w) => w?.lowSample === true || finite(w?.base) && (w?.base ?? 0) < floorDef.min;
+		if (low(read.current) || needsBaseline && low(read.baseline)) return out(null, "below_floor");
+	}
+	const tested = testedQuantity(c, cur, prev);
+	if (tested === null) return out(null, "no_data");
+	const holds = compare(tested, c.test.cmp, c.test.value);
+	if (holds && floorDef.kind === "count" && prev !== null) {
+		const [a, b] = MONEY_SUMS.has(c.signal.metric) ? [floor?.current ?? 0, floor?.baseline ?? 0] : [cur, prev];
+		if (!notable(a, b)) return out(null, "noise", tested);
+	}
+	return out(holds, void 0, tested);
+}
+/**
+* Three valued logic. AND: false if any item is false, else unknown if any is unknown, else true. OR: true if any
+* item is true, else unknown if any is unknown, else false. `results` follow `conditionsOf` order.
+*/
+function combine(g, results) {
+	let i = 0;
+	const walk = (grp) => {
+		const vals = grp.items.map((it) => isGroup(it) ? walk(it) : results[i++] ?? null);
+		if (grp.op === "and") return vals.includes(false) ? false : vals.includes(null) ? null : true;
+		return vals.includes(true) ? true : vals.includes(null) ? null : false;
+	};
+	return walk(g);
+}
+const statusOf = (result) => result === true ? "firing" : result === false ? "ok" : "no_data";
+/** Slack on a re-notify cooldown: the daily check drifts by up to one tick. */
+const COOLDOWN_SLACK = 3600;
+/**
+* The next state after an evaluation and the notice it owes, if any. Notices follow the last decided status (`ok` or
+* `firing`), which a check without a result (`no_data`) keeps: a rule notifies when it fires and its last decided
+* status was not firing; while firing, again once `cooldownDays` passed since the last notice (when above 0); on
+* `ok` after a decided `firing` only with `notifyRecovery`. So a firing rule that passes through Not enough data
+* neither notifies again nor loses its recovery notice. An evaluation over the same newest day as the last one
+* (Search days that are not final yet) changes nothing but the check time.
+*/
+function transition(prev, ev, rule, now) {
+	const keep = prev ? {
+		...prev.pending ? {
+			pending: prev.pending,
+			retries: prev.retries
+		} : {},
+		...prev.notified !== void 0 ? { notified: prev.notified } : {}
+	} : {};
+	if (prev && prev.through === ev.through && !prev.error && !ev.error) return {
+		state: {
+			...prev,
+			checked: now
+		},
+		notice: null
+	};
+	const status = statusOf(ev.result);
+	const was = prev?.status;
+	const since = was === status && prev ? prev.since : now;
+	const lastDecided = was === "no_data" ? prev?.decided : was;
+	const decided = status === "no_data" ? lastDecided : status;
+	const base = {
+		status,
+		since,
+		checked: now,
+		through: ev.through,
+		...decided ? { decided } : {},
+		values: ev.values,
+		...keep,
+		...ev.error ? { error: ev.error } : {}
+	};
+	let notice = null;
+	if (status === "firing") {
+		if (lastDecided !== "firing") notice = "fired";
+		else if (rule.cooldownDays > 0 && prev?.notified !== void 0 && now - prev.notified >= rule.cooldownDays * 86400 - COOLDOWN_SLACK) notice = "reminder";
+	} else if (status === "ok" && lastDecided === "firing" && rule.notifyRecovery) notice = "recovered";
+	return {
+		state: notice ? {
+			...base,
+			notified: now
+		} : base,
+		notice
+	};
+}
+/** A whole rule from its condition outcomes: the combined result and the stored values. */
+function evaluateRule(when, outcomes) {
+	const values = outcomes.map(({ result, value, previous, change, reason }) => ({
+		result,
+		value,
+		previous,
+		...change !== void 0 ? { change } : {},
+		...reason ? { reason } : {}
+	}));
+	return {
+		result: combine(when, outcomes.map((o) => o.result)),
+		values
+	};
+}
+/** Why a rule would not notify now, or that it would. */
+function previewMessage(result, outcomes) {
+	if (result === true) return "This rule would notify now.";
+	if (result === false) return "This rule would not notify now: its conditions are not met.";
+	const reasons = new Set(outcomes.filter((o) => o.result === null).map((o) => o.reason));
+	if (reasons.has("below_floor")) return "Not enough data: a condition rests on too few sessions, impressions or counts to judge.";
+	if (reasons.has("noise")) return "Not enough data: the change is within the normal ups and downs of the counts.";
+	if (reasons.has("raw_only")) return "Not enough data: a window starts before the detailed data.";
+	if (reasons.has("error")) return "A condition could not be read.";
+	return "Not enough data: a window has no figure yet.";
+}
+// src/alerts/run.ts
+/**
+* The `alerts` cron tick and the reads behind it. Each hourly tick (minute 40) takes the tick lock, reads every rule
+* of the install in one unfiltered page (the collection declares no index), and takes one site: the site of the rule
+* due longest, with its due rules oldest first, under `ALERT_STATEMENT_BUDGET` statements counted over the analytics
+* database, plugin storage and KV. A rule that does not fit waits for the next tick. Each rule is checked once a day
+* from `ALERT_DUE_HOUR` in the site timezone, over complete days. `next` is written before any message goes out, so
+* a crash can lose one notice but never send it twice; the write is guarded on the `next` the tick read. A rule
+* deleted, paused or given new conditions meanwhile has another `next` (or none), so it is left as the admin saved
+* it and notifies nobody. An edit that keeps the conditions keeps `next`: the check is stored, and a notice goes out
+* under the saved name to the saved recipients. Every recipient gets one message per tick that lists each rule that
+* notified them (a digest, never one email per rule), at most `ALERT_MAX_EMAILS_PER_TICK` messages per tick. Without
+* an email provider the tick still checks and stores the state.
+*/
+const errCode = (err) => String(err?.code ?? "");
+/** The sentence names a rule needs: goals, funnels and segments by id. */
+async function namesOf(r, when) {
+	const goals = /* @__PURE__ */ new Map();
+	const funnels = /* @__PURE__ */ new Map();
+	const segments = /* @__PURE__ */ new Map();
+	for (const c of conditionsOf(when)) {
+		const p = c.signal.params ?? {};
+		if (p.goal && !goals.has(p.goal)) goals.set(p.goal, await r.goalName(p.goal) ?? p.goal);
+		if (p.funnel && !funnels.has(p.funnel)) funnels.set(p.funnel, await r.funnelName(p.funnel) ?? p.funnel);
+		if (c.signal.segment && !segments.has(c.signal.segment)) segments.set(c.signal.segment, await r.segmentName(c.signal.segment) ?? c.signal.segment);
+	}
+	return {
+		goals,
+		funnels,
+		segments
+	};
+}
+/** The report body of one window of a signal: its filters, the row's key filter and the report params. */
+function signalBody(c, site, period) {
+	const s = c.signal;
+	const p = s.params ?? {};
+	const filters = [...s.filters ?? []];
+	const keyDim = s.report === "satisfaction" ? pageDimOf(s.report, s.metric) : s.report === "not_found" ? "page" : IMPACT_KEY_DIM[s.report];
+	if (p.key && keyDim && s.report !== "funnels") filters.push({
+		dim: keyDim,
+		op: "is",
+		values: [p.key]
+	});
+	const params = {
+		...p.source ? { source: p.source } : {},
+		...p.prop ? { prop: p.prop } : {},
+		...p.currency ? { currency: p.currency } : {},
+		...p.funnel ? { funnel: p.funnel } : {}
+	};
+	return {
+		report: s.report,
+		query: QuerySchema.parse({
+			from: period.from,
+			to: period.to,
+			filters,
+			...s.segment ? { segment: s.segment } : {},
+			site
+		}),
+		...Object.keys(params).length ? { params } : {},
+		limit: s.report === "goals" ? 100 : 10,
+		lean: true
+	};
+}
+const num = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+/** The window's figures from a report answer: totals or the keyed row, the metric and the base it rests on. */
+function figuresOf(c, data, goalName) {
+	const s = c.signal;
+	const p = s.params ?? {};
+	const rows = data.rows ?? [];
+	let pick;
+	let base = null;
+	if (s.report === "goals") pick = rows.find((r) => r.key === (goalName ?? p.goal));
+	else if (s.report === "funnels") {
+		const step = Number(p.key ?? 0);
+		pick = rows.find((r) => r.key === p.key);
+		if (s.metric === "drop_off") base = num(rows[step - 2]?.sessions);
+		else if (s.metric === "conversion") base = num(rows[0]?.sessions);
+	} else if (s.report === "satisfaction" || s.report === "not_found" || !IMPACT_KEY_DIM[s.report]) pick = data.totals;
+	else pick = rows.find((r) => r.key === p.key);
+	if (!pick) return null;
+	if (floorOf(c, 0).kind === "sample") return {
+		value: num(pick[s.metric]),
+		base: num(pick.measured),
+		lowSample: pick.low_sample === true
+	};
+	if (s.report !== "funnels") {
+		const den = metricClass(s.report, s.metric) === "money" ? "orders" : denominator(s.metric, s.report);
+		if (den) base = num(pick[den]);
+		else if (s.report === "goals" && s.metric === "conversion_rate") base = num(data.total_sessions);
+	}
+	return {
+		value: num(pick[s.metric]),
+		base
+	};
+}
+/** The newest complete day of a signal: yesterday, and for Search the newest final day when it is older. */
+async function lastDayOf(r, c, yesterday, finals) {
+	if (!isSearchSignal(c.signal)) return yesterday;
+	const source = c.signal.params?.source ?? "all";
+	let f = finals.get(source);
+	if (!f) finals.set(source, f = r.lastFinal(source));
+	const final = await f;
+	if (!final) return null;
+	return final < yesterday ? final : yesterday;
+}
+/**
+* Read and judge every condition of `when` for `site` at `now`. Two conditions with the same window share the
+* report cache. A `BudgetError` propagates: the caller decides whether the rule waits.
+*/
+async function evaluateGroup(r, env, site, when, now) {
+	const yesterday = addDays(dayInZone(now, env.tz), -1);
+	const finals = /* @__PURE__ */ new Map();
+	const names = await namesOf(r, when);
+	const out = [];
+	let through = "";
+	for (const [index, c] of conditionsOf(when).entries()) {
+		const last = await lastDayOf(r, c, yesterday, finals);
+		const end = last ?? yesterday;
+		const periods = windowsOf(c, end);
+		if (end > through) through = end;
+		const goalName = c.signal.params?.goal ? names.goals?.get(c.signal.params.goal) : void 0;
+		const read = async (period) => figuresOf(c, (await r.dispatch(signalBody(c, site, period))).data, goalName);
+		let outcome;
+		if (last === null) outcome = {
+			...evaluateCondition(c, { current: null }, env),
+			reason: "search_not_final"
+		};
+		else {
+			let failed;
+			let current = null;
+			let baseline = null;
+			try {
+				current = await read(periods.current);
+				if (periods.baseline) baseline = await read(periods.baseline);
+			} catch (err) {
+				if (err instanceof BudgetError) throw err;
+				failed = errCode(err) === "raw_only" ? "raw_only" : "error";
+			}
+			outcome = evaluateCondition(c, {
+				current,
+				baseline,
+				...failed ? { failed } : {}
+			}, env);
+		}
+		out.push({
+			condition: c,
+			outcome,
+			report: {
+				index,
+				sentence: conditionSentence(c, names),
+				result: outcome.result,
+				reason: outcome.reason ?? null,
+				value: outcome.value,
+				previous: outcome.previous,
+				tested: outcome.tested,
+				unit: outcome.unit,
+				periods: {
+					current: periods.current,
+					...periods.baseline && c.baseline !== "none" ? { baseline: periods.baseline } : {}
+				},
+				...outcome.floor ? { floor: {
+					base: floorBaseName(c),
+					min: outcome.floor.min,
+					current: outcome.floor.current,
+					baseline: outcome.floor.baseline
+				} } : {},
+				through: end
+			}
+		});
+	}
+	const { result } = evaluateRule(when, out.map((x) => x.outcome));
+	return {
+		result,
+		conditions: out,
+		through: through || yesterday,
+		names
+	};
+}
+/** What the floor of a condition counts, for the preview and the email ("sessions", "impressions", "measured sessions"). */
+function floorBaseName(c) {
+	const f = floorOf(c, 0).kind;
+	if (f === "sample") return "measured sessions";
+	if (f === "count") return metricClass(c.signal.report, c.signal.metric) === "money" ? "orders" : c.signal.metric.replace(/_/g, " ");
+	if (c.signal.report === "funnels") return "sessions";
+	return ((metricClass(c.signal.report, c.signal.metric) === "money" ? "orders" : denominator(c.signal.metric, c.signal.report)) ?? "sessions").replace(/_/g, " ");
+}
+const TRAFFIC_SERIES = /* @__PURE__ */ new Set([
+	"overview",
+	"channels",
+	"sources",
+	"campaigns",
+	"countries",
+	"devices",
+	"browsers"
+]);
+const SESSION_SERIES = /* @__PURE__ */ new Set([
+	"sessions",
+	"visitors",
+	"pageviews",
+	"bounce_rate",
+	"engaged_rate",
+	"avg_duration",
+	"views_per_session"
+]);
+const SEARCH_SERIES = /* @__PURE__ */ new Set([
+	"clicks",
+	"impressions",
+	"ctr",
+	"position"
+]);
+const SATISFACTION_SERIES = /* @__PURE__ */ new Set([
+	"score",
+	"pct_long",
+	"pct_short",
+	"pct_bad",
+	"pogo_stick_rate",
+	"returned_from_search_rate"
+]);
+const REVENUE_SERIES = /* @__PURE__ */ new Set([
+	"revenue",
+	"refunds",
+	"net_revenue",
+	"orders",
+	"aov"
+]);
+/** The daily report that serves a signal's metric, or null (the condition then shows its bar pair only). */
+function seriesReportOf(c) {
+	const { report, metric } = c.signal;
+	if (TRAFFIC_SERIES.has(report) && SESSION_SERIES.has(metric)) return "timeseries";
+	if (isSearchSignal(c.signal) && report !== "search_position_bands" && SEARCH_SERIES.has(metric)) return "search_overview";
+	if (report === "satisfaction" && SATISFACTION_SERIES.has(metric)) return "satisfaction_series";
+	if (report === "revenue" && REVENUE_SERIES.has(metric)) return "revenue_series";
+	return null;
+}
+/** The span a sparkline shows: the baseline and the window when they adjoin, else the window and as many days before. */
+function seriesSpan(c, periods) {
+	const { current, baseline } = periods;
+	return {
+		from: baseline && (c.baseline === "previous" || c.baseline === "week_ago") && baseline ? baseline.from < current.from ? baseline.from : current.from : addDays(current.from, -Math.max(c.window, 7)),
+		to: current.to,
+		accentFrom: current.from
+	};
+}
+/** One series request for a fired condition: the values per day and the index where its window starts. */
+async function readSeries(r, site, ec) {
+	const report = seriesReportOf(ec.condition);
+	if (!report) return null;
+	const span = seriesSpan(ec.condition, ec.report.periods);
+	const body = signalBody(ec.condition, site, span);
+	const p = ec.condition.signal.params ?? {};
+	const series = (await r.dispatch({
+		report,
+		query: {
+			...body.query,
+			granularity: "day"
+		},
+		...isSearchSignal(ec.condition.signal) && p.source ? { params: { source: p.source } } : report === "revenue_series" && p.currency ? { params: { currency: p.currency } } : {},
+		lean: true
+	})).data.series ?? [];
+	const values = series.map((pt) => num(pt[ec.condition.signal.metric]));
+	const accentFrom = Math.max(0, series.findIndex((pt) => String(pt.t ?? "") >= span.accentFrom));
+	return values.length ? {
+		values,
+		accentFrom
+	} : null;
+}
+/** Evaluate a draft at the given time under the budget: each condition's figures, floor and result, and whether it would notify. */
+async function previewRule(env, site, when, now) {
+	const counting = countingDb(await env.db(site), 36);
+	const ev = await evaluateGroup(await env.reader(site, counting.db, now, counting.take), env, site, when, now);
+	return {
+		result: ev.result,
+		status: statusOf(ev.result),
+		message: previewMessage(ev.result, ev.conditions.map((c) => c.outcome)),
+		wouldNotify: ev.result === true,
+		sentence: ruleSentence({ when }, ev.names),
+		conditions: ev.conditions.map((c) => c.report),
+		statements: counting.used(),
+		budget: 36
+	};
+}
+/** The next check: `ALERT_DUE_HOUR` of the first day (site timezone) where that is after `now`. */
+function nextCheck(tz, now) {
+	let day = dayInZone(now, tz);
+	for (let i = 0; i < 3; i++, day = addDays(day, 1)) {
+		const t = zonedToEpoch(day, 7, tz);
+		if (t > now) return t;
+	}
+	return now + 86400;
+}
+const LOCK_SECONDS = 300;
+/** One tick at a time across isolates: the lock is taken before the rules are read. */
+const LOCK_KEY = "alerts:lock";
+/** Due again on the next tick (they run an hour apart). */
+const RETRY_DELAY = 60;
+/** Statements held back for each rule that owes a notice: the guarded write of its send state after the sends. */
+const SEND_STATE_STATEMENTS = 1;
+const errText = (err) => String(err?.message ?? err).slice(0, 300);
+const lower = (a) => a.toLowerCase();
+function withoutNext(r) {
+	const { next: _n, ...rest } = r;
+	return rest;
+}
+/** The merged record a guarded write returns, or null when it cannot be read. */
+function readFresh(data) {
+	try {
+		return data ? readAlert(data) : null;
+	} catch {
+		return null;
+	}
+}
+/**
+* The due rules of a page of records, longest due first: `next` at or before `now`, sorted by `next`, then by id.
+* The collection declares no index, so the tick filters and sorts in memory.
+*/
+function dueRules(items, now) {
+	const nextOf = (it) => it.data?.next;
+	return items.filter((it) => {
+		const next = nextOf(it);
+		return typeof next === "number" && next <= now;
+	}).sort((a, b) => nextOf(a) - nextOf(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+/** One run of the `alerts` cron task. */
+async function runAlertTick(c) {
+	const res = {
+		checked: [],
+		waiting: [],
+		notices: 0,
+		sent: 0,
+		failed: [],
+		statements: 0
+	};
+	let spent = 2;
+	const lock = await c.kv.get(LOCK_KEY);
+	if (lock && (lock.until ?? 0) <= c.now) {
+		await c.kv.delete(LOCK_KEY);
+		spent++;
+	}
+	if (!(await c.kv.compareAndSet(LOCK_KEY, null, { until: c.now + LOCK_SECONDS })).applied) return {
+		...res,
+		skipped: "locked",
+		statements: spent
+	};
+	try {
+		const due = dueRules((await c.alerts.query({ limit: 100 })).items, c.now);
+		spent += 2;
+		const first = due[0];
+		if (!first) return {
+			...res,
+			skipped: "nothing_due",
+			statements: spent
+		};
+		const site = String(first.data?.site ?? "");
+		res.site = site;
+		const counting = countingDb(await c.db(site), 36);
+		counting.take(spent);
+		let held = 0;
+		const room = (n) => counting.used() + held + n <= 36;
+		const gate = (n) => {
+			if (!room(n)) throw new BudgetError();
+		};
+		const take = (n) => (gate(n), counting.take(n));
+		const db = {
+			dialect: counting.db.dialect,
+			run: (sql, params) => (gate(1), counting.db.run(sql, params)),
+			all: (sql, params) => (gate(1), counting.db.all(sql, params)),
+			batch: (stmts) => (gate(stmts.length), counting.db.batch(stmts))
+		};
+		const reader = await c.reader(site, db, c.now, take);
+		const owed = [];
+		const pendingOf = /* @__PURE__ */ new Map();
+		const rules = due.filter((it) => it.data?.site === site);
+		for (const [i, it] of rules.entries()) {
+			const wait = () => res.waiting.push(...rules.slice(i).map((x) => x.id));
+			held = owed.length * SEND_STATE_STATEMENTS;
+			let rule;
+			try {
+				rule = readAlert(it.data);
+			} catch {
+				if (!room(1)) {
+					wait();
+					break;
+				}
+				const { next: _x, ...raw } = it.data;
+				counting.take(1);
+				await c.alerts.put(it.id, raw);
+				continue;
+			}
+			if (!rule.enabled || c.isRemote?.(site)) {
+				if (!room(1)) {
+					wait();
+					break;
+				}
+				counting.take(1);
+				const state = c.isRemote?.(site) ? {
+					...rule.state ?? {
+						status: "no_data",
+						since: c.now
+					},
+					checked: c.now,
+					error: "Rules of a remote site are not checked on this install."
+				} : rule.state;
+				await c.alerts.put(rule.id, {
+					...withoutNext(rule),
+					...state ? { state } : {}
+				});
+				continue;
+			}
+			if (i > 0 && counting.used() + held + ruleStatements(rule.when) > 36) {
+				wait();
+				break;
+			}
+			held += 2;
+			const write = async (set) => {
+				counting.take(1);
+				const w = await c.alerts.updateIf(rule.id, {
+					where: { next: rule.next },
+					set
+				});
+				return w.applied ? readFresh(w.data) ?? {
+					...rule,
+					...set
+				} : null;
+			};
+			let ev;
+			try {
+				ev = await evaluateGroup(reader, c, site, rule.when, c.now);
+			} catch (err) {
+				held -= 2;
+				if (err instanceof BudgetError && i > 0) {
+					wait();
+					break;
+				}
+				if (await write({
+					state: {
+						...rule.state ?? {
+							status: "no_data",
+							since: c.now
+						},
+						checked: c.now,
+						error: err instanceof BudgetError ? "This rule needs more queries than one check allows." : errText(err)
+					},
+					next: nextCheck(c.tz, c.now)
+				})) res.checked.push(rule.id);
+				continue;
+			}
+			held -= 2;
+			const values = ev.conditions.map(({ outcome: o }) => ({
+				result: o.result,
+				value: o.value,
+				previous: o.previous,
+				...o.change !== void 0 ? { change: o.change } : {},
+				...o.reason ? { reason: o.reason } : {}
+			}));
+			const t = transition(rule.state, {
+				result: ev.result,
+				through: ev.through,
+				values
+			}, rule, c.now);
+			const retry = !t.notice && !!rule.state?.pending?.length && (t.state.status === "firing" || t.state.status === "ok" && rule.notifyRecovery);
+			const { pending: _p, retries: _r, notified: _nt, ...rest } = t.state;
+			const notified = c.email ? t.state.notified : rule.state?.notified;
+			const state = {
+				...rest,
+				...notified !== void 0 ? { notified } : {},
+				...retry && rule.state?.pending ? {
+					pending: rule.state.pending,
+					retries: rule.state.retries ?? 0
+				} : {}
+			};
+			const fresh = await write({
+				state,
+				next: nextCheck(c.tz, c.now)
+			});
+			if (!fresh) continue;
+			res.checked.push(rule.id);
+			if (!c.email) continue;
+			const current = new Set(fresh.recipients.map(lower));
+			const to = t.notice ? fresh.recipients : retry ? (rule.state?.pending ?? []).filter((a) => current.has(lower(a))) : [];
+			if (!to.length) continue;
+			const kind = t.notice ?? (state.status === "ok" ? "recovered" : "fired");
+			owed.push({
+				rule: {
+					...fresh,
+					state
+				},
+				kind,
+				ev,
+				to
+			});
+			pendingOf.set(rule.id, {
+				prev: rule.state,
+				retry: !t.notice && retry
+			});
+		}
+		res.notices = owed.length;
+		if (c.email && owed.length) {
+			held = owed.length * SEND_STATE_STATEMENTS;
+			const siteLabel = await Promise.resolve(c.siteName?.(site, take)).catch(() => void 0);
+			const items = /* @__PURE__ */ new Map();
+			for (const o of owed) items.set(o.rule.id, await emailItem(c, reader, site, o, room));
+			const byRecipient = /* @__PURE__ */ new Map();
+			for (const o of owed) for (const addr of o.to) byRecipient.set(addr, [...byRecipient.get(addr) ?? [], o]);
+			const failedOf = /* @__PURE__ */ new Map();
+			const deferredOf = /* @__PURE__ */ new Map();
+			let lastError = "";
+			let messages = 0;
+			for (const [addr, list] of byRecipient) {
+				if (messages >= ALERT_MAX_EMAILS_PER_TICK) {
+					for (const o of list) deferredOf.set(o.rule.id, [...deferredOf.get(o.rule.id) ?? [], addr]);
+					continue;
+				}
+				messages++;
+				const msg = renderAlertEmail({
+					site: siteLabel,
+					tz: c.tz,
+					items: list.map((o) => items.get(o.rule.id)),
+					alertsUrl: c.alertsUrl(site),
+					generatedAt: c.now
+				});
+				try {
+					await c.email.send({
+						to: addr,
+						subject: msg.subject,
+						text: msg.text,
+						html: msg.html
+					});
+					res.sent++;
+				} catch (err) {
+					res.failed.push(addr);
+					lastError = errText(err);
+					for (const o of list) failedOf.set(o.rule.id, [...failedOf.get(o.rule.id) ?? [], addr]);
+				}
+			}
+			for (const o of owed) {
+				const failed = failedOf.get(o.rule.id) ?? [];
+				const deferred = deferredOf.get(o.rule.id) ?? [];
+				const had = pendingOf.get(o.rule.id);
+				if (!failed.length && !deferred.length && !had?.retry) continue;
+				const used = had?.retry ? had.prev?.retries ?? 0 : 0;
+				const { pending: _p, retries: _r, ...base } = o.rule.state ?? {
+					status: "firing",
+					since: c.now,
+					checked: c.now
+				};
+				const again = failed.length > 0 && used < 2;
+				const pending = [...again ? failed : [], ...deferred];
+				let state = failed.length ? {
+					...base,
+					error: lastError
+				} : base;
+				if (pending.length) state = {
+					...state,
+					pending,
+					retries: again ? used + 1 : used
+				};
+				if (failed.length && !again) c.log?.warn(`alerts: ${failed.length} recipient(s) of rule ${o.rule.id} failed after 2 retries`);
+				counting.take(SEND_STATE_STATEMENTS);
+				await c.alerts.updateIf(o.rule.id, {
+					where: { next: o.rule.next },
+					set: {
+						state,
+						...pending.length ? { next: c.now + RETRY_DELAY } : {}
+					}
+				});
+			}
+		}
+		res.statements = counting.used();
+		return res;
+	} finally {
+		await c.kv.delete(LOCK_KEY);
+	}
+}
+/** The email block of one notified rule; indicators are read only while the budget lasts. */
+async function emailItem(c, r, site, o, room) {
+	return itemOf(r, site, o.rule, o.kind, o.ev, room, c.reportUrl(o.rule), (ec) => o.kind !== "recovered" && ec.outcome.result === true, o.rule.state?.since ?? c.now);
+}
+async function itemOf(r, site, rule, kind, ev, room, reportUrl, withSeries, since) {
+	const conditions = [];
+	let from = "";
+	let to = "";
+	for (const ec of ev.conditions) {
+		const span = ec.report.periods.baseline ?? ec.report.periods.current;
+		if (!from || span.from < from) from = span.from;
+		if (ec.report.periods.current.to > to) to = ec.report.periods.current.to;
+		let series = null;
+		if (withSeries(ec) && room(4)) series = await readSeries(r, site, ec).catch(() => null);
+		conditions.push({
+			condition: ec.condition,
+			report: ec.report,
+			label: signalWords(ec.condition.signal, ev.names),
+			...series ? { series } : {}
+		});
+	}
+	const annotations = from && room(1) ? await r.annotations(from, to).catch(() => []) : [];
+	return {
+		id: rule.id,
+		name: rule.name,
+		kind,
+		since,
+		sentence: ruleSentence(rule, ev.names),
+		conditions,
+		annotations,
+		reportUrl
+	};
+}
+/** The block of a test send: the rule checked at the given time, with a sparkline for each condition a daily report serves while the budget lasts. */
+async function testEmailItem(env, rule, now) {
+	const counting = countingDb(await env.db(rule.site), 36);
+	const r = await env.reader(rule.site, counting.db, now, counting.take);
+	const ev = await evaluateGroup(r, env, rule.site, rule.when, now);
+	return itemOf(r, rule.site, rule, "fired", ev, (n) => counting.used() + n <= 36, env.reportUrl(rule), () => true, now);
+}
+/** The admin page of the report a rule's first condition reads. */
+function reportPath(report) {
+	if (report.startsWith("search_")) return "/search";
+	if (report === "satisfaction") return "/satisfaction";
+	if (report === "revenue") return "/revenue";
+	if ([
+		"channels",
+		"sources",
+		"campaigns"
+	].includes(report)) return "/sources";
+	if ([
+		"pages",
+		"entry_pages",
+		"not_found"
+	].includes(report)) return "/pages";
+	if ([
+		"countries",
+		"devices",
+		"browsers"
+	].includes(report)) return "/audience";
+	if ([
+		"goals",
+		"events",
+		"funnels"
+	].includes(report)) return "/behavior";
+	return "/";
+}
+/** Admin link of a page of this plugin; another site than the local one is named in `site`. */
+function adminLink(origin, path, site, localSite) {
+	const sep = path.includes("?") ? "&" : "?";
+	return `${origin.replace(/\/+$/, "")}/_emdash/admin/plugins/${PLUGIN_ID}${path}${site === localSite ? "" : `${sep}site=${encodeURIComponent(site)}`}`;
+}
+/**
+* The evaluation context of the host: reports through `answer` (lean) over the given counting database, with one
+* goal, segment and raw window read per run shared by every report (`Preloaded`), and every storage and KV call
+* charged to the budget. `origin` is `siteOrigin`, else the host site URL; `name` the host site name.
+*/
+function alertDeps(env, base, s, origin, name) {
+	const host = s.siteOrigin || origin;
+	return {
+		siteName: siteNameOf(base, s.siteId, name),
+		tz: s.siteTimezone,
+		minMeasured: s.satisfactionMinMeasured,
+		db: env.db,
+		reportUrl: (rule) => adminLink(host, reportPath(conditionsOf(rule.when)[0]?.signal.report ?? "overview"), rule.site, s.siteId),
+		alertsUrl: (site) => adminLink(host, "/alerts", site, s.siteId),
+		async reader(site, db, now, take) {
+			const ctx = countedCtx(base, take);
+			const preloaded = {
+				annotations: {
+					items: [],
+					truncated: false
+				},
+				memo: /* @__PURE__ */ new Map()
+			};
+			const routed = {
+				...env,
+				db: async (other) => other === void 0 || other === site ? db : env.db(other),
+				now: () => now
+			};
+			const nameOf = async (coll, id) => {
+				const it = await ctx.storage[coll]?.get(id);
+				return it?.site === site && typeof it.name === "string" ? it.name : void 0;
+			};
+			return {
+				dispatch: (b) => answer$1(routed, ctx, b, preloaded),
+				lastFinal: (source) => lastFinal({
+					db,
+					site
+				}, source),
+				async annotations(from, to) {
+					const { items } = await loadAnnotations(ctx.storage.annotations, site, from, to, s.siteTimezone);
+					return items.sort((a, b) => a.ts - b.ts).map((a) => ({
+						day: dayInZone(a.ts, s.siteTimezone),
+						text: a.text
+					}));
+				},
+				goalName: (id) => nameOf("goals", id),
+				funnelName: (id) => nameOf("funnels", id),
+				segmentName: (id) => nameOf("segments", id)
+			};
+		}
+	};
+}
+// src/routes/alerts.ts
+/**
+* Alert rule routes: `alerts/list`, `alerts/status` and `alerts/preview` under `plugins:read`; `alerts/save`,
+* `alerts/delete` and `alerts/send-test` under `plugins:manage`. Every route takes `site` (local or client id);
+* rules of a remote site are refused with the typed `remote_site_not_alertable` (the list and the status answer
+* empty for it). Recipients are returned to Admins only; other roles see their count.
+*/
+const TEST_SEND_SECONDS = 60;
+const REMOTE_TEXT = "Alerts run on the install that stores a site's data. Open the Alerts page on that site's own admin.";
+/** A rule for the caller: recipients and pending addresses only for Admins, always their count, and the rule as a sentence with the names of its goals, funnels and segments. */
+function alertView(r, role, names = {}) {
+	const { recipients, state, ...rest } = r;
+	const admin = (role ?? 0) >= 50;
+	const view = {
+		...rest,
+		recipientCount: recipients.length,
+		sentence: ruleSentence(r, names),
+		...admin ? { recipients } : {}
+	};
+	if (state) {
+		const { pending, ...s } = state;
+		view.state = {
+			...s,
+			...pending?.length ? { pendingCount: pending.length } : {}
+		};
+	}
+	return view;
+}
+/** A kept state whose pending retries name only current recipients: a removed address is never retried. */
+function withRecipients(state, recipients) {
+	if (!state?.pending) return state;
+	const keep = new Set(recipients.map((a) => a.toLowerCase()));
+	const { pending, retries, ...rest } = state;
+	const left = pending.filter((a) => keep.has(a.toLowerCase()));
+	return left.length ? {
+		...rest,
+		pending: left,
+		...retries !== void 0 ? { retries } : {}
+	} : rest;
+}
+const typed$1 = (err) => {
+	if (err instanceof AlertError) throw new PluginRouteError(err.code, err.message, 400);
+	throw err;
+};
+/** A preview or a test send whose reads ran past the budget: the typed code of a save over the budget. */
+const overBudget = (err) => {
+	if (err instanceof BudgetError) throw new PluginRouteError("alert_over_budget", ALERT_MESSAGES.budgetRun, 400);
+	throw err;
+};
+/** Names of the site's goals, funnels and segments the rules refer to; one listing per collection a rule needs. */
+async function sentenceNames(storage, site, rules) {
+	const used = {
+		goals: /* @__PURE__ */ new Set(),
+		funnels: /* @__PURE__ */ new Set(),
+		segments: /* @__PURE__ */ new Set()
+	};
+	for (const r of rules) for (const c of conditionsOf(r.when)) {
+		if (c.signal.params?.goal) used.goals.add(c.signal.params.goal);
+		if (c.signal.params?.funnel) used.funnels.add(c.signal.params.funnel);
+		if (c.signal.segment) used.segments.add(c.signal.segment);
+	}
+	const load = async (name) => {
+		const out = /* @__PURE__ */ new Map();
+		if (!used[name].size) return out;
+		for (const it of await loadAll(storage[name], { site }).catch(() => [])) {
+			const d = it.data;
+			if (used[name].has(it.id) && d?.site === site && typeof d.name === "string") out.set(it.id, d.name);
+		}
+		return out;
+	};
+	return {
+		goals: await load("goals"),
+		funnels: await load("funnels"),
+		segments: await load("segments")
+	};
+}
+/**
+* Every record of the install: the collection declares no index, so the list is read whole (one page at most
+* `MAX_ALERTS_PER_INSTALL` rules) and filtered by site in memory.
+*/
+async function allRecords(coll) {
+	return loadAll(coll, {});
+}
+/** The site's readable rules, oldest first, out of the install's records. */
+function rulesOf(records, site) {
+	const out = [];
+	for (const it of records) {
+		if (it.data?.site !== site) continue;
+		try {
+			const r = readAlert(it.data);
+			if (r.id === it.id) out.push(r);
+		} catch {}
+	}
+	return out.sort((a, b) => a.created - b.created || (a.id < b.id ? -1 : 1));
+}
+/** The site's readable rules, oldest first. */
+async function listAlerts(coll, site) {
+	return rulesOf(await allRecords(coll), site);
+}
+function alertRoutes(env) {
+	const now = () => env.now?.() ?? Math.floor(Date.now() / 1e3);
+	/** Local or client site; a remote id is flagged, anything else is a typed 400. */
+	async function site(ctx, requested) {
+		const s = await env.settings();
+		if (requested && requested !== s.siteId && env.remoteIds?.().includes(requested)) return {
+			id: requested,
+			remote: true
+		};
+		return {
+			id: (await bindSite(requested, s.siteId, ctx.storage.sites)).id,
+			remote: false
+		};
+	}
+	async function localSite(ctx, requested) {
+		const s = await site(ctx, requested);
+		if (s.remote) throw new PluginRouteError("remote_site_not_alertable", REMOTE_TEXT, 400);
+		return s.id;
+	}
+	const coll = (ctx) => {
+		if (!ctx.storage.alerts) throw new PluginRouteError("storage_unavailable", "The alerts collection is not available.", 500);
+		return ctx.storage.alerts;
+	};
+	const deps = async (ctx) => {
+		if (!env.deps) throw new PluginRouteError("alerts_unavailable", "Alerts are not available.", 500);
+		return env.deps(ctx);
+	};
+	async function found(ctx, siteId, id) {
+		const raw = await coll(ctx).get(id);
+		if (!raw || raw.site !== siteId) throw new PluginRouteError("not_found", "Unknown alert rule.", 404);
+		try {
+			return readAlert(raw);
+		} catch (err) {
+			return typed$1(err);
+		}
+	}
+	return {
+		"alerts/list": {
+			permission: "plugins:read",
+			input: AlertBodies.list,
+			async handler(ctx) {
+				const s = await site(ctx, AlertBodies.list.parse(ctx.input ?? {}).site);
+				if (s.remote) return {
+					site: s.id,
+					items: [],
+					limit: 10,
+					provider: !!ctx.email,
+					remote: true
+				};
+				const rules = await listAlerts(coll(ctx), s.id);
+				const names = await sentenceNames(ctx.storage, s.id, rules);
+				const items = rules.map((r) => alertView(r, ctx.user?.role, names));
+				return {
+					site: s.id,
+					items,
+					limit: 10,
+					provider: !!ctx.email
+				};
+			}
+		},
+		"alerts/status": {
+			permission: "plugins:read",
+			input: AlertBodies.status,
+			async handler(ctx) {
+				const s = await site(ctx, AlertBodies.status.parse(ctx.input ?? {}).site);
+				const rules = s.remote ? [] : await listAlerts(coll(ctx), s.id);
+				return {
+					provider: !!ctx.email,
+					...ctx.email ? {} : { message: NO_PROVIDER_TEXT },
+					rules: rules.length,
+					enabled: rules.filter((r) => r.enabled).length,
+					firing: rules.filter((r) => r.enabled && r.state?.status === "firing").length,
+					limit: 10,
+					dueHour: 7,
+					...s.remote ? { remote: true } : {}
+				};
+			}
+		},
+		"alerts/save": {
+			permission: "plugins:manage",
+			input: AlertBodies.save,
+			async handler(ctx) {
+				const b = AlertBodies.save.parse(ctx.input);
+				const siteId = await localSite(ctx, b.site);
+				const input = (() => {
+					try {
+						return parseAlertInput(b.rule);
+					} catch (err) {
+						return typed$1(err);
+					}
+				})();
+				const t = now();
+				let record;
+				if (input.id) {
+					const cur = await found(ctx, siteId, input.id);
+					const sameWhen = JSON.stringify(cur.when) === JSON.stringify(input.when);
+					const { id: _i, ...rest } = input;
+					const { next: _n, state: _s, ...keep } = cur;
+					const state = sameWhen ? withRecipients(cur.state, input.recipients) : void 0;
+					const next = input.enabled ? sameWhen && cur.next !== void 0 ? cur.next : t : void 0;
+					record = {
+						...keep,
+						...rest,
+						updated: t,
+						...state ? { state } : {},
+						...next !== void 0 ? { next } : {}
+					};
+				} else {
+					const records = await allRecords(coll(ctx));
+					if (rulesOf(records, siteId).length >= 10) throw new PluginRouteError("too_many_alerts", `At most 10 alert rules per site.`, 400);
+					if (records.length >= 100) throw new PluginRouteError("too_many_alerts", ALERT_MESSAGES.installRules, 400);
+					const { id: _i, ...rest } = input;
+					record = {
+						id: randomId(12),
+						site: siteId,
+						v: 1,
+						...rest,
+						created: t,
+						updated: t,
+						...input.enabled ? { next: t } : {}
+					};
+				}
+				record = (() => {
+					try {
+						return readAlert(record);
+					} catch (err) {
+						return typed$1(err);
+					}
+				})();
+				await coll(ctx).put(record.id, record);
+				return alertView(record, ctx.user?.role, await sentenceNames(ctx.storage, siteId, [record]));
+			}
+		},
+		"alerts/delete": {
+			permission: "plugins:manage",
+			input: AlertBodies.delete,
+			async handler(ctx) {
+				const b = AlertBodies.delete.parse(ctx.input);
+				const siteId = await localSite(ctx, b.site);
+				const raw = await coll(ctx).get(b.id);
+				if (!raw || raw.site !== siteId) throw new PluginRouteError("not_found", "Unknown alert rule.", 404);
+				await coll(ctx).delete(b.id);
+				return {
+					id: b.id,
+					deleted: true
+				};
+			}
+		},
+		"alerts/preview": {
+			permission: "plugins:read",
+			input: AlertBodies.preview,
+			async handler(ctx) {
+				const b = AlertBodies.preview.parse(ctx.input);
+				const siteId = await localSite(ctx, b.site);
+				let when;
+				try {
+					when = b.id ? (await found(ctx, siteId, b.id)).when : parseAlertDraft(b.rule).when;
+				} catch (err) {
+					return typed$1(err);
+				}
+				return previewRule(await deps(ctx), siteId, when, now()).catch(overBudget);
+			}
+		},
+		"alerts/send-test": {
+			permission: "plugins:manage",
+			input: AlertBodies.sendTest,
+			async handler(ctx) {
+				const b = AlertBodies.sendTest.parse(ctx.input);
+				const to = ctx.user?.email;
+				if (!to) throw new PluginRouteError("no_user", "A test email goes to your own address; this token has no user.", 400);
+				if (!ctx.email) throw new PluginRouteError("no_provider", NO_PROVIDER_TEXT, 400);
+				if (!ctx.kv) throw new PluginRouteError("alerts_unavailable", "Alerts are not available.", 500);
+				const siteId = await localSite(ctx, b.site);
+				let rule;
+				try {
+					rule = b.id ? await found(ctx, siteId, b.id) : {
+						id: "draft",
+						site: siteId,
+						...parseAlertDraft(b.rule)
+					};
+				} catch (err) {
+					return typed$1(err);
+				}
+				const key = `alerts:test:${siteId}`;
+				const last = await ctx.kv.get(key);
+				if (last?.at !== void 0 && now() - last.at < TEST_SEND_SECONDS) throw new PluginRouteError("too_many_requests", "One test email per minute for this site. Try again shortly.", 429);
+				await ctx.kv.set(key, { at: now() });
+				const d = await deps(ctx);
+				const item = await testEmailItem(d, rule, now()).catch(overBudget);
+				const msg = renderAlertEmail({
+					site: await d.siteName?.(siteId),
+					tz: d.tz,
+					items: [item],
+					alertsUrl: d.alertsUrl(siteId),
+					generatedAt: now(),
+					test: true
 				});
 				await ctx.email.send({
 					to,
@@ -14231,16 +16664,38 @@ const SITE_COLLECTIONS = [
 	"funnels",
 	"segments",
 	"channel_rules",
-	"annotations"
+	"annotations",
+	"alerts"
 ];
+/** Collections without a `site` index: their records are listed whole (paged with the cursor) and matched in memory. */
+const UNINDEXED = /* @__PURE__ */ new Set(["alerts"]);
+async function deleteIds(c, ids) {
+	if (c.deleteMany) await c.deleteMany(ids);
+	else for (const id of ids) await c.delete(id);
+}
 /**
 * Every record of a deleted site: its dashboards (and with them their email schedule), share links, goals, funnels,
-* segments, channel rules and annotations. Once the id no longer binds they could not be listed or removed.
+* segments, channel rules, annotations and alert rules. Once the id no longer binds they could not be listed or removed.
 */
 async function deleteSiteRecords(storage, site) {
 	for (const name of SITE_COLLECTIONS) {
 		const c = storage?.[name];
 		if (!c) continue;
+		if (UNINDEXED.has(name)) {
+			const ids = [];
+			let cursor;
+			for (let more = true; more;) {
+				const page = await c.query({
+					limit: 100,
+					...cursor ? { cursor } : {}
+				});
+				for (const it of page.items) if (it.data?.site === site) ids.push(it.id);
+				cursor = page.cursor;
+				more = page.hasMore && !!cursor;
+			}
+			if (ids.length) await deleteIds(c, ids);
+			continue;
+		}
 		for (let more = true; more;) {
 			const page = await c.query({
 				where: { site },
@@ -14248,8 +16703,7 @@ async function deleteSiteRecords(storage, site) {
 			});
 			const ids = page.items.map((i) => i.id);
 			if (!ids.length) break;
-			if (c.deleteMany) await c.deleteMany(ids);
-			else for (const id of ids) await c.delete(id);
+			await deleteIds(c, ids);
 			more = page.hasMore;
 		}
 	}
@@ -14906,18 +17360,18 @@ const Id = z.string().regex(/^[a-z0-9]{12}$/);
 const ShareBodies = {
 	list: z.object({
 		dashboard: Id,
-		site: SiteField
+		site: SiteField$1
 	}).strict(),
 	create: z.object({
 		dashboard: Id,
-		site: SiteField,
+		site: SiteField$1,
 		password: z.string().refine(passwordOk, `Use 8 to 128 characters.`).optional(),
 		expires: z.number().int().positive().nullable().optional(),
 		label: z.string().trim().min(1).max(40).optional()
 	}).strict(),
 	delete: z.object({
 		id: z.string().regex(/^[a-z0-9]{16}$/),
-		site: SiteField
+		site: SiteField$1
 	}).strict()
 };
 function shareRoutes(env) {
@@ -15728,13 +18182,13 @@ async function importBingCsv(o, csv, day) {
 */
 const Source = z.enum(SOURCE_IDS);
 const Day$1 = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const StatusBody = z.object({ site: SiteField }).strict().optional();
+const StatusBody = z.object({ site: SiteField$1 }).strict().optional();
 const TestBody = z.object({
-	site: SiteField,
+	site: SiteField$1,
 	source: Source.default("google")
 }).strict();
 const SyncBody = z.object({
-	site: SiteField,
+	site: SiteField$1,
 	source: Source.optional()
 }).strict();
 /** Start takes `days` back from yesterday (0: everything the source offers; default the `backfillDays` setting) or `from`; both are clamped to what the provider keeps. */
@@ -15744,7 +18198,7 @@ const BackfillRouteBody = z.object({
 		"cancel",
 		"status"
 	]),
-	site: SiteField,
+	site: SiteField$1,
 	source: Source.default("google"),
 	days: z.number().int().min(0).max(1e3).optional(),
 	from: Day$1.optional(),
@@ -15758,17 +18212,17 @@ const OAuthExchangeBody = z.object({
 }).strict();
 /** A Bing Webmaster Tools CSV export as text; `day` stores a file without a date column. */
 const ImportBody = z.object({
-	site: SiteField,
+	site: SiteField$1,
 	source: z.literal("bing").default("bing"),
 	csv: z.string().min(1).max(CSV_MAX_CHARS),
 	day: Day$1.optional()
 }).strict();
 const PropertiesBody = z.object({
-	site: SiteField,
+	site: SiteField$1,
 	source: Source.default("google")
 }).strict();
 const MapBody = z.object({
-	site: SiteField,
+	site: SiteField$1,
 	source: Source,
 	property: z.string().trim().max(512)
 }).strict();
@@ -16214,13 +18668,13 @@ function searchRoutes(env) {
 const TestAgentBody = z.object({ ua: z.string().max(2048) }).strict();
 const ReclassifyBody = z.object({
 	cursor: z.string().max(64).optional(),
-	site: SiteField
+	site: SiteField$1
 }).strict();
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const RollupNowBody = z.object({
 	from: Day,
 	to: Day,
-	site: SiteField,
+	site: SiteField$1,
 	after: z.string().regex(SITE_ID_RE).optional()
 }).strict().refine((b) => b.from <= b.to && daysBetween(b.from, b.to) <= 31, { message: "from must not be after to, at most 31 days" }).or(z.object({}).strict()).optional();
 /** Requests `tools/rollup-now` with a range leaves to the host and its own reads (settings, raw window, watermark, goals). */
@@ -16228,31 +18682,31 @@ const ROLLUP_NOW_RESERVE = 10;
 const EmptyBody$1 = z.object({}).strict().optional();
 const DeleteAllBody = z.object({
 	confirm: z.literal("DELETE"),
-	site: SiteField
+	site: SiteField$1
 }).strict();
 const PurgeSiteBody = z.object({
 	site: z.string().regex(SITE_ID_RE),
 	confirm: z.literal("DELETE")
 }).strict();
 const PurgeSearchBody = z.object({
-	site: SiteField,
+	site: SiteField$1,
 	source: z.enum(["google", "bing"])
 }).strict();
 /** `tools/revenue-void`: one day, one event name, values at or above `minValue`; `confirm` writes. */
 const RevenueVoidBody = z.object({
-	site: SiteField,
+	site: SiteField$1,
 	day: Day,
 	name: z.string().min(1).max(64),
 	minValue: z.number().min(0).max(1e9),
 	confirm: z.literal(true).optional()
 }).strict();
 const DeletePreviewBody = z.object({
-	site: SiteField,
+	site: SiteField$1,
 	spec: DeleteSpecSchema
 }).strict();
 /** `confirm`: the number of matching visits the preview showed, or DELETE. */
 const DeleteStartBody = z.object({
-	site: SiteField,
+	site: SiteField$1,
 	spec: DeleteSpecSchema,
 	confirm: z.string().min(1).max(32)
 }).strict();
@@ -16630,7 +19084,7 @@ FROM ca_sessions s WHERE s.site = ? AND s.day >= ? AND s.sid > ? ORDER BY s.sid 
 const EmptyBody = z.object({}).strict().optional();
 const MoveStartBody = z.object({
 	source: z.string().regex(BINDING_RE).nullable().default(null),
-	site: SiteField
+	site: SiteField$1
 }).strict();
 const MovePauseBody = z.object({ resume: z.boolean().optional() }).strict().optional();
 const MoveDropBody = z.object({ confirm: z.literal("DELETE") }).strict();
@@ -17065,11 +19519,12 @@ const STORAGE = {
 	api_keys: { indexes: ["prefix"] },
 	sites: { indexes: ["key"] },
 	dashboards: { indexes: ["site", "emailNext"] },
-	shares: { indexes: ["prefix", "site"] }
+	shares: { indexes: ["prefix", "site"] },
+	alerts: { indexes: [] }
 };
 /**
 * Admin pages; each path is a key of `pages` in `src/admin/index.tsx`. Icon names resolve in the host nav icon map.
-* `group` puts the eleven pages in one sidebar folder "Analytics".
+* `group` puts every page in one sidebar folder "Analytics".
 */
 const ADMIN_PAGES = [
 	{
@@ -17130,6 +19585,12 @@ const ADMIN_PAGES = [
 		path: "/annotations",
 		label: "Annotations",
 		icon: "calendar",
+		group: "Analytics"
+	},
+	{
+		path: "/alerts",
+		label: "Alerts",
+		icon: "bell",
 		group: "Analytics"
 	},
 	{
@@ -17259,7 +19720,8 @@ const CRON_JOBS = {
 	salts: "5 0 * * *",
 	search: "7 */1 * * *",
 	revenue: "25,55 * * * *",
-	mail: "15,35,45 * * * *"
+	mail: "15,35,45 * * * *",
+	alerts: "40 * * * *"
 };
 /** The `cron` hook timeout; the host default is 5000 ms (`plugins/define-plugin.ts`). */
 const CRON_TIMEOUT_MS = 55e3;
@@ -17276,6 +19738,7 @@ const HEAVY_JOBS = /* @__PURE__ */ new Set([
 	"revenue",
 	"search",
 	"mail",
+	"alerts",
 	MOVE_CRON,
 	...CONTINUE_JOBS
 ]);
@@ -17439,12 +19902,25 @@ function createPlugin(options = {}) {
 		input: null,
 		storage: ctx.storage,
 		kv: ctx.kv
-	}, await settings(), ctx.site?.url ?? "");
+	}, await settings(), ctx.site?.url ?? "", ctx.site?.name);
 	const dashboards = dashboardRoutes({
 		settings,
 		config,
 		remoteIds,
 		mail: (ctx) => mailOf(ctx)
+	});
+	const alertsOf = async (ctx) => alertDeps({
+		db,
+		settings
+	}, {
+		input: null,
+		storage: ctx.storage,
+		kv: ctx.kv
+	}, await settings(), ctx.site?.url ?? "", ctx.site?.name);
+	const alerts = alertRoutes({
+		settings,
+		remoteIds,
+		deps: (ctx) => alertsOf(ctx)
 	});
 	const shares = shareRoutes({
 		settings,
@@ -17559,6 +20035,21 @@ function createPlugin(options = {}) {
 			});
 			if (res.failed.length) ctx.log.warn(`cookieless-analytics: mail ${res.id} failed for ${res.failed.length} recipient(s)`);
 		},
+		async alerts(ctx) {
+			if (!ctx.storage.alerts) return;
+			await ensureHostSchema(dbFor, ctx.kv);
+			const s = await settings();
+			const res = await runAlertTick({
+				...await alertsOf(ctx),
+				kv: ctx.kv,
+				alerts: ctx.storage.alerts,
+				email: ctx.email,
+				now: now(),
+				isRemote: (site) => remoteIds().includes(site) && site !== s.siteId,
+				log: ctx.log
+			});
+			if (res.failed.length) ctx.log.warn(`cookieless-analytics: alerts for ${res.site} failed for ${res.failed.length} recipient(s)`);
+		},
 		async move(ctx) {
 			const s = await settings();
 			await runMoveJob({
@@ -17633,6 +20124,7 @@ function createPlugin(options = {}) {
 				settingsChanged: () => settings.clear()
 			})).map(([name, r]) => [name, wrap(r)])),
 			...Object.fromEntries(Object.entries(dashboards).map(([name, r]) => [name, wrap(r)])),
+			...Object.fromEntries(Object.entries(alerts).map(([name, r]) => [name, wrap(r)])),
 			...Object.fromEntries(Object.entries(shares).map(([name, r]) => [name, wrap(r)])),
 			...Object.fromEntries(Object.entries(agent).map(([name, r]) => [name, {
 				...r,

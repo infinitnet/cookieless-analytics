@@ -382,6 +382,23 @@ describe.each(["Europe/Berlin", "America/New_York"])("reports in %s", (tz) => {
 	it("expands a page regex over server rows too (not found)", async () => {
 		const n = await run("not_found", { filters: [{ dim: "page", op: "regex", values: ["^/miss"] }] });
 		expect(n.data.rows?.map((x) => x.key)).toEqual(["/missing"]);
+		expect(n.data.totals).toEqual({ hits: 2 });
+	});
+
+	it("not found totals: the hits of every row; with rows cut by the limit only a lean run (an alert check) spends the sum", async () => {
+		const counted = async (extra: { limit?: number; lean?: boolean }) => {
+			clearReportCache();
+			const sums: string[] = [];
+			const db = { ...rc.db, all: (sql: string, p: Parameters<typeof rc.db.all>[1]) => (/SUM\(h\.n\) AS hits FROM/.test(sql) && sums.push(sql), rc.db.all(sql, p)) } as typeof rc.db;
+			const r = await runReport({ ...rc, db }, { report: "not_found", query: QuerySchema.parse(RANGE), ...extra });
+			return { totals: r.data.totals, rows: r.data.rows?.length, sums: sums.length };
+		};
+		// Every row on the page: the totals are the rows' sum, no extra statement.
+		expect(await counted({})).toEqual({ totals: { hits: 3 }, rows: 2, sums: 0 });
+		expect(await counted({ lean: true })).toEqual({ totals: { hits: 3 }, rows: 2, sums: 0 });
+		// Rows cut by the limit: the Pages panel, dashboards and the agent API leave the totals out.
+		expect(await counted({ limit: 1 })).toEqual({ totals: undefined, rows: 1, sums: 0 });
+		expect(await counted({ limit: 1, lean: true })).toEqual({ totals: { hits: 3 }, rows: 1, sums: 1 });
 	});
 
 	it("keeps every statement inside the D1 parameter limit", async () => {

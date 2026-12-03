@@ -3,6 +3,7 @@
 import { browserWarnings, builtinOverride, diffRules, formatRule, orderWarnings, parseRuleLines } from "../../../src/agents/lines.ts";
 import { scopeSummary } from "../../../src/annotations/scope.ts";
 import { defaultTarget, scopesOverlap, verdictOf } from "../../../src/annotations/target.ts";
+import { ruleSentence } from "../../../src/alerts/schema.ts";
 import { dayAdd, seedDemo } from "../seed-demo.mjs";
 
 const P = new URLSearchParams(location.search);
@@ -287,6 +288,10 @@ function route(r, body) {
 	if (r === "dashboards/list") return { items: [DASH, { ...DASH, id: "bbbbbbbbbbbb", name: "Campaign launch" }], shares: {} };
 	if (r === "dashboards/get") return DASH;
 	if (r === "dashboards/email/status") return { schedule: null, provider: true };
+	if (r === "alerts/list") return { site: "main", items: ALERTS, limit: 10, provider: true };
+	if (r === "alerts/status") return { provider: true, rules: ALERTS.length, enabled: 2, firing: 1, limit: 10, dueHour: 7 };
+	if (r === "alerts/preview") return ALERT_PREVIEW;
+	if (r === "alerts/send-test") return { sent: true, to: "you@example.com" };
 	if (r === "shares/list") return { items: [{ id: "sh1", dashboard: "abcdefabcdef", label: "Team view", created: 1782000000, expires: 1790000000, password: false }] };
 	if (r === "keys/list") return { items: [{ id: "k1", label: "Reporting script", prefix: "ab12cd34", scopes: ["read:analytics", "read:search"], sites: [], created: 1782000000, expires: null, last_used: 1782800000, revoked: false }, { id: "k2", label: "Order webhook", prefix: "ef56gh78", scopes: ["write:events"], sites: [], created: 1781000000, expires: 1814000000, last_used: 1782790000, revoked: false }] };
 	if (r === "privacy/receipt") return RECEIPT;
@@ -305,6 +310,24 @@ function route(r, body) {
 	if (r.endsWith("/list")) return { items: [] };
 	return {};
 }
+
+// Alerts page: three rules of the demo site, one firing, one paused, as `alerts/list` answers.
+const alertRule = (id, name, when, extra = {}) => ({ id, site: "main", v: 1, name, enabled: true, when, cooldownDays: 0, notifyRecovery: false, created: 1781000000, updated: 1781000000, recipients: ["team@example.com", "ops@example.com"], recipientCount: 2, sentence: ruleSentence({ when }), ...extra });
+const ALERTS = [
+	alertRule("alrtaaaaaaaa", "Traffic drop", { op: "and", items: [{ signal: { report: "overview", metric: "sessions" }, window: 7, baseline: "previous", test: { of: "change_pct", cmp: "lt", value: -30 } }] }, { state: { status: "ok", since: 1781500000, checked: 1782802800 } }),
+	alertRule("alrtbbbbbbbb", "Search clicks and score", { op: "or", items: [{ signal: { report: "search_overview", metric: "clicks" }, window: 7, baseline: "previous", test: { of: "change_pct", cmp: "lt", value: -20 } }, { signal: { report: "satisfaction", metric: "score" }, window: 7, baseline: "previous", test: { of: "change_abs", cmp: "lt", value: -5 } }] }, { state: { status: "firing", since: 1782630000, checked: 1782802800, notified: 1782630000 } }),
+	alertRule("alrtcccccccc", "Recording stopped", { op: "and", items: [{ signal: { report: "overview", metric: "sessions" }, window: 1, baseline: "none", test: { of: "value", cmp: "lt", value: 1 } }] }, { enabled: false, notifyRecovery: true }),
+];
+const ALERT_PREVIEW = {
+	result: false,
+	status: "ok",
+	message: "This rule would not notify now: sessions fell 8.2%, less than the 30% of the rule.",
+	wouldNotify: false,
+	sentence: ALERTS[0].sentence,
+	statements: 10,
+	budget: 36,
+	conditions: [{ index: 0, sentence: ALERTS[0].sentence.slice(0, -1), result: false, reason: null, value: 8412, previous: 9164, tested: -8.2, unit: "percent", periods: { current: { from: "2026-06-23", to: "2026-06-29" }, baseline: { from: "2026-06-16", to: "2026-06-22" } }, floor: { base: "sessions", min: 30, current: 8412, baseline: 9164 }, through: "2026-06-29" }],
+};
 
 const RECEIPT = {
 	site: { id: "main", kind: "local" },
