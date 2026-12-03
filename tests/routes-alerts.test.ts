@@ -166,7 +166,9 @@ describe("alert routes", () => {
 		// Other sites already hold all but 3 rules of the install.
 		for (let i = 0; i < MAX_ALERTS_PER_INSTALL - 3; i++) await h.coll.put(`other${String(i).padStart(7, "0")}`, { site: `other${Math.floor(i / MAX_ALERTS_PER_SITE)}`, name: "Other" });
 		const a = await call<AlertView>("alerts/save", { rule: rule() });
+		clock += 1;
 		await call<AlertView>("alerts/save", { rule: rule({ name: "Blog" }), site: "blog" });
+		clock += 1;
 		await call<AlertView>("alerts/save", { rule: rule({ name: "Second" }) });
 		h.reset();
 		expect((await call<{ items: AlertView[] }>("alerts/list", {})).items.map((x) => x.name)).toEqual(["Traffic drop", "Second"]);

@@ -226,7 +226,7 @@ describe("release workflows", () => {
 		const floor = /^>=(\d+\.\d+\.\d+) <2$/.exec(pkg.peerDependencies.emdash ?? "")?.[1];
 		const dev = /^~(\d+\.\d+)\.\d+$/.exec(pkg.devDependencies.emdash ?? "")?.[1];
 		expect(floor).toBe("1.4.0");
-		expect(dev).toBe("1.6");
+		expect(dev).toBe("1.7");
 		for (const step of ["pnpm install --frozen-lockfile", "pnpm typecheck", "pnpm test", "pnpm build", "publint", "attw", `pnpm add -w -D emdash@${floor}`, `= "${floor}"`]) expect(ci).toContain(step);
 		// The root importer resolves the dev copy to a release of that minor.
 		const minor = (dev ?? "").replace(".", String.raw`\.`);

@@ -1,7 +1,7 @@
+import { Client } from "pg";
 import { di as usePgDriver } from "./queue-sink-BBADyvk2.mjs";
 import { PLUGIN_ID, VERSION } from "./contract.mjs";
-import { _ as resetCronTurns, a as CRON_JOBS, c as KV_CRON_OWED, d as STORAGE, f as TURN_REQUESTS, g as ensureCron, h as cronDispatcher, i as CAPABILITIES, l as PLUGIN_LABELS, m as createPlugin, n as ADMIN_WIDGETS, o as CRON_TIMEOUT_MS, p as cookielessAnalytics, r as ALLOWED_HOSTS, s as HEAVY_JOBS, t as ADMIN_PAGES, u as SAME_INVOCATION_MS } from "./src-RPGvX6_c.mjs";
-import { Client } from "pg";
+import { _ as resetCronTurns, a as CRON_JOBS, c as KV_CRON_OWED, d as STORAGE, f as TURN_REQUESTS, g as ensureCron, h as cronDispatcher, i as CAPABILITIES, l as PLUGIN_LABELS, m as createPlugin, n as ADMIN_WIDGETS, o as CRON_TIMEOUT_MS, p as cookielessAnalytics, r as ALLOWED_HOSTS, s as HEAVY_JOBS, t as ADMIN_PAGES, u as SAME_INVOCATION_MS } from "./src-9Rbm5syI.mjs";
 // src/postgres.ts
 /**
 * Runtime entry for the analytics tables on Postgres (plugin option `engine: "postgres"`): the default entry plus

@@ -1,5 +1,5 @@
-import { PLUGIN_ID, ROUTES } from "./contract.mjs";
 import { getPublicPluginApiRouteHandler } from "emdash/plugin-utils";
+import { PLUGIN_ID, ROUTES } from "./contract.mjs";
 // src/server.ts
 /**
 * In-process helper for other plugins and site code on the same EmDash install:
