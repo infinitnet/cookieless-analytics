@@ -117,7 +117,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
-    "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite": "0.6.3",
     "@testing-library/react": "^16.3.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/jsdom": "^30.0.0",
@@ -129,11 +129,11 @@
     "emdash": "~1.7.0",
     "jsdom": "^31.0.1",
     "kysely": "^0.29.0",
-    "oxc-parser": "0.161.0",
+    "oxc-parser": "0.162.0",
     "publint": "^0.3.25",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "tsdown": "0.23.8",
+    "tsdown": "0.23.10",
     "typescript": "^7.0.2",
     "vitest": "5.1.2",
     "yaml": "2.9.1"
