@@ -7,7 +7,7 @@
  * that the sync marks provisional and re-pulls. Positions are stored as `pos_sum = position * impressions`.
  */
 import { addDays } from "../core/time.js";
-import { fetchJson, getAccessToken, gscConfigured, listProperties } from "./gsc-auth.js";
+import { fetchJson, getAccessToken, gscConfigured, listProperties, tokenCached } from "./gsc-auth.js";
 import type { SearchRow, SearchSource, SiteTarget, SourceCtx } from "./types.js";
 
 export const GSC_PAGE_ROWS = 25_000;
@@ -116,4 +116,7 @@ export const google: SearchSource = {
 		return (await fetchRange(ctx, target, day, day)).days.get(day) ?? [];
 	},
 	fetchRange,
+	async signInCalls(s, now) {
+		return (await tokenCached(s, now)) ? 0 : 1;
+	},
 };

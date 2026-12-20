@@ -138,6 +138,7 @@ describe("normalizeSettings", () => {
 		expect(normalizeSettings({}).badExperienceSeconds).toBe(10);
 		expect(normalizeSettings({ longClickSeconds: 5, badExperienceSeconds: 0 })).toMatchObject({ longClickSeconds: 10, badExperienceSeconds: 1 });
 		expect(normalizeSettings({ longClickSeconds: 9999, badExperienceSeconds: 90 })).toMatchObject({ longClickSeconds: 600, badExperienceSeconds: 60 });
+		expect(normalizeSettings({ syncSubrequestBudget: 20 }).syncSubrequestBudget).toBe(25);
 	});
 
 	it("satisfactionMinMeasured: default 30, whole numbers from 10 to 500, after badExperienceSeconds", () => {

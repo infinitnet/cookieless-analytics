@@ -121,7 +121,7 @@ Keys marked Advanced sit under the closed Advanced disclosure of the section.
 | `backfillDays` | number | `90` | 1 to 490 | Older Search days to load (days): Days that Load older days on the Search page reaches back by default: the first connect of a source uses it (not on the small profile, where older days load only from Start loading), and so do the agent API and the file import, which skips older days. Google keeps about 16 months, Bing about 6 months; a longer range stops there. |
 | `searchRetentionDays` | number | `800` | 90 to 1000 | Search retention (days): Days of search rows kept. |
 | `searchSyncHours` (Advanced) | number | `6` | 1 to 24 | Search sync interval (hours): Minimum hours between provider pulls per source. |
-| `syncSubrequestBudget` (Advanced) | number | `40` | 20 to 950 | Sync request budget: Requests (provider calls, database statements, storage calls) one Search sync run may make. The Workers Free plan allows 50 per invocation, so keep 40 there; on a Paid plan (1,000) raise it, for example to 900. |
+| `syncSubrequestBudget` (Advanced) | number | `40` | 25 to 950 | Sync request budget: Requests one Search sync run may make, counted twice: provider calls against the Worker's subrequest limit (each call is 3 subrequests: two DNS lookups plus the call) and database statements plus storage calls against the D1 queries limit. The Workers Free plan allows 50 of each per invocation, so keep 40 there; on a Paid plan (1,000 D1 queries) raise it, for example to 900. |
 | `searchMaxRowsPerDay` (Advanced) | number | `5000` | 1000 to 25000 | Search rows per day: Row cap per day for the page with query breakdown. Also bounds what the SEO views can see. |
 
 ## Search connections

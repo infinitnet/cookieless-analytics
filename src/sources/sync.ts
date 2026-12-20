@@ -5,8 +5,9 @@
  * rows; an active backfill then advances. Both pull adaptive windows of days (one call per grain returns
  * every day of a window), up to three windows fetched at once, stored one after the other.
  *
- * Every fetch, database statement and KV call of the tick counts against `syncSubrequestBudget`, the
- * share of the Worker's per-invocation request limit the sync may use, and the tick stops before it
+ * Every fetch of the tick counts against the Worker's subrequest limit at `FETCH_SUBREQUESTS`, every database
+ * statement and KV call against D1's queries per invocation, each meter against `syncSubrequestBudget` (the share
+ * of those per-invocation limits the sync may use), and the tick stops before either
  * (or after 40 s), saves the cursor and schedules one `search-continue` for now plus 60 s. Rows written
  * count against the daily rows budget of `budget.ts`: a window stores only the days that fit, and once the
  * day's rows are used the walk stops and continues at the next UTC day. An active
@@ -29,9 +30,17 @@ import { type Budget, BudgetExhausted, type Http, MAPPING_FIELD, type SearchRow,
 
 export const SOURCES: Record<SourceId, SearchSource> = { google, bing };
 
-/** Default of `syncSubrequestBudget`: the Free plan allows 50 requests per invocation; the host's cron bookkeeping, settings and storage reads take the rest. */
+/** Default of `syncSubrequestBudget`: the Free plan allows 50 subrequests and 50 D1 queries per invocation; the host's cron bookkeeping, settings and storage reads take the rest. */
 export const DEFAULT_SUBREQUEST_BUDGET = 40;
-/** Requests kept for the end of a tick: the cursor, the lock release and the pair state. */
+/**
+ * Subrequests one provider call costs on Workers. EmDash's plugin `ctx.http.fetch` checks the target host
+ * before each request (and each redirect hop) by resolving it over DNS over HTTPS at cloudflare-dns.com, an
+ * A and an AAAA lookup, each a `fetch()` of its own and not cached (`validatePluginHttpTarget` calls
+ * `resolveAndValidateExternalUrlTarget`, whose resolver is `cloudflareDohResolver`, in EmDash 1.4 through 1.8),
+ * then sends the request: three subrequests. Only an IP literal host skips the lookups; every provider host is a name.
+ */
+export const FETCH_SUBREQUESTS = 3;
+/** Statements and storage calls kept for the end of a tick: the cursor, the lock release and the pair state. */
 export const END_RESERVE = 3;
 export const MAX_MS = 40_000;
 export const CONTINUE_DELAY_MS = 60_000;
@@ -156,23 +165,33 @@ const noRetry = (e: unknown) => e instanceof SourceError && (e.status === 401 ||
 /** Too many requests or a server side failure: the provider is under load, so the window shrinks and the next try waits. */
 const loadError = (e: unknown) => e instanceof SourceError && (e.status === 429 || e.status >= 500);
 
-/** `limit` requests (fetches, statements, KV calls) or `maxMs`, whichever comes first, minus `END_RESERVE`. */
+/** `limit` subrequests (a fetch at `FETCH_SUBREQUESTS`) and `limit` statements and KV calls minus `END_RESERVE`, or `maxMs`, whichever comes first. */
 export function makeBudget(now: () => number, limit = DEFAULT_SUBREQUEST_BUDGET, maxMs = MAX_MS): Budget {
 	const start = now();
 	let calls = 0;
 	let used = 0;
+	let subrequests = 0;
 	const left = () => limit - END_RESERVE - used;
+	const subrequestsLeft = () => limit - subrequests;
+	const late = () => now() - start >= maxMs;
 	const need = (n: number) => {
-		if (n > left() || now() - start >= maxMs) throw new BudgetExhausted();
+		if (n > left() || late()) throw new BudgetExhausted();
+	};
+	const needSubrequests = (n: number) => {
+		if (n > subrequestsLeft() || late()) throw new BudgetExhausted();
 	};
 	return {
 		spend() {
-			need(1);
+			needSubrequests(FETCH_SUBREQUESTS);
 			calls++;
 		},
 		need,
+		needSubrequests,
 		count(n = 1) {
 			used += n;
+		},
+		countFetch() {
+			subrequests += FETCH_SUBREQUESTS;
 		},
 		get calls() {
 			return calls;
@@ -180,8 +199,14 @@ export function makeBudget(now: () => number, limit = DEFAULT_SUBREQUEST_BUDGET,
 		get used() {
 			return used;
 		},
+		get subrequests() {
+			return subrequests;
+		},
 		get left() {
 			return left();
+		},
+		get subrequestsLeft() {
+			return subrequestsLeft();
 		},
 		limit,
 	};
@@ -201,7 +226,7 @@ export function syncRows(ctx: Pick<SyncCtx, "db" | "kv" | "now" | "settings">): 
 /** The database of `site`'s search rows. */
 const siteDb = (ctx: SyncCtx, site: string): Promise<Db> => (ctx.dbOf ? ctx.dbOf(site) : Promise.resolve(ctx.db));
 
-/** The tick's context with every fetch, statement and KV call metered against the budget. */
+/** The tick's context with every fetch (at `FETCH_SUBREQUESTS` subrequests), statement and KV call metered against the budget. */
 function metered(ctx: SyncCtx, budget: Budget): SyncCtx {
 	const c = (n = 1) => budget.count(n);
 	const { http, db, dbOf, kv } = ctx;
@@ -216,7 +241,7 @@ function metered(ctx: SyncCtx, budget: Budget): SyncCtx {
 	});
 	return {
 		...ctx,
-		http: { fetch: (url, init) => (c(), http.fetch(url, init)) },
+		http: { fetch: (url, init) => (budget.countFetch(), http.fetch(url, init)) },
 		db: count(db),
 		...(dbOf ? { dbOf: async (site: string) => count(await dbOf(site)) } : {}),
 		kv: {
@@ -230,11 +255,15 @@ function metered(ctx: SyncCtx, budget: Budget): SyncCtx {
 }
 
 /**
- * The platform's own per-invocation request limit ("Too many subrequests by single Worker invocation") is
- * not a failure of the pull: nothing of the window was stored and the cursor stays, so the work resumes on
- * the next tick exactly like an exhausted tick budget.
+ * The platform's own per-invocation limits ("Too many subrequests by single Worker invocation" for fetches,
+ * "Too many API requests by single Worker invocation" for D1 queries) met by a provider call, a stored rows
+ * comparison or a window's writes are not a failure of the pull: nothing of the window was stored and the
+ * cursor stays, so the work resumes on the next tick like an exhausted tick budget. Only those calls are
+ * wrapped. The pair state reads and writes, the cursor, the lock and `cron.schedule` are D1 queries too: one refused there makes the
+ * tick throw without a continuation, and the work resumes at the next hourly search run. Another refused read
+ * inside a pull (the rows allowance, the Bing stored days) records a failed pull that is retried.
  */
-const isPlatformLimit = (e: unknown) => e instanceof Error && /too many subrequests/i.test(e.message);
+const isPlatformLimit = (e: unknown) => e instanceof Error && /too many subrequests|too many api requests by single worker invocation/i.test(e.message);
 async function yieldOnPlatformLimit<T>(run: () => Promise<T>): Promise<T> {
 	try {
 		return await run();
@@ -275,14 +304,16 @@ const backoff = (count: number, s: Settings) => Math.min(RETRY_BASE_MS * 2 ** Ma
  * Pull `pos.cursor`..`last` of a range source (Google) in windows of `pos.win` days, storing each window
  * whole and moving `pos.cursor` (then calling `stored`, which persists it) only after it is stored, so a
  * crash resumes cleanly. Up to `FETCH_PARALLEL` windows are fetched at once when the budget has room for
- * all of them; writes stay in order. Rethrows `BudgetExhausted` and provider errors with `pos.win` set
- * to the window size to use next.
+ * all of them; a one day window goes alone, since it cannot shrink when a batch does not fit. Writes stay
+ * in order. Rethrows `BudgetExhausted` and provider errors with `pos.win` set to the window size to use next.
  */
 async function pullRange(ctx: SyncCtx, p: Pair, src: SearchSource, budget: Budget, rows: SyncRows, today: string, pos: { cursor: string; win: number }, last: string, stored: (rows: number) => Promise<void>, pace: { perDay?: number } = {}): Promise<void> {
 	const fetchRange = src.fetchRange;
 	if (!fetchRange) return;
-	// A window costs one call per grain, the stored rows count (and a comparison per 400,000 characters of rows of stored days), its writes (at least two statements), the cursor save and the rows charge.
-	const perWindow = GSC_GRAINS.length + 5;
+	// A window costs one call per grain at `FETCH_SUBREQUESTS` subrequests (a batch adds the access token refresh when none is cached; parallel
+	// windows share it), and the stored rows count (and a comparison per 400,000 characters of rows of stored days), its writes (at least two statements),
+	// the cursor save and the rows charge.
+	const perWindow = 5;
 	while (pos.cursor <= last) {
 		const a = await rows.allowance();
 		if (a.paused) throw new RowsPaused(a.resumeAt ?? nextUtcDay(ctx.now()));
@@ -290,8 +321,10 @@ async function pullRange(ctx: SyncCtx, p: Pair, src: SearchSource, budget: Budge
 		let room = Math.floor(a.left / (ROWS_PER_INSERT * (pace.perDay ?? ctx.settings.searchMaxRowsPerDay)));
 		if (room < 1 && (pace.perDay === undefined || a.used === 0)) room = 1;
 		if (room < 1) throw new RowsPaused(nextUtcDay(ctx.now()));
+		const signIn = (await src.signInCalls?.(ctx.settings, ctx.now())) ?? 0;
+		const batchSubrequests = (windows: number) => (windows * GSC_GRAINS.length + signIn) * FETCH_SUBREQUESTS;
 		const ranges: Array<[string, string]> = [];
-		for (let from = pos.cursor; from <= last && room > 0 && ranges.length < FETCH_PARALLEL && (ranges.length + 1) * perWindow <= budget.left; ) {
+		for (let from = pos.cursor; from <= last && room > 0 && ranges.length < (pos.win > 1 ? FETCH_PARALLEL : 1) && (ranges.length + 1) * perWindow <= budget.left && batchSubrequests(ranges.length + 1) <= budget.subrequestsLeft; ) {
 			const to = lesser(addDays(from, Math.min(pos.win, room) - 1), last);
 			ranges.push([from, to]);
 			room -= daysBetween(from, to);
@@ -299,13 +332,14 @@ async function pullRange(ctx: SyncCtx, p: Pair, src: SearchSource, budget: Budge
 		}
 		if (!ranges.length) throw new BudgetExhausted();
 		const usedBefore = budget.used;
+		const subrequestsBefore = budget.subrequests;
 		let grown = false;
 		const results = await Promise.allSettled(ranges.map(([from, to]) => yieldOnPlatformLimit(() => fetchRange(sourceCtx(ctx, budget), p.target, from, to))));
 		for (const [i, r] of results.entries()) {
 			if (r.status === "rejected") {
 				const e = r.reason;
-				// A window that did not fit although the tick had half its budget left, or that met a provider under load, shrinks.
-				if ((e instanceof BudgetExhausted && usedBefore <= budget.limit / 2) || loadError(e)) pos.win = Math.max(1, Math.floor(pos.win / 2));
+				// A window that did not fit although the tick had half its budget left on both meters, or that met a provider under load, shrinks.
+				if ((e instanceof BudgetExhausted && usedBefore <= budget.limit / 2 && subrequestsBefore <= budget.limit / 2) || loadError(e)) pos.win = Math.max(1, Math.floor(pos.win / 2));
 				throw e;
 			}
 			const { days, largest } = r.value;
@@ -391,6 +425,9 @@ async function runWindowPair(ctx: SyncCtx, p: Pair, src: SearchSource & Required
 	try {
 		const a = await rows.allowance();
 		if (a.paused) throw new RowsPaused(a.resumeAt ?? nextUtcDay(ctx.now()));
+		// The whole pull or none of it: its calls at `FETCH_SUBREQUESTS`, then the stored days read, one comparison, at least two write statements and the state save.
+		budget.needSubrequests((src.windowCalls?.(ctx.settings) ?? 1) * FETCH_SUBREQUESTS);
+		budget.need(5);
 		const days = await yieldOnPlatformLimit(() => src.fetchWindow(sourceCtx(ctx, budget), p.target));
 		// Without a backfill only the sync window is stored; a backfill (the first connect, or Start) reaches back to its start.
 		const floor = addDays(today, -ctx.settings.searchRetentionDays);
@@ -492,8 +529,10 @@ async function lock(kv: KvLike, now: number): Promise<boolean> {
 
 export interface TickResult {
 	calls: number;
-	/** Requests metered: fetches, statements and KV calls of the tick. */
+	/** Statements and KV calls of the tick (D1 queries). */
 	used: number;
+	/** Subrequests of the tick's fetches, at `FETCH_SUBREQUESTS` per fetch. */
+	subrequests: number;
 	/** Rows written to `ca_search_daily` by the tick (charged to the daily rows budget). */
 	rows: number;
 	/** The daily rows budget is used: the walk waits until this time (ms). */
@@ -512,7 +551,7 @@ export interface TickResult {
 export async function runSearchTick(outer: SyncCtx, opts: { only?: { site: string; source?: SourceId }; continueAs?: string } = {}): Promise<TickResult> {
 	const budget = makeBudget(outer.now, outer.settings.syncSubrequestBudget);
 	const ctx = metered(outer, budget);
-	if (!(await lock(ctx.kv, ctx.now()))) return { calls: 0, used: budget.used, rows: 0, pairs: [], done: false, continued: false, busy: true };
+	if (!(await lock(ctx.kv, ctx.now()))) return { calls: 0, used: budget.used, subrequests: budget.subrequests, rows: 0, pairs: [], done: false, continued: false, busy: true };
 	const rows = syncRows(ctx);
 	let paused: number | null = null;
 	const today = dayInZone(Math.floor(ctx.now() / 1000), ctx.settings.siteTimezone);
@@ -553,5 +592,5 @@ export async function runSearchTick(outer: SyncCtx, opts: { only?: { site: strin
 		await ctx.cron.schedule(opts.continueAs ?? CONTINUE_JOBS[0], { schedule: new Date(at).toISOString() });
 		continued = true;
 	}
-	return { calls: budget.calls, used: budget.used, rows: rows.charged, pairs: walked, done, continued, ...(paused !== null ? { pausedUntil: paused } : {}) };
+	return { calls: budget.calls, used: budget.used, subrequests: budget.subrequests, rows: rows.charged, pairs: walked, done, continued, ...(paused !== null ? { pausedUntil: paused } : {}) };
 }

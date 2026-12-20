@@ -141,7 +141,7 @@ Each database has its own 10 GB, writer, storage budget and write guard. Backgro
 | `capacityProfile` | `standard` | Storage budget, requests per background run, summary caps, write guard. |
 | `storageBudgetMb` | `0` | Space for the analytics tables in MB; 0 is the profile's default. See [Storage budget](#storage-budget). |
 | `rawRetentionDays` | `760` | Days of detailed rows kept; shortens by itself when the budget is reached. See [Retention](Retention). |
-| `syncSubrequestBudget` | `40` | Requests one Search sync run may make. Keep 40 on Free; about 900 on Paid. |
+| `syncSubrequestBudget` | `40` | Requests one Search sync run may make, on each of two meters: subrequests (a provider call is 3) and D1 queries. Keep 40 on Free; about 900 on Paid. |
 
 ## Gotchas
 

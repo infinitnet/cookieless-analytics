@@ -92,6 +92,9 @@ export function windowRows(totals: ReadonlyArray<Record<string, unknown>>, queri
 	return out;
 }
 
+/** Calls of one window pull. */
+export const BING_WINDOW_CALLS = 3;
+
 /** The whole Bing window of a site: three calls, rows by day. */
 export async function fetchWindow(ctx: SourceCtx, target: SiteTarget): Promise<Map<string, SearchRow[]>> {
 	const site = { siteUrl: target.property };
@@ -180,4 +183,6 @@ export const bing: SearchSource = {
 		return (await fetchWindow(ctx, target)).get(day) ?? [];
 	},
 	fetchWindow,
+	// OAuth adds one token refresh on a fresh isolate.
+	windowCalls: (s) => BING_WINDOW_CALLS + (s.bingAuth === "oauth" ? 1 : 0),
 };

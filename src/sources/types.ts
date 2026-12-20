@@ -22,22 +22,33 @@ export interface Http {
 }
 
 /**
- * One tick's request budget. The Worker's per-invocation request limit counts every outbound
- * fetch, database statement and KV call, so the tick meters all three (`count()`, done by the wrappers
- * of `runSearchTick`) against one limit (`syncSubrequestBudget`) plus a 40 s clock. `spend()` checks
- * room for one provider call and counts it as a call; `need(n)` checks room for `n` more requests
- * (a window's writes before they start). Both throw `BudgetExhausted` instead of passing the limit.
+ * One tick's request budget. A Worker invocation has two per-invocation limits the sync spends from: the
+ * subrequest limit, which counts every outbound fetch (one provider call is `FETCH_SUBREQUESTS` of them: the
+ * host's two DNS lookups plus the call), and D1's queries per invocation, which counts every database statement
+ * and plugin storage call (storage lives in D1). The tick meters both (`countFetch()` and `count()`, done by the
+ * wrappers of `runSearchTick`), each against `syncSubrequestBudget`, plus a 40 s clock. `spend()` checks room
+ * for one provider call and counts it as a call; `need(n)` checks room for `n` more statements or storage calls
+ * (a window's writes before they start), `needSubrequests(n)` for `n` more subrequests. All throw
+ * `BudgetExhausted` instead of passing the limit.
  */
 export interface Budget {
 	spend(): void;
 	need(n: number): void;
+	needSubrequests(n: number): void;
+	/** Counts `n` statements or storage calls. */
 	count(n?: number): void;
+	/** Counts one provider fetch at its subrequest cost. */
+	countFetch(): void;
 	/** Provider API calls made. */
 	readonly calls: number;
-	/** Requests metered (fetches, statements, KV calls). */
+	/** Statements and storage calls metered. */
 	readonly used: number;
-	/** Requests still allowed before the end-of-tick reserve. */
+	/** Subrequests of the fetches metered. */
+	readonly subrequests: number;
+	/** Statements and storage calls still allowed before the end-of-tick reserve. */
 	readonly left: number;
+	/** Subrequests still allowed. */
+	readonly subrequestsLeft: number;
 	readonly limit: number;
 }
 export class BudgetExhausted extends Error {}
@@ -97,6 +108,10 @@ export interface SearchSource {
 	fetchRange?(ctx: SourceCtx, target: SiteTarget, from: string, to: string): Promise<{ days: Map<string, SearchRow[]>; largest: number }>;
 	/** Providers without a date range (Bing): every returned day in one pull; the sync stores each of them. */
 	fetchWindow?(ctx: SourceCtx, target: SiteTarget): Promise<Map<string, SearchRow[]>>;
+	/** Provider calls of one `fetchWindow` pull without retries, a sign-in included, so a tick starts it only with room for all of them. */
+	windowCalls?(settings: Settings): number;
+	/** Sign-in requests the next pull makes first (0 with a cached token), so a tick plans room for them. */
+	signInCalls?(settings: Settings, now: number): Promise<number>;
 }
 
 /** Mapping field of each provider in settings and in a client site record. */

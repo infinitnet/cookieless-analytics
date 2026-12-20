@@ -2,10 +2,10 @@ import { PluginRouteError, after, definePlugin, getPluginSettings, pluginRespons
 import { getDb } from "emdash/runtime";
 import { z } from "zod";
 import { LINK_EVENTS, PLUGIN_ID, PRODUCT_NAME, ROUTES, SID_RE, VERSION, isPassiveEvent } from "./contract.mjs";
-import { $ as runChunk, $i as randomId, $n as SyncRows, $r as setPluginFacts, $t as storedThrough, Ai as isoDay, An as FunnelStepsSchema, Ar as compileSafeRegex, At as revenue, B as normalizeUrl, Bi as dayInZone, Bn as REVENUE_VALUE_RE, Bt as CUBE_SEG, C as registry, Ci as workerEnv, Cn as entryProp, Ct as journeysUnavailable, Di as docObject, Dn as DIM_NAMES, Dr as organicScope, Dt as currencyOf, E as drops, Ei as docJson, En as validateFilters, Er as lowSampleLine, Et as currencyList, F as classifyChannel, Fi as upsertChanged, Fn as OPS, Fr as isPath, Ft as withRevenue, G as dailyRowsApply, Gi as previousPeriod, Gn as chargeCopyRows, Gr as eachDatabase, Gt as clearScanCache, H as KV_WRITE_BUDGET, Hi as eachDay, Hn as TRAFFIC_DIMS, Hr as isCurrency, I as CLICK_IDS, Ii as visitDayKey, In as PROP_KEY_RE, Ir as isReservedEvent, It as bucketSeries$1, J as KV_DELETE_ROWS, Ji as samePeriodLastYear, Jn as nextUtcMidnight, Jr as factsDb, Jt as planFilters, Ki as saltBoundary, Kn as copiedToday, Kr as eachTarget, L as UTM_KEYS, Li as chunk, Ln as QuerySchema, Lr as isSid, Lt as resolveGranularity, M as BUILTIN_CHANNEL_RULES, Mi as paramRows, Mn as LINK_BY, Mr as OID_RE, Mt as revenueOrders, Ni as q, Nn as NEGATED, Nr as cleanProps, Nt as revenuePlan, O as MAX_DOC_BYTES, Oi as docPut, On as FUNNEL_MODES, Or as parseLinkRules, Ot as hasRevenue, P as buildChannelRules, Pi as textMatch, Pn as NUM_OPS, Pr as isEventName, Pt as revenueSeries, Q as rawFromDay, Qn as SYNC_BUDGET, Qr as pluginFactsOrNull, Qt as storedSessions, R as cleanHost, Ri as ident, Rn as REVENUE_BREAKDOWN_DIMS, Rr as validateIngest, Rt as timeseries, S as proxyHashOf, Si as isD1, Sn as entryCols, Sr as SATISFACTION_CAVEAT, St as journeysFromSummary, T as siteView, Ti as dayInt, Tn as inList, Tr as conflictsWithScope, Tt as WITH_REVENUE, U as budgetState, Ui as hourInZone, Un as unionAllChunked, Ur as normalizeCurrency, Ut as behindNotice, Vi as daysBetween, Vn as SEARCH_DIMS, Vr as formatAmount, W as budgetTargetOf, Wi as lastClosedDay, Wn as COPY_DAY_ROWS, Wr as roundMinor, Wt as clearOpenDays, X as clearEstimateDay, Xi as base64url, Xn as PROVIDER_DAYS, Xr as missingDb, Xt as readSummary, Y as cleanSalts, Yi as zonedToEpoch, Yn as KV_SYNC_ROWS, Yr as factsTargets, Z as effectiveRawDays, Zi as getOrCreateSalt, Zn as RowsPaused, Zt as splitRange, _ as linkedHosts, _i as isOwnDatabase, _n as TRUE, _r as parseSiteSearchParams, _t as linksPlan, ai as fromPg, an as keysIn, ar as SOURCE_IDS, at as KV_WATERMARK, b as markHostSeen, bi as selfCheck, bn as compileTraffic, br as POGO_DEFINITION, bt as journeyPaths, c as ClientSiteSchema, ci as pgScope, cn as ratio, cr as DEFAULT_SETTINGS, ct as SUMMARY_DIMS, d as SITE_ID_RE, dn as sessionBreakdown, dr as budgetMb, dt as rollupDay, ea as sha256, ei as stateKv, en as DURATION_MS, er as backfillRange, et as runRetention, f as SITE_KEY_RE, fi as SCHEMA_VERSION, fr as budgetRange, ft as runRevenue, g as invalidateRegistry, gi as ensureSchemaOnce, gn as QueryError, gr as normalizeSettings, gt as linksFromSummary, h as hostnameOf, hi as ensureSchema, hn as visitDays, hr as d1CapMb, ht as links, i as ingestStatus, ii as INGEST_STATEMENT_MS, in as hitJoin, ir as MAPPING_FIELD, it as KV_ROLLUP_CURSOR, j as isActive$1, ji as likeEscape, jn as GoalSchema, jr as validateSafeRegex, jt as revenueBreakdown, k as readVisits, ki as docRead, kn as FilterSchema, kr as publicNames, kt as metaOf, l as HOST_SEEN_PREFIX, li as pgStatementLimit, ln as refundDim, lr as HOST_FORM_POINTER, lt as counted$1, m as bindSite, mi as TABLES$1, mn as sessionWhere, mr as cachedSettings, mt as sitesOfDay, na as truncateIp, nn as annotationsIn, nr as utcDay, nt as CUBE_CAP, o as routedSink, oi as isHyperdrive, or as SourceError, ot as OTHER, p as SiteField$1, pi as SCHEMA_VERSION_KEY, pn as sessionTotals, pr as budgetWarning, pt as runRollup, q as KV_CURSOR, qi as saltDay, qn as copyRowsLeft, qr as ensureHostSchema, qt as openDay, ra as vkey, ri as queryCacheOn, rn as bounceRate, rr as BudgetExhausted, rt as KV_REVENUE_CURSOR, si as pgOwnScope, sn as num$4, sr as ThrottledError, st as SEGS, ta as timingSafeEqual, ti as statePrefix, tn as ORDER_SUMS, tr as nextUtcDay, tt as sitesInTables, u as LINKED_HOSTS_KEY, ui as redact, un as round, ur as PROFILES, ut as dayStatements, v as linkedHostsOf, vi as schemaVersion, vn as and, vr as settingsSchema, vt as JOURNEY_SESSION_CAP, w as siteProblem, wi as LIKE_ESCAPE, wn as goalPredicate, wr as SATISFACTION_REPORTS, wt as REVENUE_REPORTS, x as newSiteKey, xi as fromD1, xn as entriesOf, xr as SATISFACTION_BY, xt as journeyPrev, y as loadSites, yi as fromKysely, yn as compileSearch, yr as LOW_SAMPLE, yt as journeyNext, zi as addDays, zn as REVENUE_DIMS, zr as validateRevenue, zt as weekStart } from "./queue-sink-BBADyvk2.mjs";
-import { A as AGENT_CATEGORIES, C as proxySecretOk, D as classifyUa, E as parseToken, O as createClassifier, S as newProxySecret, T as hashSecret, _ as sinkOf, a as scriptBody, b as siteSetting, d as bump, f as forwardedFacts, g as requestInfo, i as middlewareLiveAt, j as compileUserRules, k as AGENTS, m as recordClientEvent, o as AGENT_RULES_KEY, p as orderHitId, r as currentAudience, s as resetStoredAgentRules, t as MW_SEEN_KEY, u as MAX_RECORD_BYTES, v as parseUa, w as generateToken, x as PROXY_KEY_HEADER, y as uaNorm } from "./middleware-core-DgA1KRUp.mjs";
-import { a as runRollupReport, c as notFound$1, l as pages, n as ROLLUP_REPORTS, o as entryPages, r as rawOnly, s as exitPages, t as RAW_ONLY, u as overview } from "./rollup-CT9vE9D5.mjs";
-import { i as parseOptions, n as allowedHostsFor, r as engineOf, t as BINDING_RE } from "./config-CNkf1KNg.mjs";
+import { $ as runChunk, $i as randomId, $n as SyncRows, $r as setPluginFacts, $t as storedThrough, Ai as isoDay, An as FunnelStepsSchema, Ar as compileSafeRegex, At as revenue, B as normalizeUrl, Bi as dayInZone, Bn as REVENUE_VALUE_RE, Bt as CUBE_SEG, C as registry, Ci as workerEnv, Cn as entryProp, Ct as journeysUnavailable, Di as docObject, Dn as DIM_NAMES, Dr as organicScope, Dt as currencyOf, E as drops, Ei as docJson, En as validateFilters, Er as lowSampleLine, Et as currencyList, F as classifyChannel, Fi as upsertChanged, Fn as OPS, Fr as isPath, Ft as withRevenue, G as dailyRowsApply, Gi as previousPeriod, Gn as chargeCopyRows, Gr as eachDatabase, Gt as clearScanCache, H as KV_WRITE_BUDGET, Hi as eachDay, Hn as TRAFFIC_DIMS, Hr as isCurrency, I as CLICK_IDS, Ii as visitDayKey, In as PROP_KEY_RE, Ir as isReservedEvent, It as bucketSeries$1, J as KV_DELETE_ROWS, Ji as samePeriodLastYear, Jn as nextUtcMidnight, Jr as factsDb, Jt as planFilters, Ki as saltBoundary, Kn as copiedToday, Kr as eachTarget, L as UTM_KEYS, Li as chunk, Ln as QuerySchema, Lr as isSid, Lt as resolveGranularity, M as BUILTIN_CHANNEL_RULES, Mi as paramRows, Mn as LINK_BY, Mr as OID_RE, Mt as revenueOrders, Ni as q, Nn as NEGATED, Nr as cleanProps, Nt as revenuePlan, O as MAX_DOC_BYTES, Oi as docPut, On as FUNNEL_MODES, Or as parseLinkRules, Ot as hasRevenue, P as buildChannelRules, Pi as textMatch, Pn as NUM_OPS, Pr as isEventName, Pt as revenueSeries, Q as rawFromDay, Qn as SYNC_BUDGET, Qr as pluginFactsOrNull, Qt as storedSessions, R as cleanHost, Ri as ident, Rn as REVENUE_BREAKDOWN_DIMS, Rr as validateIngest, Rt as timeseries, S as proxyHashOf, Si as isD1, Sn as entryCols, Sr as SATISFACTION_CAVEAT, St as journeysFromSummary, T as siteView, Ti as dayInt, Tn as inList, Tr as conflictsWithScope, Tt as WITH_REVENUE, U as budgetState, Ui as hourInZone, Un as unionAllChunked, Ur as normalizeCurrency, Ut as behindNotice, Vi as daysBetween, Vn as SEARCH_DIMS, Vr as formatAmount, W as budgetTargetOf, Wi as lastClosedDay, Wn as COPY_DAY_ROWS, Wr as roundMinor, Wt as clearOpenDays, X as clearEstimateDay, Xi as base64url, Xn as PROVIDER_DAYS, Xr as missingDb, Xt as readSummary, Y as cleanSalts, Yi as zonedToEpoch, Yn as KV_SYNC_ROWS, Yr as factsTargets, Z as effectiveRawDays, Zi as getOrCreateSalt, Zn as RowsPaused, Zt as splitRange, _ as linkedHosts, _i as isOwnDatabase, _n as TRUE, _r as parseSiteSearchParams, _t as linksPlan, ai as fromPg, an as keysIn, ar as SOURCE_IDS, at as KV_WATERMARK, b as markHostSeen, bi as selfCheck, bn as compileTraffic, br as POGO_DEFINITION, bt as journeyPaths, c as ClientSiteSchema, ci as pgScope, cn as ratio, cr as DEFAULT_SETTINGS, ct as SUMMARY_DIMS, d as SITE_ID_RE, dn as sessionBreakdown, dr as budgetMb, dt as rollupDay, ea as sha256, ei as stateKv, en as DURATION_MS, er as backfillRange, et as runRetention, f as SITE_KEY_RE, fi as SCHEMA_VERSION, fr as budgetRange, ft as runRevenue, g as invalidateRegistry, gi as ensureSchemaOnce, gn as QueryError, gr as normalizeSettings, gt as linksFromSummary, h as hostnameOf, hi as ensureSchema, hn as visitDays, hr as d1CapMb, ht as links, i as ingestStatus, ii as INGEST_STATEMENT_MS, in as hitJoin, ir as MAPPING_FIELD, it as KV_ROLLUP_CURSOR, j as isActive$1, ji as likeEscape, jn as GoalSchema, jr as validateSafeRegex, jt as revenueBreakdown, k as readVisits, ki as docRead, kn as FilterSchema, kr as publicNames, kt as metaOf, l as HOST_SEEN_PREFIX, li as pgStatementLimit, ln as refundDim, lr as HOST_FORM_POINTER, lt as counted$1, m as bindSite, mi as TABLES$1, mn as sessionWhere, mr as cachedSettings, mt as sitesOfDay, na as truncateIp, nn as annotationsIn, nr as utcDay, nt as CUBE_CAP, o as routedSink, oi as isHyperdrive, or as SourceError, ot as OTHER, p as SiteField$1, pi as SCHEMA_VERSION_KEY, pn as sessionTotals, pr as budgetWarning, pt as runRollup, q as KV_CURSOR, qi as saltDay, qn as copyRowsLeft, qr as ensureHostSchema, qt as openDay, ra as vkey, ri as queryCacheOn, rn as bounceRate, rr as BudgetExhausted, rt as KV_REVENUE_CURSOR, si as pgOwnScope, sn as num$4, sr as ThrottledError, st as SEGS, ta as timingSafeEqual, ti as statePrefix, tn as ORDER_SUMS, tr as nextUtcDay, tt as sitesInTables, u as LINKED_HOSTS_KEY, ui as redact, un as round, ur as PROFILES, ut as dayStatements, v as linkedHostsOf, vi as schemaVersion, vn as and, vr as settingsSchema, vt as JOURNEY_SESSION_CAP, w as siteProblem, wi as LIKE_ESCAPE, wn as goalPredicate, wr as SATISFACTION_REPORTS, wt as REVENUE_REPORTS, x as newSiteKey, xi as fromD1, xn as entriesOf, xr as SATISFACTION_BY, xt as journeyPrev, y as loadSites, yi as fromKysely, yn as compileSearch, yr as LOW_SAMPLE, yt as journeyNext, zi as addDays, zn as REVENUE_DIMS, zr as validateRevenue, zt as weekStart } from "./queue-sink-330c991e.mjs";
+import { A as AGENT_CATEGORIES, C as proxySecretOk, D as classifyUa, E as parseToken, O as createClassifier, S as newProxySecret, T as hashSecret, _ as sinkOf, a as scriptBody, b as siteSetting, d as bump, f as forwardedFacts, g as requestInfo, i as middlewareLiveAt, j as compileUserRules, k as AGENTS, m as recordClientEvent, o as AGENT_RULES_KEY, p as orderHitId, r as currentAudience, s as resetStoredAgentRules, t as MW_SEEN_KEY, u as MAX_RECORD_BYTES, v as parseUa, w as generateToken, x as PROXY_KEY_HEADER, y as uaNorm } from "./middleware-core-85c0d2b3.mjs";
+import { a as runRollupReport, c as notFound$1, l as pages, n as ROLLUP_REPORTS, o as entryPages, r as rawOnly, s as exitPages, t as RAW_ONLY, u as overview } from "./rollup-459d4c4f.mjs";
+import { i as parseOptions, n as allowedHostsFor, r as engineOf, t as BINDING_RE } from "./config-87e0e24e.mjs";
 /** Accepted clock skew of a `ts` in the future. */
 const FUTURE_SKEW_S = 60;
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -395,6 +395,11 @@ const OAUTH_KV = "search:oauth";
 const OAUTH_TTL_MS = 6e5;
 const EARLY_MS$1 = 6e4;
 const tokens$1 = /* @__PURE__ */ new Map();
+/**
+* Refreshes in flight per `http` (one per invocation: a Worker must not await another request's I/O), so windows
+* fetched at once share one token request instead of one each.
+*/
+let pending = /* @__PURE__ */ new WeakMap();
 function serviceAccount(json) {
 	try {
 		const sa = JSON.parse(json);
@@ -471,15 +476,36 @@ function cacheToken(key, body, nowMs) {
 	});
 	return t.access_token;
 }
+/** The token cache key: the mode and a hash of the credential. */
+async function tokenKey(s) {
+	const cred = s.gscAuth === "service_account" ? s.gscServiceAccount : `${s.gscClientId}\n${s.gscRefreshToken}`;
+	return `${s.gscAuth}:${hex$2(await sha256(cred))}`;
+}
+/** Whether `getAccessToken` answers without a sign-in request at `nowMs` (a cached token, or no credentials, which fail before any request). */
+async function tokenCached(s, nowMs) {
+	if (!gscConfigured(s)) return true;
+	const hit = tokens$1.get(await tokenKey(s));
+	return !!hit && hit.exp > nowMs;
+}
 /** A valid access token for the configured mode. */
 async function getAccessToken(ctx) {
 	const s = ctx.settings;
 	const nowMs = ctx.now?.() ?? Date.now();
 	if (!gscConfigured(s)) throw new SourceError(401, "Google Search Console is not connected.");
-	const cred = s.gscAuth === "service_account" ? s.gscServiceAccount : `${s.gscClientId}\n${s.gscRefreshToken}`;
-	const key = `${s.gscAuth}:${hex$2(await sha256(cred))}`;
+	const key = await tokenKey(s);
 	const hit = tokens$1.get(key);
 	if (hit && hit.exp > nowMs) return hit.token;
+	let inFlight = pending.get(ctx.http);
+	if (!inFlight) pending.set(ctx.http, inFlight = /* @__PURE__ */ new Map());
+	const running = inFlight.get(key);
+	if (running) return running;
+	const own = inFlight;
+	const request = refreshToken(ctx, key, nowMs).finally(() => own.delete(key));
+	own.set(key, request);
+	return request;
+}
+async function refreshToken(ctx, key, nowMs) {
+	const s = ctx.settings;
 	if (s.gscAuth === "service_account") {
 		const sa = serviceAccount(s.gscServiceAccount);
 		let assertion;
@@ -861,7 +887,8 @@ const bing = {
 	async fetchDay(ctx, target, day) {
 		return (await fetchWindow(ctx, target)).get(day) ?? [];
 	},
-	fetchWindow
+	fetchWindow,
+	windowCalls: (s) => 3 + (s.bingAuth === "oauth" ? 1 : 0)
 };
 // src/sources/gsc.ts
 /**
@@ -993,7 +1020,10 @@ const google = {
 	async fetchDay(ctx, target, day) {
 		return (await fetchRange(ctx, target, day, day)).days.get(day) ?? [];
 	},
-	fetchRange
+	fetchRange,
+	async signInCalls(s, now) {
+		return await tokenCached(s, now) ? 0 : 1;
+	}
 };
 // src/sources/page-key.ts
 /**
@@ -1320,23 +1350,33 @@ const message = (e) => {
 const noRetry = (e) => e instanceof SourceError && (e.status === 401 || e.status === 403);
 /** Too many requests or a server side failure: the provider is under load, so the window shrinks and the next try waits. */
 const loadError = (e) => e instanceof SourceError && (e.status === 429 || e.status >= 500);
-/** `limit` requests (fetches, statements, KV calls) or `maxMs`, whichever comes first, minus `END_RESERVE`. */
+/** `limit` subrequests (a fetch at `FETCH_SUBREQUESTS`) and `limit` statements and KV calls minus `END_RESERVE`, or `maxMs`, whichever comes first. */
 function makeBudget(now, limit = 40, maxMs = MAX_MS) {
 	const start = now();
 	let calls = 0;
 	let used = 0;
+	let subrequests = 0;
 	const left = () => limit - 3 - used;
+	const subrequestsLeft = () => limit - subrequests;
+	const late = () => now() - start >= maxMs;
 	const need = (n) => {
-		if (n > left() || now() - start >= maxMs) throw new BudgetExhausted();
+		if (n > left() || late()) throw new BudgetExhausted();
+	};
+	const needSubrequests = (n) => {
+		if (n > subrequestsLeft() || late()) throw new BudgetExhausted();
 	};
 	return {
 		spend() {
-			need(1);
+			needSubrequests(3);
 			calls++;
 		},
 		need,
+		needSubrequests,
 		count(n = 1) {
 			used += n;
+		},
+		countFetch() {
+			subrequests += 3;
 		},
 		get calls() {
 			return calls;
@@ -1344,8 +1384,14 @@ function makeBudget(now, limit = 40, maxMs = MAX_MS) {
 		get used() {
 			return used;
 		},
+		get subrequests() {
+			return subrequests;
+		},
 		get left() {
 			return left();
+		},
+		get subrequestsLeft() {
+			return subrequestsLeft();
 		},
 		limit
 	};
@@ -1361,7 +1407,7 @@ function syncRows(ctx) {
 }
 /** The database of `site`'s search rows. */
 const siteDb = (ctx, site) => ctx.dbOf ? ctx.dbOf(site) : Promise.resolve(ctx.db);
-/** The tick's context with every fetch, statement and KV call metered against the budget. */
+/** The tick's context with every fetch (at `FETCH_SUBREQUESTS` subrequests), statement and KV call metered against the budget. */
 function metered(ctx, budget) {
 	const c = (n = 1) => budget.count(n);
 	const { http, db, dbOf, kv } = ctx;
@@ -1376,7 +1422,7 @@ function metered(ctx, budget) {
 	});
 	return {
 		...ctx,
-		http: { fetch: (url, init) => (c(), http.fetch(url, init)) },
+		http: { fetch: (url, init) => (budget.countFetch(), http.fetch(url, init)) },
 		db: count(db),
 		...dbOf ? { dbOf: async (site) => count(await dbOf(site)) } : {},
 		kv: {
@@ -1389,11 +1435,15 @@ function metered(ctx, budget) {
 	};
 }
 /**
-* The platform's own per-invocation request limit ("Too many subrequests by single Worker invocation") is
-* not a failure of the pull: nothing of the window was stored and the cursor stays, so the work resumes on
-* the next tick exactly like an exhausted tick budget.
+* The platform's own per-invocation limits ("Too many subrequests by single Worker invocation" for fetches,
+* "Too many API requests by single Worker invocation" for D1 queries) met by a provider call, a stored rows
+* comparison or a window's writes are not a failure of the pull: nothing of the window was stored and the
+* cursor stays, so the work resumes on the next tick like an exhausted tick budget. Only those calls are
+* wrapped. The pair state reads and writes, the cursor, the lock and `cron.schedule` are D1 queries too: one refused there makes the
+* tick throw without a continuation, and the work resumes at the next hourly search run. Another refused read
+* inside a pull (the rows allowance, the Bing stored days) records a failed pull that is retried.
 */
-const isPlatformLimit = (e) => e instanceof Error && /too many subrequests/i.test(e.message);
+const isPlatformLimit = (e) => e instanceof Error && /too many subrequests|too many api requests by single worker invocation/i.test(e.message);
 async function yieldOnPlatformLimit(run) {
 	try {
 		return await run();
@@ -1439,21 +1489,23 @@ const backoff = (count, s) => Math.min(RETRY_BASE_MS * 2 ** Math.max(0, count - 
 * Pull `pos.cursor`..`last` of a range source (Google) in windows of `pos.win` days, storing each window
 * whole and moving `pos.cursor` (then calling `stored`, which persists it) only after it is stored, so a
 * crash resumes cleanly. Up to `FETCH_PARALLEL` windows are fetched at once when the budget has room for
-* all of them; writes stay in order. Rethrows `BudgetExhausted` and provider errors with `pos.win` set
-* to the window size to use next.
+* all of them; a one day window goes alone, since it cannot shrink when a batch does not fit. Writes stay
+* in order. Rethrows `BudgetExhausted` and provider errors with `pos.win` set to the window size to use next.
 */
 async function pullRange(ctx, p, src, budget, rows, today, pos, last, stored, pace = {}) {
 	const fetchRange = src.fetchRange;
 	if (!fetchRange) return;
-	const perWindow = GSC_GRAINS.length + 5;
+	const perWindow = 5;
 	while (pos.cursor <= last) {
 		const a = await rows.allowance();
 		if (a.paused) throw new RowsPaused(a.resumeAt ?? nextUtcDay(ctx.now()));
 		let room = Math.floor(a.left / (2 * (pace.perDay ?? ctx.settings.searchMaxRowsPerDay)));
 		if (room < 1 && (pace.perDay === void 0 || a.used === 0)) room = 1;
 		if (room < 1) throw new RowsPaused(nextUtcDay(ctx.now()));
+		const signIn = await src.signInCalls?.(ctx.settings, ctx.now()) ?? 0;
+		const batchSubrequests = (windows) => (windows * GSC_GRAINS.length + signIn) * 3;
 		const ranges = [];
-		for (let from = pos.cursor; from <= last && room > 0 && ranges.length < 3 && (ranges.length + 1) * perWindow <= budget.left;) {
+		for (let from = pos.cursor; from <= last && room > 0 && ranges.length < (pos.win > 1 ? 3 : 1) && (ranges.length + 1) * perWindow <= budget.left && batchSubrequests(ranges.length + 1) <= budget.subrequestsLeft;) {
 			const to = lesser(addDays(from, Math.min(pos.win, room) - 1), last);
 			ranges.push([from, to]);
 			room -= daysBetween(from, to);
@@ -1461,12 +1513,13 @@ async function pullRange(ctx, p, src, budget, rows, today, pos, last, stored, pa
 		}
 		if (!ranges.length) throw new BudgetExhausted();
 		const usedBefore = budget.used;
+		const subrequestsBefore = budget.subrequests;
 		let grown = false;
 		const results = await Promise.allSettled(ranges.map(([from, to]) => yieldOnPlatformLimit(() => fetchRange(sourceCtx(ctx, budget), p.target, from, to))));
 		for (const [i, r] of results.entries()) {
 			if (r.status === "rejected") {
 				const e = r.reason;
-				if (e instanceof BudgetExhausted && usedBefore <= budget.limit / 2 || loadError(e)) pos.win = Math.max(1, Math.floor(pos.win / 2));
+				if (e instanceof BudgetExhausted && usedBefore <= budget.limit / 2 && subrequestsBefore <= budget.limit / 2 || loadError(e)) pos.win = Math.max(1, Math.floor(pos.win / 2));
 				throw e;
 			}
 			const { days, largest } = r.value;
@@ -1565,6 +1618,8 @@ async function runWindowPair(ctx, p, src, budget, rows, today, force) {
 	try {
 		const a = await rows.allowance();
 		if (a.paused) throw new RowsPaused(a.resumeAt ?? nextUtcDay(ctx.now()));
+		budget.needSubrequests((src.windowCalls?.(ctx.settings) ?? 1) * 3);
+		budget.need(5);
 		const days = await yieldOnPlatformLimit(() => src.fetchWindow(sourceCtx(ctx, budget), p.target));
 		const floor = addDays(today, -ctx.settings.searchRetentionDays);
 		const want = pending ? pending.from : addDays(today, -7);
@@ -1727,6 +1782,7 @@ async function runSearchTick(outer, opts = {}) {
 	if (!await lock(ctx.kv, ctx.now())) return {
 		calls: 0,
 		used: budget.used,
+		subrequests: budget.subrequests,
 		rows: 0,
 		pairs: [],
 		done: false,
@@ -1774,6 +1830,7 @@ async function runSearchTick(outer, opts = {}) {
 	return {
 		calls: budget.calls,
 		used: budget.used,
+		subrequests: budget.subrequests,
 		rows: rows.charged,
 		pairs: walked,
 		done,

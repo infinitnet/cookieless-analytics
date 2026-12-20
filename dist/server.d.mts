@@ -1,4 +1,4 @@
-import { h as IngestEvent } from "./contract-DQfA8054.mjs";
+import { h as IngestEvent } from "./contract-2eacf548.mjs";
 /** The event fields a caller sets; `v` and `t` are filled in. */
 export type ServerEvent = Pick<IngestEvent, "name" | "u" | "p" | "val" | "cur" | "oid" | "sid" | "h">;
 /**

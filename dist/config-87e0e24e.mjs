@@ -1,4 +1,4 @@
-import { d as SITE_ID_RE } from "./queue-sink-BBADyvk2.mjs";
+import { d as SITE_ID_RE } from "./queue-sink-330c991e.mjs";
 // src/multisite/config.ts
 /**
 * Remote satellites: the integration option `sites`, validated when the plugin is created. Each

@@ -31,12 +31,12 @@ describe("search sync tick", () => {
 	beforeEach(() => clearTokenCache());
 
 	it("stays inside syncSubrequestBudget, saves the cursor, schedules exactly one search-continue, and finishes the window over later ticks", async () => {
-		const h = await harness({ settings: { syncSubrequestBudget: 20 } });
+		const h = await harness({ settings: { syncSubrequestBudget: 25 } });
 		// One day per window to start with: the window doubles after each small answer.
 		await h.env.kv.set(stateKey("default", "google"), { window: 1 });
 		const r = await runSearchTick(h.ctx);
 		expect(r).toMatchObject({ calls: 6, done: false, continued: true });
-		expect(r.used).toBeLessThanOrEqual(20);
+		expect(r.used).toBeLessThanOrEqual(25);
 		expect(h.g.queries()).toHaveLength(6);
 		expect(h.scheduled).toEqual([["search-continue", new Date(T0 + 60_000).toISOString()]]);
 		expect(await h.env.kv.get(KV_SEARCH_CURSOR)).toBe("default:google");
@@ -46,7 +46,7 @@ describe("search sync tick", () => {
 		// A continuation schedules the other name, so the host's delete of the finished one-shot row cannot drop it.
 		h.advance(60_000);
 		const second = await runSearchTick(h.ctx, { continueAs: "search-continue-next" });
-		expect(second.used).toBeLessThanOrEqual(20);
+		expect(second.used).toBeLessThanOrEqual(25);
 		expect(h.scheduled[1]?.[0]).toBe("search-continue-next");
 		// Two days in one call per grain.
 		expect(h.g.queries().slice(6).every((q) => q.body.startDate === "2026-03-07" && q.body.endDate === "2026-03-08")).toBe(true);
@@ -54,7 +54,7 @@ describe("search sync tick", () => {
 		for (let i = 0; i < 5 && !last.done; i++) {
 			h.advance(60_000);
 			last = await runSearchTick(h.ctx);
-			expect(last.used).toBeLessThanOrEqual(20);
+			expect(last.used).toBeLessThanOrEqual(25);
 		}
 		expect(last).toMatchObject({ done: true, continued: false });
 		expect(await h.env.kv.get(KV_SEARCH_CURSOR)).toBeNull();
@@ -123,14 +123,16 @@ describe("search sync tick", () => {
 		expect(h.scheduled).toHaveLength(1);
 	});
 
-	it("walks three mapped sites: a 403 is recorded on its own pair, the budget stops before the third, the next tick resumes at the cursor", async () => {
-		const clients = [client("blog", "blog.example.com", "sc-domain:blog.example.com"), client("shop", "shop.example.org", "https://shop.example.org/"), client("bare", "bare.example.net", "")];
-		const h = await harness({ clients, status: (p) => (p === "sc-domain:blog.example.com" ? 403 : undefined), settings: { syncSubrequestBudget: 20 } });
-		expect(mappedPairs(h.ctx.settings, clients).map((p) => p.id)).toEqual(["default:google", "blog:google", "shop:google"]);
+	it("walks four mapped sites: a 403 is recorded on its own pair, the budget stops before the fourth, the next tick resumes at the cursor", async () => {
+		// A budget of 25: the 403 costs the token refresh and one call (6 subrequests), one window of news 18 more, so shop does not fit.
+		const clients = [client("blog", "blog.example.com", "sc-domain:blog.example.com"), client("news", "news.example.org", "https://news.example.org/"), client("shop", "shop.example.org", "https://shop.example.org/"), client("bare", "bare.example.net", "")];
+		const h = await harness({ clients, status: (p) => (p === "sc-domain:blog.example.com" ? 403 : undefined), settings: { syncSubrequestBudget: 25 } });
+		expect(mappedPairs(h.ctx.settings, clients).map((p) => p.id)).toEqual(["default:google", "blog:google", "news:google", "shop:google"]);
 		// The local site synced recently.
 		await h.env.kv.set(stateKey("default", "google"), { lastRun: new Date(T0 - HOUR).toISOString(), status: "ok", lastError: null });
 		const r = await runSearchTick(h.ctx);
-		expect(r.pairs).toEqual(["default:google", "blog:google", "shop:google"]);
+		expect(r.pairs).toEqual(["default:google", "blog:google", "news:google", "shop:google"]);
+		expect(h.days().filter((d) => d.site === "news")).toHaveLength(7);
 		expect(r).toMatchObject({ done: false, continued: true });
 		const blog = await h.env.kv.get<PairState>(stateKey("blog", "google"));
 		expect(blog).toMatchObject({ status: "error", lastError: "Search Console answered 403 (PERMISSION_DENIED).", lastRun: new Date(T0).toISOString(), cursorDay: null });

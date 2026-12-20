@@ -85,7 +85,7 @@ The Pages report of the traffic pages also gets impressions, clicks, CTR and pos
 | `backfillDays` | 90 | Default range of Load older days and of the first connect (1 to 490). |
 | `searchRetentionDays` | 800 | Days of Search rows kept (90 to 1000). |
 | `searchMaxRowsPerDay` | 5000 | Page with query rows stored per day (1000 to 25000). |
-| `syncSubrequestBudget` | 40 | Requests one sync run may make. Keep 40 on the Workers Free plan. |
+| `syncSubrequestBudget` | 40 | Requests one sync run may make, on each of two meters: subrequests (a provider call is 3: two DNS lookups plus the call) and D1 queries. Keep 40 on the Workers Free plan. |
 | `searchMinImpressions` | 50 | Impression floor of the SEO views. |
 | `searchOverlapMinShare` | 10 | Share floor (percent) of cannibalization. |
 | `searchBrandTerms` | empty | Brand terms left out of cannibalization and striking distance. |

@@ -123,21 +123,36 @@ export function syntheticGoogle(size: SyntheticSize = SMALL_SITE, o: { fail?: (b
 }
 
 /**
- * The Worker's per-invocation request limit: every outbound fetch, database statement and KV operation
- * counts; above `limit` the runtime throws "Too many subrequests". `reset()` starts a new invocation.
+ * Subrequests one plugin `ctx.http.fetch` makes on Workers: EmDash resolves the host over DNS over HTTPS
+ * (an A and an AAAA lookup, each its own `fetch()`) and then sends the request (`tests/sources-subrequests.test.ts`).
+ */
+export const HOST_FETCH_SUBREQUESTS = 3;
+
+/**
+ * The Worker's two per-invocation limits the sync spends from, each at `limit`: subrequests (every outbound
+ * fetch at `HOST_FETCH_SUBREQUESTS`; above it the runtime throws "Too many subrequests") and D1 queries (every
+ * database statement and KV operation, plugin storage lives in D1; above it "Too many API requests"). `reset()`
+ * starts a new invocation. `totals.fetches` counts the plugin's fetches.
  */
 export function platformLimit(limit: number) {
-	let used = 0;
+	let subrequests = 0;
+	let queries = 0;
 	const totals = { fetches: 0, statements: 0, kv: 0 };
 	const hit = (k: keyof typeof totals) => {
-		if (++used > limit) throw new Error("Too many subrequests by single Worker invocation.");
+		if (k === "fetches") {
+			subrequests += HOST_FETCH_SUBREQUESTS;
+			if (subrequests > limit) throw new Error("Too many subrequests by single Worker invocation.");
+		} else if (++queries > limit) throw new Error("Too many API requests by single Worker invocation.");
 		totals[k]++;
 	};
 	return {
 		totals,
-		reset: () => void (used = 0),
-		get used() {
-			return used;
+		reset: () => void ((subrequests = 0), (queries = 0)),
+		get subrequests() {
+			return subrequests;
+		},
+		get queries() {
+			return queries;
 		},
 		http: <H extends { fetch(url: string, init?: RequestInit): Promise<Response> }>(h: H) => ({ fetch: async (url: string, init?: RequestInit) => (hit("fetches"), h.fetch(url, init)) }),
 		db: <D extends import("../src/db/adapter.js").Db>(d: D): import("../src/db/adapter.js").Db => ({

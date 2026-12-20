@@ -28,7 +28,15 @@ export interface AuthCtx {
 }
 
 const tokens = new Map<string, { token: string; exp: number }>();
-export const clearTokenCache = () => tokens.clear();
+/**
+ * Refreshes in flight per `http` (one per invocation: a Worker must not await another request's I/O), so windows
+ * fetched at once share one token request instead of one each.
+ */
+let pending = new WeakMap<Http, Map<string, Promise<string>>>();
+export const clearTokenCache = () => {
+	tokens.clear();
+	pending = new WeakMap();
+};
 
 interface ServiceAccount {
 	client_email: string;
@@ -105,15 +113,39 @@ function cacheToken(key: string, body: unknown, nowMs: number): string {
 	return t.access_token;
 }
 
+/** The token cache key: the mode and a hash of the credential. */
+async function tokenKey(s: AuthSettings): Promise<string> {
+	const cred = s.gscAuth === "service_account" ? s.gscServiceAccount : `${s.gscClientId}\n${s.gscRefreshToken}`;
+	return `${s.gscAuth}:${hex(await sha256(cred))}`;
+}
+
+/** Whether `getAccessToken` answers without a sign-in request at `nowMs` (a cached token, or no credentials, which fail before any request). */
+export async function tokenCached(s: AuthSettings, nowMs: number): Promise<boolean> {
+	if (!gscConfigured(s)) return true;
+	const hit = tokens.get(await tokenKey(s));
+	return !!hit && hit.exp > nowMs;
+}
+
 /** A valid access token for the configured mode. */
 export async function getAccessToken(ctx: AuthCtx): Promise<string> {
 	const s = ctx.settings;
 	const nowMs = ctx.now?.() ?? Date.now();
 	if (!gscConfigured(s)) throw new SourceError(401, "Google Search Console is not connected.");
-	const cred = s.gscAuth === "service_account" ? s.gscServiceAccount : `${s.gscClientId}\n${s.gscRefreshToken}`;
-	const key = `${s.gscAuth}:${hex(await sha256(cred))}`;
+	const key = await tokenKey(s);
 	const hit = tokens.get(key);
 	if (hit && hit.exp > nowMs) return hit.token;
+	let inFlight = pending.get(ctx.http);
+	if (!inFlight) pending.set(ctx.http, (inFlight = new Map()));
+	const running = inFlight.get(key);
+	if (running) return running;
+	const own = inFlight;
+	const request = refreshToken(ctx, key, nowMs).finally(() => own.delete(key));
+	own.set(key, request);
+	return request;
+}
+
+async function refreshToken(ctx: AuthCtx, key: string, nowMs: number): Promise<string> {
+	const s = ctx.settings;
 	if (s.gscAuth === "service_account") {
 		const sa = serviceAccount(s.gscServiceAccount) as ServiceAccount;
 		let assertion: string;

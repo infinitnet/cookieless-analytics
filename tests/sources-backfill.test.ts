@@ -36,7 +36,7 @@ describe("search backfill", () => {
 			},
 			kv: env.kv,
 			db: env.db,
-			settings: googleSettings({ syncSubrequestBudget: 20 }),
+			settings: googleSettings({ syncSubrequestBudget: 25 }),
 			clients: [],
 			cron: { schedule: async () => undefined },
 			now: () => now,
@@ -44,9 +44,9 @@ describe("search backfill", () => {
 		// The sync window is done, so the whole budget goes to the backfill.
 		await env.kv.set(stateKey("default", "google"), { lastRun: new Date(T0).toISOString() });
 		await startBackfill(env.kv, "default", "google", "2026-01-01", "2026-01-20", TODAY);
-		// A budget of 20 fits one window of 8 days.
+		// A budget of 25 fits one window of 8 days.
 		const first = await runSearchTick(ctx);
-		expect(first.used).toBeLessThanOrEqual(20);
+		expect(first.used).toBeLessThanOrEqual(25);
 		expect(await backfillStatus(env.kv, "default", "google")).toMatchObject({ cursor: "2026-01-09", completed: 8, days: 20, done: false, window: 16 });
 		expect(env.raw.prepare("SELECT COUNT(DISTINCT day) AS n, MIN(day) AS a, MAX(day) AS b FROM ca_search_daily").get()).toEqual({ n: 8, a: "2026-01-01", b: "2026-01-08" });
 
@@ -92,5 +92,43 @@ describe("search backfill", () => {
 		expect(b?.done).toBe(false);
 		const st = await env.kv.get<{ status?: string; lastError?: string | null }>(stateKey("default", "google"));
 		expect(st?.lastError ?? null).toBeNull();
+	});
+	it("treats the D1 queries limit on a stored rows read as an exhausted tick, not as an error", async () => {
+		const env = await schemaDb();
+		let refuse = true;
+		const ctx: SyncCtx = {
+			http: fakeGoogle().http,
+			kv: env.kv,
+			db: {
+				...env.db,
+				dialect: env.db.dialect,
+				run: (sql, p) => env.db.run(sql, p),
+				batch: (stmts) => env.db.batch(stmts),
+				all: async (sql, p) => {
+					if (refuse && /SELECT day, COUNT\(\*\) AS n FROM ca_search_daily/.test(sql)) {
+						refuse = false;
+						throw new Error("D1_ERROR: Too many API requests by single Worker invocation.");
+					}
+					return env.db.all(sql, p);
+				},
+			},
+			settings: googleSettings(),
+			clients: [],
+			cron: { schedule: async () => undefined },
+			now: () => T0,
+		};
+		await env.kv.set(stateKey("default", "google"), { lastRun: new Date(T0).toISOString() });
+		await startBackfill(env.kv, "default", "google", "2026-01-01", "2026-01-05", TODAY);
+		const r = await runSearchTick(ctx);
+		expect(refuse).toBe(false);
+		expect(r).toMatchObject({ done: false, continued: true });
+		const b = await env.kv.get<BackfillState>(backfillKey("default", "google"));
+		expect(b).toMatchObject({ cursor: "2026-01-01", done: false });
+		expect(b?.error ?? null).toBeNull();
+		expect(b?.retryAt ?? 0).toBe(0);
+		const st = await env.kv.get<{ status?: string; lastError?: string | null }>(stateKey("default", "google"));
+		expect(st?.lastError ?? null).toBeNull();
+		await runSearchTick(ctx);
+		expect(await backfillStatus(env.kv, "default", "google")).toMatchObject({ completed: 5, done: true, error: null });
 	});
 });
