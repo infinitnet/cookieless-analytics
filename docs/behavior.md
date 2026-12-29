@@ -30,7 +30,7 @@ Agents: a stored funnel (`params.funnel`) uses its own mode; ad hoc steps take `
 
 The compare menu of the header offers "Another segment" next to the period comparisons when segments exist. Side A is the selected segment (or all visitors), side B the segment you pick; both run over the same range with the same filter chips. The URL keeps it as `cmp=seg&cseg=<segment id>`, so the view is a link.
 
-Charts draw side B dashed with both segment names in the legend; tables show the side A value, the side B value under it and the difference. Visitors are never summed across the two sides.
+Charts draw side B dashed with both segment names in the legend; tables show the side A value, the side B value under it and the difference while **Changes in tables** is on. Visitors are never summed across the two sides. The choice stays for the browser session and is not remembered for later visits, because a segment can be deleted.
 
 Segment comparison is not available on the Search reports, the SEO views and the impact view: those pages run without it.
 
@@ -67,5 +67,6 @@ Days before the detailed window are kept as daily summaries only ([filters.md](f
 - Journeys (`journey_next`, `journey_prev`, `journey_paths`): answered from summaries, which keep the top steps and three-page paths of each day (2,000 step rows and 500 paths a day; `small` 200 and 50). Rare steps and paths are not counted (notice `top_paths_per_day`), and no filter applies (`filter_unavailable:<dim>:not_kept`). A range inside the window over the scan budget reads the summaries only when no filter is set.
 - Events and goals: answered from summaries, with the filters listed in [filters.md](filters.md#what-applies).
 - Funnels, event properties, scroll and site search: detailed data only. A range that starts before the window answers `raw_only`, and the message names the first detailed day.
+- With a period comparison, the caps and the window count for each side. When only the earlier period meets one (`raw_only`, `narrow_range`, `funnel_cap`, `journey_cap`), the report answers with its figures, no change and the notice `compare_unavailable:<reason>`.
 
 The notices and their admin texts are listed in [filters.md](filters.md#notices-and-their-meaning).

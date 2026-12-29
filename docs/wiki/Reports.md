@@ -5,7 +5,7 @@ The report pages show your traffic for a date range: how many people came, what 
 ## How to use it
 
 1. Open the plugin in the admin and start on **Overview**.
-2. Pick a range in the header (for example Last 30 days) and, if you want, a comparison.
+2. Pick a range in the header (for example Last 30 days). Cards and charts compare it with the previous period; check **Changes in tables** to see the changes in the tables too.
 3. Click metric cards to choose the lines on the chart.
 4. Click any value in a table (a page, a channel, a country) to add it as a filter. The whole page, and every other page, then shows only matching sessions.
 5. Move to Pages, Sources, Audience or Behavior. The range, comparison, filters and site come with you.
@@ -19,7 +19,8 @@ Every report page has the same header controls:
 |---|---|
 | Site | Choose the site. Shown only when client or connected sites exist. See [Multi-Site and Sites View](Multi-Site-and-Sites-View). |
 | Range | Presets Today, Yesterday, Last 7 days, Last 30 days (default), Last 90 days, Last 12 months, Month to date, Year to date, or two custom days. Every preset ends today in the site time zone. |
-| Comparison | Off, previous period, same period last year, or another segment. |
+| Comparison | Previous period (default), same period last year, another segment, or no comparison. See [Comparison](#comparison). |
+| Changes in tables | Shows the changes in the tables too. Off by default, and shown while a comparison is on. |
 | Segment | Apply a saved segment, or save the current filters as a segment ("Save as segment"). |
 | Filters | The filter bar. See [Filters and Segments](Filters-and-Segments). |
 
@@ -27,15 +28,56 @@ On a narrow screen the header collapses to one summary line (site, range, compar
 
 ### The view carries over
 
-The range, comparison, filters and site carry over between admin pages for the browser session. Filter Overview to "Organic Search", open Sources, and Sources shows organic search too. Closing the browser tab resets the view to the default.
+The range, comparison, filters and site carry over between admin pages for the browser session. Filter Overview to "Organic Search", open Sources, and Sources shows organic search too. Closing the browser tab resets the view to the default range, with the comparison you chose last in this browser.
 
 Every view is also a link: the range, filters, comparison, segment and site are in the query string, so you can copy the address and send it to a colleague. Tabs are in the URL too, so the browser's Back button returns to the previous tab.
+
+## Comparison
+
+A comparison shows how each figure changed: an arrow, the change, the word better or worse, the difference and the earlier value, for example "+12.0% better, +231, from 1,925".
+
+- **Cards and charts** compare with the previous period from the start: the same number of days just before the range. The chart draws the earlier period as dashed lines.
+- **Tables** compare when you check **Changes in tables** in the header, or **Show changes** in the menu of any table. Both are the same switch, for every table, the best and worst pages of Search Satisfaction and the All sites table. It is off at first because tables cause most of the extra database reads.
+- **Your choice is remembered** in this browser: the comparison (previous period, last year or none) and the tables switch. A new visit opens with them. A comparison with a segment and choices on an open dashboard are not remembered.
+- **A link keeps its own comparison.** A link with a range and no comparison opens without one, whatever this browser remembers.
+- **Exports follow the tables**: with the switch on, a CSV or JSON export carries the earlier value and the change of every figure, with it off only the figures of the range.
+
+### Which days are compared
+
+The line above the cards and the header name the days really used, for example "vs previous period (6 May to 2 Jun, until 12:00)".
+
+- **Today is not over.** When the range includes today, the comparison ends at the same time of day. At noon, "Today" is compared with yesterday until 12:00, and "Last 7 days" ends its earlier period at 12:00 too. Sessions count by their start; page views, events and orders by their own time. A session that runs past that time keeps its full duration. The chart still draws whole days.
+- **The earlier period must be complete.** When it starts on or before the first stored day, no change is shown and the line says "Data starts on 6 Feb 2026, so there is no complete earlier period to compare with."
+- **Search data arrives late.** Search figures are compared over as many days as Google or Bing has delivered for the range, so missing days do not read as a fall.
+- **The earlier period can be out of reach** for a report, for example before the detailed data that Search Satisfaction needs, or too many visits for one read. The report then shows its figures without a change and says why.
+- **Daily figures have no times.** Error pages, collections and days kept only as daily summaries cannot be cut at a time. The last earlier day then counts whole, the change shows muted, and the page says that it reads too low.
+
+### How to read a change
+
+| Figure | Change |
+|---|---|
+| Counts, averages, durations and money | Percent, then the difference |
+| Rates, such as bounce rate | Percentage points ("+1.2 pp") |
+| Search Satisfaction score | Points |
+| Search position | Positions ("0.4 better") |
+| Earlier value 0 | "New", never a percent |
+
+- **Color**: green is better and red is worse. For bounce rate, exit rate, position, refunds and drop-off, a fall is better.
+- **No color for tiny changes**: under 1 percent, or under 0.5 points for a rate or score, a change shows its arrow and figure without a color or a word.
+- **Small numbers are muted**: a count with an earlier value under 30 shows the plain difference in gray. A rate, average or amount that rests on fewer than 100 earlier sessions (impressions for Search) shows gray on cards and no mark for rates, averages and positions in tables.
+
+### Changes in tables
+
+- Each figure is followed by its change. Hover over it, tap it, or reach it with the keyboard to see the difference and the earlier value; Escape closes the note.
+- A table narrower than 640 pixels, such as an Overview panel or any table on a phone, marks only its first column of figures.
+- A row that had no figures in the earlier period carries "New" beside its name. The earlier list is read up to 1,000 rows; when it was cut, a line under the table says that a row without a change is new or ranked lower then.
+- Donuts, bars, single orders and the Active now badge show no change.
 
 ## The pages
 
 ### Overview
 
-![Overview with metric cards, chart and panels](images/overview.png)
+![Overview with metric cards, chart and panels, compared with the previous period and with Changes in tables on](images/overview.png)
 
 - **Metric cards**: Visitors, Sessions, Pageviews, Views per session, Bounce rate and Avg. session duration, each with the change against the comparison. A click on a card turns its line on the chart on or off.
 - **Info markers**: the small "i" on a card or panel opens the definition of its number.
@@ -84,7 +126,8 @@ Overview, Pages, Sources, Audience, Search Satisfaction, Search, Revenue and Lin
 
 - Up to 4 metrics at once.
 - At most 2 scales (for example a count on the left and a percentage on the right). A click that would need a third scale is refused with a hint: "These metrics use two scales already. Turn one off first."
-- At most 2 metrics while a comparison is on (each has a dashed comparison line), and at most 2 on a small screen.
+- With a comparison, 1 or 2 metrics each get a dashed line for the earlier period. With 3 or 4 the chart draws no dashed lines, and the cards still show every change.
+- At most 2 metrics on a small screen.
 - One metric always stays on.
 - Shift click or Alt click on a card shows that metric alone.
 - Your choice of metrics is remembered in this browser.
@@ -99,7 +142,9 @@ Overview, Pages, Sources, Audience, Search Satisfaction, Search, Revenue and Lin
 - Sort by a column header; long tables are paged.
 - A table with more than one page of rows has a search box above it that keeps the rows whose text columns contain what you type, in any case; when the report has more rows than it loaded, the search covers the rows shown, so narrow the range or add a filter to search the rest. A new range, filter or report clears it.
 - **Panel menu** (the button at the top right of a panel): Export CSV, Export JSON, and the column picker, which lists every column the table has data for. Optional columns start off: the session breakdowns (Channels, Sources, Campaigns and the Audience tabs) offer Pageviews, Views per session and Engaged rate, Entry pages offers Views per session and Engaged rate, AI assistants offer Bounce rate, Avg. session duration and Pageviews, Search Satisfaction offers Avg. active time and Measured share, and the Revenue panels offer Visitors and Sessions. Your column choice is remembered per table in this browser; hiding every column but the name shows the default set again.
-- The export runs the same report with the header range, segment and filters.
+  The menu also holds **Show changes**, the same switch as Changes in tables.
+- The export runs the same report with the header range, segment and filters, and holds the changes when the table shows them.
+- A long column name wraps when the table is short of room. A table with more columns than fit scrolls sideways, and its first column stays in view.
 
 ## Settings
 
@@ -113,7 +158,8 @@ Overview, Pages, Sources, Audience, Search Satisfaction, Search, Revenue and Lin
 ## Limits
 
 - A range is at most 1,000 days.
-- Up to 4 metrics on a chart, 2 scales, 2 metrics with a comparison.
+- Up to 4 metrics on a chart, 2 scales, dashed comparison lines for up to 2 metrics.
+- A table's comparison reads the first 1,000 rows of the earlier period.
 - Overview panels show the top 8 rows.
 - An export is capped at 10,000 rows.
 

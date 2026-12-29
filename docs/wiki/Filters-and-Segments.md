@@ -84,7 +84,8 @@ Every admin view is a link. The query string holds:
 |---|---|
 | `from`, `to` | range, `YYYY-MM-DD` in the site time zone |
 | `f` | the filters as JSON, base64url encoded |
-| `cmp` | `previous`, `year` or `seg` (with `cseg`, the second segment) |
+| `cmp` | `previous`, `year` or `seg` (with `cseg`, the second segment). A range without it means no comparison |
+| `ct` | `0`: no changes in tables while a comparison is on |
 | `seg` | the selected segment id |
 | `site` | the site id |
 | `cur` | currency of the revenue views |

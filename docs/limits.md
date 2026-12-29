@@ -271,13 +271,29 @@ How a run uses it:
 
 On the synthetic Google of the tests (`tests/sources-rows-budget.test.ts`, small profile, about 186 rows a day), 476 days took 10 UTC days. The backfill wrote 177,144 rows and the sync window about 32,000 more. No UTC day went above 21,250 (the highest was 21,246), and the rows each run reported equal the rows the counting database saw.
 
+## Comparison
+
+A period comparison runs a report's statements a second time, for the earlier period, inside the same request. It adds one lookup: the first stored day of the site (one row per table), or for Search reports the first and newest stored day per source (four key lookups in one statement). Reports of one site share the lookup for a minute per isolate.
+
+The admin compares cards and charts from the start and tables on request, because tables read the most rows. Measured on the Overview with generated traffic of about 139 sessions a day:
+
+| Overview | Rows read, 7 days | Rows read, 30 days |
+|---|---|---|
+| No comparison | 32,420 | 143,857 |
+| Cards, charts and the revenue strip (the default) | 35,598 (+9.8%) | 157,454 (+9.5%) |
+| Tables too | 67,505 (+108%) | 290,377 (+102%) |
+
+Rows of the detailed data grow with visits. On the Free plan (5 million rows read a day per account) the figures above are about 31 loads of the 30 day Overview a day with the default, and 17 with tables too. No comparison adds an HTTP request or a write.
+
+The comparison side of a table reads at most the first 1,000 rows of its list. The All sites table reads its last compared day from the detailed visits when the range includes today: two more statements per database.
+
 ## Dashboards
 
 Each distinct report request of a dashboard costs one to three database statements, up to twice that with a comparison (a revenue report is the exception, see Revenue). Goals and the detailed window state (two KV reads) are read once per dashboard run, not per request. Tiles with the same report, filters and parameters share one request (the editor shows the distinct request count). The Free plan allows 50 D1 queries per Worker invocation, which is why a shared page offers the comparison only up to 6 distinct requests. At most 20 dashboards per site, 12 tiles per dashboard and 16 KB per stored dashboard.
 
 ## Shared pages
 
-One shared page view is one Worker invocation. It reads the link, the dashboard and, for a password link, the lock record, then runs every distinct report request of the dashboard (one to three D1 statements each, up to twice that with the comparison), reads goals and the detailed window state once for the run, and writes the view counter after the response. Measured with table tiles of the `pages` report, counting every database, KV and storage call of a shared page: 3 distinct requests 15 round trips, 6 requests 24, 6 with the comparison 31, 12 requests 42 (`tests/dashboards-round-trips.test.ts` fails above 20, 30, 35 and 45), under the Free plan's 50 queries per invocation; the comparison is therefore offered only up to 6 distinct requests. A password verification (PBKDF2, 10,000 iterations) costs a few milliseconds of CPU against the Free plan's 10 ms per request; a successful sign-in is remembered per isolate for 10 minutes. The rendered page stays under 150 KB for 12 tiles.
+One shared page view is one Worker invocation. It reads the link, the dashboard and, for a password link, the lock record, then runs every distinct report request of the dashboard (one to three D1 statements each, up to twice that with the comparison), reads goals and the detailed window state once for the run, and writes the view counter after the response. Measured with table tiles of the `pages` report, counting every database, KV and storage call of a shared page: 3 distinct requests 15 round trips, 6 requests 24, 6 with the comparison 32, 12 requests 42 (`tests/dashboards-round-trips.test.ts` fails above 20, 30, 35 and 45), under the Free plan's 50 queries per invocation; the comparison is therefore offered only up to 6 distinct requests. A password verification (PBKDF2, 10,000 iterations) costs a few milliseconds of CPU against the Free plan's 10 ms per request; a successful sign-in is remembered per isolate for 10 minutes. The rendered page stays under 150 KB for 12 tiles.
 
 ## Revenue
 

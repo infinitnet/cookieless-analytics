@@ -117,7 +117,7 @@ The plugin cannot declare a Workers rate limiting binding. Add a Cloudflare rate
 
 ### Budget
 
-A shared page runs every distinct report request of the dashboard in one Worker invocation, one to three D1 statements each and up to twice that with the comparison, plus about 6 reads and writes of its own (the link, the dashboard, goals, the detailed window state, the view counter). Measured with table tiles of the `pages` report, counting every database, KV and storage call of a shared page: 3 distinct requests 15 round trips, 6 requests 24, 6 with the comparison 31, 12 requests 42. The Free plan allows 50 D1 queries per invocation, which is why the comparison is offered only up to 6 distinct requests. A password verification costs a few milliseconds of CPU; the Free plan allows 10 ms per request, and repeated views within 10 minutes skip it. See `docs/limits.md`.
+A shared page runs every distinct report request of the dashboard in one Worker invocation, one to three D1 statements each and up to twice that with the comparison, plus about 6 reads and writes of its own (the link, the dashboard, goals, the detailed window state, the view counter). Measured with table tiles of the `pages` report, counting every database, KV and storage call of a shared page: 3 distinct requests 15 round trips, 6 requests 24, 6 with the comparison 32, 12 requests 42. The Free plan allows 50 D1 queries per invocation, which is why the comparison is offered only up to 6 distinct requests. A password verification costs a few milliseconds of CPU; the Free plan allows 10 ms per request, and repeated views within 10 minutes skip it. See `docs/limits.md`.
 
 ## Scheduled email
 

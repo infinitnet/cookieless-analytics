@@ -126,12 +126,15 @@ Every admin view is a link. The state is in the query string:
 |---|---|
 | `from`, `to` | range, `YYYY-MM-DD` in the site's time zone |
 | `f` | the filter list as JSON, base64url encoded |
-| `cmp` | `previous`, `year`, or `seg` (with `cseg`, the id of the second segment) |
+| `cmp` | `previous`, `year`, or `seg` (with `cseg`, the id of the second segment). A range without `cmp` means no comparison |
+| `ct` | `0` turns the changes in tables off while a comparison is on; absent, tables show them |
 | `seg` | the id of the selected segment |
 | `site` | site id |
 | `cur` | currency of the revenue views |
 
 Example: `?from=2026-10-01&to=2026-10-31&f=W3siZGltIjoiY2hhbm5lbCIsIm9wIjoiaXMiLCJ2YWx1ZXMiOlsiT3JnYW5pYyBTZWFyY2giXX0seyJkaW0iOiJwYWdlIiwib3AiOiJwcmVmaXgiLCJ2YWx1ZXMiOlsiL2Jsb2cvIl19XQ` holds the filters "channel is Organic Search" and "page starts with /blog/". An address with an invalid range, filter or id falls back to the default range and drops what it cannot read.
+
+An address without a range and without `cmp` (a sidebar link in a new tab) opens with the last 30 days, compared with the previous period on cards and charts and with `ct=0`, or with the comparison and tables choice this browser remembers (`ca.compare.v1` in its local storage). A remembered choice never changes an address that carries a range.
 
 ## Filters on summary data
 
@@ -173,6 +176,13 @@ A page view or an event counts on the day its visit started, also after midnight
 |---|---|---|
 | `summary` | Badge "Summary data": "This range is answered from daily summaries: it starts before the detailed data window, or it is too long to read in detail. Some filters do not apply to summaries." | |
 | `compare_summary` | "The comparison range is answered from daily summaries." | |
+| `compare_unavailable:data_start:<day>` | "Data starts on <day>, so there is no complete earlier period to compare with." The figures of the range are complete; no change is shown. | |
+| `compare_unavailable:search_start:<day>` | "Search data starts on <day>, so there is no complete earlier period to compare with." | |
+| `compare_unavailable:not_delivered` | "Search data for this range has not arrived yet, so no change is shown." | |
+| `compare_unavailable:raw_only` | "The comparison period starts before the detailed data this report needs, so no change is shown." | |
+| `compare_unavailable:narrow_range` | "The comparison period holds more visits than one detailed report may read, so no change is shown. Choose a shorter range to compare." `funnel_cap` and `journey_cap` say the same for the session caps of funnels and journeys. | |
+| `compare_full_day` | "Today is not over, but the last day of the comparison counts whole: it is kept as daily figures without times. Expect the change to read too low." The change shows muted. | |
+| `compare_new_sites` | "Some sites have no complete earlier period yet: they and the totals show no change." (All sites) | |
 | `detail_from:<day>` | "Detailed data starts on <day>. A range from that day applies every filter." | "Show <day> to <to> with all filters" |
 | `filter_unavailable:<dim>:not_kept` | "<Dimension> is not kept in summary data." (on the chip, struck through) | |
 | `filter_unavailable:<dim>:combination` | "<Dimension> cannot be combined with <other filters> in summary data." (on the chip, struck through) | |

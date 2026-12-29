@@ -10,7 +10,7 @@ Search Satisfaction covers organic search sessions only, from every search engin
 
 1. Open **Search Satisfaction** in the sidebar (right after Pages). It uses the range, comparison, segment and filters of the header, inside the organic search scope. The filter bar shows the scope as a fixed chip, **Channel is Organic Search**, that cannot be removed; other filters narrow inside it. A channel filter does not apply on this page: the channel is not offered in the add filter menu, and a channel chip from another page shows struck through.
 2. Read the cards: long clicks, short clicks, bad experience, pogo-sticking (estimate), returned from search (estimate), average active time and the measured share. A card click also picks the rate shown on the trend chart.
-3. Check **Best pages** and **Worst pages**: the five landing pages with the highest and lowest score, with the score change against the previous period.
+3. Check **Best pages** and **Worst pages**: the five landing pages with the highest and lowest score. Check **Changes in tables** in the header to see the score change against the previous period.
 4. Use the breakdown tabs (landing pages, search engines, devices, countries, browsers) to see where a rate is high.
 5. Open a landing page (a ranked row, or Details in the table) for its drawer: its trend, pogo-sticking by search engine and the same breakdowns.
 6. Use a preset to narrow the organic sessions: **Google organic** (source starts with `google.`), **Bing organic** (source starts with `bing.`) or **Chrome** (browser Chrome).
@@ -18,10 +18,10 @@ Search Satisfaction covers organic search sessions only, from every search engin
 
 ## What the page shows
 
-- **Cards**: the seven numbers with the change against the comparison. Every card and every table column has an info marker with its own definition; a card, a column and a dashboard tile of one figure show the same text.
+- **Cards**: the seven numbers with the change against the comparison, the previous period unless you chose another ([how to read a change](Reports#comparison)). Every card and every table column has an info marker with its own definition; a card, a column and a dashboard tile of one figure show the same text.
 - **Trend chart**: the rates over time, with annotation markers. A card click picks the rate.
-- **Best pages** and **Worst pages**: sessions, long click, bad experience and pogo-sticking rates, the score and its change in points.
-- **Breakdown tabs**: landing pages (searchable, sortable and paged), search engines, devices, countries and browsers, each with every rate and the score. A score resting on fewer measured sessions than the sample minimum shows muted with the note "low sample" and sorts last.
+- **Best pages** and **Worst pages**: sessions, long click, bad experience and pogo-sticking rates, the score and, with Changes in tables on, its change in points.
+- **Breakdown tabs**: landing pages (searchable, sortable and paged), search engines, devices, countries and browsers, each with every rate and the score. With Changes in tables on, sessions and rates carry their change; the score column shows none. A score resting on fewer measured sessions than the sample minimum shows muted with the note "low sample" and sorts last.
 - **Landing page drawer**: the page's trend, pogo-sticking by search engine (sessions grouped by source, so two engines sit side by side, with the measured sessions that are the base of both rates) and the same breakdowns.
 - **Thresholds line**: the thresholds and the sample minimum in effect, with "Change them in Settings".
 
@@ -83,6 +83,7 @@ Primary sources from the trial record:
 - Ranking needs at least the sample minimum of measured sessions per landing page (`satisfactionMinMeasured`, 30 by default).
 - Best and worst lists show five pages each.
 - Search Satisfaction works inside the detailed data window only. For a range that starts earlier, the page shows: "Search Satisfaction is computed from session rows, which are kept for the raw retention window only. Choose a more recent range or raise the raw retention." with a button that moves the range inside the window. There are no daily summaries of these numbers.
+- When only the comparison period starts before the detailed data, the page shows every figure of the range without a change and says: "The comparison period starts before the detailed data this report needs, so no change is shown."
 
 ## Gotchas
 

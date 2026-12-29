@@ -7,6 +7,7 @@
 //
 // Usage: CHROME_PATH=/path/to/chrome node scripts/dev/capture-wiki-shots.mjs [name-prefix,...]
 //   --compare        instead of the shots, run the browser check of scripts/dev/compare-check.mjs (set OUT)
+//   --tables         instead of the shots, run the browser check of scripts/dev/tables-check.mjs (set OUT)
 //   CHROME_PATH      Chromium or Chrome executable (needed unless playwright-core has its own browser installed)
 //   PLAYWRIGHT_CORE  path to playwright-core's index.mjs when it is not installed in this repo
 //   HOST_CSS         host admin stylesheet; default: dist/styles.css of the @emdash-cms/admin next to emdash
@@ -19,13 +20,14 @@ import { tmpdir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { compareCheck } from "./compare-check.mjs";
+import { tablesCheck } from "./tables-check.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const harness = join(root, "scripts/dev/wiki-shots");
 const out = resolve(process.env.OUT ?? join(root, "docs/wiki/images"));
-const COMPARE = process.argv[2] === "--compare";
-if (COMPARE && !process.env.OUT) throw new Error("--compare writes screenshots that are not wiki images; set OUT");
-const filter = COMPARE ? undefined : process.argv[2]?.split(",");
+const CHECK = { "--compare": compareCheck, "--tables": tablesCheck }[process.argv[2]];
+if (CHECK && !process.env.OUT) throw new Error(`${process.argv[2]} writes screenshots that are not wiki images; set OUT`);
+const filter = CHECK ? undefined : process.argv[2]?.split(",");
 const MAX_BYTES = 200 * 1024;
 
 // The admin URL state of every shot: the last 4 weeks of the demo data, compared with the 4 weeks before.
@@ -113,8 +115,8 @@ const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath
 const problems = [];
 mkdirSync(out, { recursive: true });
 try {
-	if (COMPARE) problems.push(...(await compareCheck({ browser, url: `http://127.0.0.1:${port}`, out, settings: settingsGet })));
-	for (const [name, page, q, params, widths, tab, button] of COMPARE ? [] : SHOTS) {
+	if (CHECK) problems.push(...(await CHECK({ browser, url: `http://127.0.0.1:${port}`, out, settings: settingsGet })));
+	for (const [name, page, q, params, widths, tab, button] of CHECK ? [] : SHOTS) {
 		if (filter && !filter.some((f) => name.startsWith(f))) continue;
 		for (const w of widths) {
 			const file = join(out, `${name}${w === 1440 ? "" : `-${w}`}.png`);

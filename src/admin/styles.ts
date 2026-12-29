@@ -267,18 +267,30 @@ export const ADMIN_CSS = `@layer components {
 .ca-root :where(table) td:first-child { overflow-wrap: anywhere; min-width: 160px; }
 .ca-root :where(table) :where(th, td).ca-num { text-align: right; white-space: nowrap; }
 /* Sortable header: default text and a 24 px target that keeps the header height. */
-.ca-sort { font: inherit; color: var(--ca-fg); background: none; border: 0; padding: 3px 0; margin: -3px 0; min-height: 24px; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; border-radius: 4px; }
+.ca-sort { font: inherit; color: var(--ca-fg); background: none; border: 0; padding: 3px 0; margin: -3px 0; min-height: 24px; cursor: pointer; display: inline-flex; align-items: flex-end; gap: 2px; border-radius: 4px; }
 .ca-sort:hover { color: var(--ca-strong); }
+.ca-sort > svg { flex: none; margin-bottom: 4px; }
+/* A long column name wraps between its words when the table is short of room; its sort and info marks stay beside it. */
+.ca-th { display: inline-flex; align-items: flex-end; max-width: 100%; }
+.ca-th > .ca-sort { white-space: normal; text-align: inherit; }
+/* An open info note takes a line of its own under the name and its marks. */
+.ca-th:has(.ca-info-text) { flex-wrap: wrap; }
+.ca-num > .ca-th { justify-content: flex-end; }
+.ca-th > .ca-info:has(> .ca-info-text) { display: contents; }
+.ca-th > .ca-info > .ca-info-btn[aria-expanded="true"] { margin-left: 0; }
+.ca-th > .ca-info > .ca-info-text { flex: 1 1 100%; min-width: 160px; }
+/* A short table (a name and at most three figures) in a narrow box: the name gives way, down to a readable width, before a figure is cut. */
+.ca-table[data-narrow] table:not(:has(th:nth-child(5))) td:first-child { min-width: 90px; }
 .ca-cell-note, .ca-side-b { font-size: 11px; color: var(--ca-muted); }
 .ca-root td .ca-delta { margin-left: var(--ca-1); font-size: 11px; white-space: nowrap; }
 /* The slot after a number: hidden text of the column's longest mark makes it equally wide in every row, so the digits align. */
-.ca-change-slot { display: inline-grid; justify-items: start; margin-left: var(--ca-1); font-size: 11px; font-weight: 500; white-space: nowrap; }
+.ca-change-slot { display: inline-grid; justify-items: start; min-width: 24px; margin-left: var(--ca-1); font-size: 11px; font-weight: 500; white-space: nowrap; }
 .ca-change-slot[data-size]::after { content: attr(data-size); visibility: hidden; height: 0; padding-right: 2px; }
 /* A table with marks gives the room of the slot back between its columns, so a short preview still shows its last one whole. */
 .ca-root :where(table):has(.ca-change-slot) .ca-num { padding-left: var(--ca-2); }
 @media (max-width: 640px) { .ca-root :where(table):has(.ca-change-slot) td:first-child { min-width: 110px; } }
 /* The mark is a button that looks like text; its 24 px target spills over the line, so rows keep their height. */
-.ca-root td button.ca-delta { font: inherit; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.5; background: none; border: 0; border-radius: 2px; padding: 4px 0; margin: -4px 0; cursor: help; }
+.ca-root td button.ca-delta { font: inherit; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.5; background: none; border: 0; border-radius: 2px; padding: 4px 0; margin: -4px 0; min-width: 24px; text-align: left; cursor: help; }
 .ca-root td button.ca-delta:is(:hover, :focus-visible) { text-decoration: underline dotted; text-underline-offset: 3px; }
 .ca-root td button.ca-delta:focus-visible { outline-offset: -1px; }
 /* The previous value of a mark, in the top layer: no table box clips it. Placed by script. */
@@ -498,7 +510,7 @@ export const ADMIN_CSS = `@layer components {
 	.ca-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.ca-kpi .ca-kpi-btn { padding: var(--ca-3); }
 	.ca-kpi-value { font-size: 18px; }
-	.ca-root :where(table) :where(th, td) { padding: 6px var(--ca-2); }
+	.ca-root :where(table) :is(thead th, :where(tbody, tfoot) th, td) { padding: 6px var(--ca-2); }
 	.ca-copy { flex-direction: column; }
 }
 /* Data, Delete tab: filtered delete */

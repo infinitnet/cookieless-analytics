@@ -10,7 +10,7 @@ A dashboard is a saved view of your reports: up to 12 tiles, each one report sho
    With more than 10 dashboards, a search box above the list finds one by its name.
 2. Add tiles: choose the report, the kind of tile (number, line, area, bars, donut, table), the metric, a title, tile filters, the number of rows and a width of 1, 2 or 3 columns.
 3. Reorder tiles by dragging the handle, or with the Up and Down buttons (the keyboard path).
-4. Set the defaults: range, comparison, segment and filters. When you open the dashboard the header starts from them.
+4. Set the defaults: range, comparison, segment and filters. A blank dashboard starts compared with the previous period. When you open the dashboard the header starts from its defaults, not from the comparison this browser remembers.
 5. Open the dashboard. Change the header to look at another range; the change lasts until you leave.
 6. Choose **Share** to create a link, or **Schedule email** to send it on a schedule.
 
@@ -41,6 +41,8 @@ A dashboard is a saved view of your reports: up to 12 tiles, each one report sho
 - A donut shows at most 7 slices, one color each; the rest is folded into "other".
 - A table tile shows the name and the first three figures of its report, or the columns you check in the tile editor (up to 6, in the report's order).
 - Line and area tiles show matching annotations. The Annotations button of the dashboard view hides them.
+- With a comparison, number tiles show their change, line and area tiles draw their first two metrics with dashed lines, and table tiles mark their figures. **Changes in tables** in the header turns the table marks off for this visit. Bars and donuts show no change. Which days are compared, and how to read a change: [Reports](Reports#comparison).
+- When no comparison is possible, for example because data starts later, the tile shows its figures and says why.
 - Tiles with the same report, filters and options share one request. The editor shows the number of distinct requests.
 
 ## Templates
@@ -63,7 +65,7 @@ A dashboard is a saved view of your reports: up to 12 tiles, each one report sho
 **What viewers can do**
 
 - See the tiles for the dashboard's default range, and switch between the ranges the dashboard allows.
-- Turn on the comparison with the previous period, when the dashboard allows comparison and has at most 6 distinct report requests.
+- Turn on the comparison with the previous period, when the dashboard allows comparison and has at most 6 distinct report requests. A shared page always opens without it. Number tiles then show the change, and line and area tiles the earlier period as dashed lines; tables show the figures of the range only.
 - See annotations only when you turn on "Show annotations to viewers". Annotation texts are then visible to anyone with the link.
 - Viewers cannot change filters or segments, drill down, export or see raw rows.
 
@@ -77,6 +79,8 @@ The shared page is plain HTML with no script, no cookie and no storage. It never
 2. Pick weekly (a weekday) or monthly (a day from 1 to 28), the hour in the site time zone, 1 to 5 recipients, the range preset, the comparison and an optional subject.
 3. **Send test** sends it to your own account address only.
 4. Save.
+
+The comparison of an email belongs to its schedule. When its range includes today, the earlier period ends at the time the email is sent.
 
 **Set up weekly digest** on the dashboard list creates a dashboard from the Weekly digest template and opens this dialog with weekly, Monday, 08:00 and the comparison already set. Add the recipients and save.
 

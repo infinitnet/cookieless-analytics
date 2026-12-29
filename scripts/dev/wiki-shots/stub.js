@@ -1,5 +1,5 @@
 // Synthetic plugin API for the wiki screenshots: answers the admin's route calls from the seeded demo data set
-// (example.com, invented numbers). Query parameters of the harness page pick states (search, firstrun, engine).
+// (example.com, invented numbers). Query parameters of the harness page pick states (search, firstrun, engine, tile).
 import { browserWarnings, builtinOverride, diffRules, formatRule, orderWarnings, parseRuleLines } from "../../../src/agents/lines.ts";
 import { scopeSummary } from "../../../src/annotations/scope.ts";
 import { defaultTarget, scopesOverlap, verdictOf } from "../../../src/annotations/target.ts";
@@ -101,15 +101,22 @@ function rows(report, tot, params = {}, limit = 0) {
 			revenue: Math.round(tot.revenue * w * 100) / 100,
 			orders: Math.round(tot.orders * w),
 			landing: [{ path: "/" }, { path: "/pricing" }],
-			delta: { visitors: change, sessions: change / 2, pageviews: change, clicks: change },
+			delta: {
+				...Object.fromEntries(["visitors", "pageviews", "clicks", "converting", "completions", "count", "events", "revenue", "searches"].map((k) => [k, change])),
+				...Object.fromEntries(["sessions", "impressions", "entries", "exits", "orders"].map((k) => [k, change / 2])),
+				...Object.fromEntries(["bounce_rate", "exit_rate", "position"].map((k) => [k, -change / 3])),
+				...Object.fromEntries(["conversion_rate", "ctr", "avg_duration", "avg_time", "avg_visible", "engaged_rate"].map((k) => [k, change / 3])),
+			},
 		};
-	});
+	}).slice(0, limit || undefined);
 }
 const SERIES = ["timeseries", "search_overview", "revenue_series", "satisfaction_series"];
 
 const compares = (mode) => mode === "previous" || mode === "year";
+/** A compared figure with the decimals of its metric. */
+const rounded = (k, v) => (/rate$|^pct_|^ctr$|^score$/.test(k) ? Math.round(v * 10000) / 10000 : k === "position" ? Math.round(v * 10) / 10 : k === "revenue" ? Math.round(v * 100) / 100 : Math.round(v));
 /** The compared figures of a row, from its `delta`. */
-const before = (row) => ({ ...row, previous: Object.fromEntries(Object.entries(row.delta).filter(([k]) => typeof row[k] === "number").map(([k, d]) => [k, Math.round(row[k] / (1 + d))])) });
+const before = (row) => ({ ...row, previous: Object.fromEntries(Object.entries(row.delta).filter(([k]) => typeof row[k] === "number").map(([k, d]) => [k, rounded(k, row[k] / (1 + d))])) });
 
 /** Answers with the comparison the request asks for: none of its figures without one, previous rows with one. */
 function report(body) {
@@ -148,7 +155,7 @@ function answer(body) {
 	}
 	if (r === "satisfaction") {
 		const pages = DEMO.dims.pages.slice(0, 8);
-		return { ...base, data: { thresholds: { long_click_seconds: 60, bad_experience_seconds: 10 }, min_measured: 30, totals: { ...tot, measured: Math.round(tot.sessions * 0.86), measured_rate: 0.86, score: 0.24, low_sample: false }, delta: delta(tot, ptot), rows: pages.map(({ key }, i) => ({ key, sessions: 300 - i * 30, measured: 260 - i * 26, pct_long: 0.5 - i * 0.03, pct_bad: 0.08 + i * 0.01, pct_pogo: 0.04 + i * 0.005, pogo_stick_rate: 0.04 + i * 0.005, pct_returned: 0.06, back_nav_rate: 0.03, score: Math.round((0.38 - i * 0.05) * 1000) / 1000, low_sample: 260 - i * 26 < 30 })).sort((a, b) => (body.params?.rank === "worst" ? a.score - b.score : 0)) } };
+		return { ...base, data: { thresholds: { long_click_seconds: 60, bad_experience_seconds: 10 }, min_measured: 30, totals: { ...tot, measured: Math.round(tot.sessions * 0.86), measured_rate: 0.86, score: 0.24, low_sample: false }, compareTotals: { ...ptot, measured: Math.round(ptot.sessions * 0.85), measured_rate: 0.85, score: 0.22, low_sample: false }, delta: delta(tot, ptot), rows: pages.map(({ key }, i) => ({ key, delta: { sessions: 0.12 - i * 0.04, pct_long: 0.06 - i * 0.02, pct_bad: i * 0.03 - 0.08, pogo_stick_rate: i * 0.04 - 0.1, score: 0.1 - i * 0.04 }, sessions: 300 - i * 30, measured: 260 - i * 26, pct_long: 0.5 - i * 0.03, pct_bad: 0.08 + i * 0.01, pct_pogo: 0.04 + i * 0.005, pogo_stick_rate: 0.04 + i * 0.005, pct_returned: 0.06, back_nav_rate: 0.03, score: Math.round((0.38 - i * 0.05) * 1000) / 1000, low_sample: 260 - i * 26 < 30 })).sort((a, b) => (body.params?.rank === "worst" ? a.score - b.score : 0)).slice(0, body.limit || undefined) } };
 	}
 	if (r === "revenue") return { ...base, data: { hasRevenue: true, currency: "EUR", totals: tot, compareTotals: ptot, delta: delta(tot, ptot), currencies: [{ currency: "EUR", revenue: tot.revenue, orders: tot.orders }] } };
 	if (r === "revenue_orders") {
@@ -249,7 +256,7 @@ const DASH = {
 		{ id: "kpi002", report: "overview", kind: "kpi", metric: "bounce_rate", w: 1 },
 		{ id: "kpi003", report: "overview", kind: "kpi", metric: "sessions", w: 1 },
 		{ id: "line01", report: "timeseries", kind: "line", metric: "visitors", metrics: ["visitors", "sessions"], w: 3 },
-		{ id: "tab001", report: "channels", kind: "table", w: 3, limit: 5 },
+		{ id: "tab001", report: "channels", kind: "table", w: Number(P.get("tile") ?? 3), limit: 5 },
 	],
 	defaults: { range: "28d", compare: "previous", filters: [] },
 	viewer: { ranges: ["7d", "28d"], compare: true },
@@ -318,7 +325,7 @@ function route(r, body) {
 		const to = body.to ?? DEMO.end;
 		const on = compares(body.compare);
 		const t = totals(span(from, to));
-		const row = (id, label, kind, f, d) => ({ id, label, kind, sessions: Math.round(t.sessions * f), pageviews: Math.round(t.pageviews * f), visitors: Math.round(t.visitors * f), bounce_rate: 0.42 + f / 20, engaged_rate: 0.58 - f / 20, revenue: f === 1 ? [{ currency: "EUR", revenue: t.revenue, orders: t.orders }] : [], delta: { pageviews: d, sessions: d, visitors: d } });
+		const row = (id, label, kind, f, d) => ({ id, label, kind, sessions: Math.round(t.sessions * f), pageviews: Math.round(t.pageviews * f), visitors: Math.round(t.visitors * f), bounce_rate: 0.42 + f / 20, engaged_rate: 0.58 - f / 20, revenue: f === 1 ? [{ currency: "EUR", revenue: t.revenue, orders: t.orders }] : [], delta: { pageviews: d, sessions: d, visitors: d, bounce_rate: -d / 3 } });
 		const rws = [row("main", "This site", "local", 1, 0.12), row("blog", "Blog", "client", 0.41, -0.06), row("shop", "Shop", "client", 0.27, 0.09)].map((x) => (on ? before(x) : x));
 		const prev = (k) => rws.reduce((n, x) => n + x.previous[k], 0);
 		return { from, to, compare: on ? "previous" : "none", compareRange: on ? previous(from, to) : null, watermark: "2026-06-29", notices: [], rows: rws, totals: { sessions: sum(rws, "sessions"), pageviews: sum(rws, "pageviews"), visitors: null, revenue: rws[0].revenue, ...(on ? { previous: { sessions: prev("sessions"), pageviews: prev("pageviews") } } : {}) } };

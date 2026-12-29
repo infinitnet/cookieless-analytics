@@ -123,7 +123,7 @@ function SortMark({ dir }: { dir: "asc" | "desc" | null }) {
 /** Alignment by column type: text (the first column is the row's name) reads from the left, numbers line up on the right. */
 const numCell = (c: Column, i: number) => (i > 0 && c.format !== "text" ? "ca-num" : undefined);
 
-/** Under this width (px) a table marks changes in its first numeric column only: short previews and phones. */
+/** Under this width (px), short previews and phones: a table marks changes in its first numeric column only, and a short one narrows its name column. */
 const NARROW = 640;
 
 /** Whether the element is narrower than `NARROW`; false where nothing is laid out (tests). */
@@ -228,7 +228,7 @@ export function DataTable({ label, columns: all, rows, pageSize = 25, truncated,
 	};
 
 	return (
-		<div className="ca-table" ref={box}>
+		<div className="ca-table" ref={box} data-narrow={narrow || undefined}>
 			{compareNames && rows.length > 0 && (
 				<p className="ca-compare-names ca-small">
 					Values of {compareNames[0]}, then {compareNames[1]} and the difference.
@@ -257,12 +257,14 @@ export function DataTable({ label, columns: all, rows, pageSize = 25, truncated,
 								{columns.map((c, i) => (
 									// The header is named by its sort button alone; an info button beside it carries its own name.
 									<th key={c.key} className={numCell(c, i)} aria-sort={sort?.key === c.key ? (sort.desc ? "descending" : "ascending") : "none"} aria-labelledby={`${headId}-${i}`}>
-										<button type="button" id={`${headId}-${i}`} className="ca-sort" onClick={() => toggle(c.key)}>
-											{c.label}
-											<SortMark dir={sort?.key === c.key ? (sort.desc ? "desc" : "asc") : null} />
-										</button>
-										{c.caveat && <InfoMark caveat={c.caveat} name={c.label} />}
-										{c.info && <InfoMark text={c.info} name={c.label} />}
+										<span className="ca-th">
+											<button type="button" id={`${headId}-${i}`} className="ca-sort" onClick={() => toggle(c.key)}>
+												{c.label}
+												<SortMark dir={sort?.key === c.key ? (sort.desc ? "desc" : "asc") : null} />
+											</button>
+											{c.caveat && <InfoMark caveat={c.caveat} name={c.label} />}
+											{c.info && <InfoMark text={c.info} name={c.label} />}
+										</span>
 									</th>
 								))}
 								{action && <th aria-label={action.label} />}

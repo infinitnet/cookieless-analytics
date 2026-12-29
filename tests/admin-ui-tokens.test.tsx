@@ -90,6 +90,18 @@ describe("stylesheet", () => {
 		expect(ADMIN_CSS).toMatch(/\.ca-change-tip \{ position: fixed; inset: auto; margin: 0;[^}]*pointer-events: auto;/);
 	});
 
+	it("a short mark (+4s) is still 24 px wide, and its slot with it, so the digits of the column align", () => {
+		expect(ADMIN_CSS).toMatch(/\.ca-root td button\.ca-delta \{[^}]*min-width: 24px; text-align: left;/);
+		expect(ADMIN_CSS).toMatch(/\.ca-change-slot \{[^}]*min-width: 24px;/);
+	});
+
+	it("a short table fits its box: long headers wrap, the name column gives way, phones get tighter cells (scripts/dev/tables-check.mjs measures it)", () => {
+		expect(ADMIN_CSS).toMatch(/\.ca-th > \.ca-sort \{ white-space: normal;/);
+		expect(ADMIN_CSS).toContain(".ca-table[data-narrow] table:not(:has(th:nth-child(5))) td:first-child { min-width: 90px; }");
+		// As specific as the wide paddings of header and body cells above it: a weaker selector never applies.
+		expect(ADMIN_CSS).toContain(".ca-root :where(table) :is(thead th, :where(tbody, tfoot) th, td) { padding: 6px var(--ca-2); }");
+	});
+
 	it("a table row with action buttons centers every cell, so its text sits level with the buttons", () => {
 		expect(ADMIN_CSS).toContain(".ca-root :where(table) tr:has(> td > .ca-row-actions, > td:last-child > button) > :where(td, th) { vertical-align: middle; }");
 	});
