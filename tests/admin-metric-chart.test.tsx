@@ -209,6 +209,24 @@ describe("MetricChart", () => {
 		expect(container.querySelector(".ca-kpi-cmp")?.textContent).toBe("vs previous period (26 Feb to 28 Feb, until 12:00)");
 	});
 
+	it.each([
+		["day", ["2026-03-19", "2026-03-20"], "today is not over"],
+		["hour", ["2026-03-20 11", "2026-03-20 12"], "this hour is not over"],
+		["week", ["2026-03-09", "2026-03-16"], "this week is not over"],
+	])("the %s that is not over shows its earlier value without a change; the one before keeps its change", (granularity, buckets, why) => {
+		const point = (t: string | undefined, visitors: number) => ({ t, visitors });
+		const data = { ...result(true).data, openBucket: buckets[1], data: { granularity, series: [point(buckets[0], 96), point(buckets[1], 24)], compareSeries: [point("a", 48), point("b", 48)] } } as unknown as ReportState["data"];
+		const view = { state: { from: "2026-03-19", to: "2026-03-20", filters: [], compare: "previous" }, update: vi.fn(), site: { id: "" }, sites: [], tz: "UTC" } as unknown as View;
+		const { container } = render(<MetricChart id="overview" view={view} metrics={M} defaults={["visitors"]} result={{ loading: false, error: null, data }} />);
+		const plot = container.querySelector(".ca-plot") as HTMLElement;
+		const at = (key: string) => (fireEvent.keyDown(plot, { key }), container.querySelector(".ca-tip-cmp")?.textContent);
+		expect(at("End")).toBe(`26 Feb to 28 Feb: 48 (${why})`);
+		expect(container.querySelector(".ca-tip .ca-delta")).toBeNull();
+		expect(container.querySelector(".ca-chart [role=status]")?.textContent).toContain(`Visitors 48 (${why})`);
+		expect(at("Home")).toContain("+100.0%");
+		expect(container.querySelector(".ca-chart [role=status]")?.textContent).not.toContain("not over");
+	});
+
 	it("compare_full_day: every card change is muted and the line says why", () => {
 		const { container } = setup(undefined, true, { compareRange: { from: "2026-02-26", to: "2026-02-28" }, notices: ["compare_full_day"] });
 		const mark = container.querySelector('[data-metric="visitors"] .ca-delta');

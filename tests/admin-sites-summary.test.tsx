@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** All sites: the switcher entry, the Overview table and the banner on every other page. */
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SiteSwitcher } from "../src/admin/components/Header.js";
 import Overview from "../src/admin/pages/Overview.js";
@@ -150,6 +150,41 @@ describe("All sites", () => {
 		const marks = [...container.querySelectorAll("table .ca-delta")];
 		expect(marks.length).toBeGreaterThan(3);
 		expect(marks.every((m) => m.getAttribute("data-muted") === "true")).toBe(true);
+	});
+
+	it("a row that counts the last day whole is muted on its own", async () => {
+		more = { rows: SUMMARY.rows.map((r) => (r.id === "blog" ? { ...r, fullDay: true } : r)), notices: ["compare_mixed_days"] };
+		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/?from=2026-03-01&to=2026-03-07&cmp=previous&site=all");
+		const { findByText, container } = render(<Overview />);
+		await findByText(/^Some sites count the last day of the comparison whole/);
+		expect([...container.querySelectorAll("tbody tr")].map((tr) => tr.querySelector(".ca-delta")?.getAttribute("data-muted") ?? null)).toEqual([null, null, "true"]);
+	});
+
+	it("the table is one tab stop; the arrow keys reach every site and every mark", async () => {
+		more = { rows: Array.from({ length: 10 }, (_, i) => ({ ...row(`s${i}`, `Site ${i}`, "client", 4000 - i * 100), previous: { sessions: 1000, pageviews: 1000, visitors: 500 } })) };
+		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/?from=2026-03-01&to=2026-03-07&cmp=previous&site=all");
+		const { findByText, container } = render(<Overview />);
+		await findByText("not summed");
+		const table = container.querySelector(".ca-sites-summary table") as HTMLElement;
+		const stops = () => [...table.querySelectorAll<HTMLElement>("button:not([disabled]), [tabindex]")].filter((el) => el.tabIndex === 0);
+		// 10 sites with 3 marks each, and 2 marks in the totals.
+		expect(table.querySelectorAll("button.ca-delta")).toHaveLength(32);
+		const name = () => document.activeElement?.closest("tr")?.querySelector("th")?.textContent;
+		expect(stops()).toEqual([table.querySelector("tbody tr")]);
+		const press = (key: string) => fireEvent.keyDown(document.activeElement as HTMLElement, { key });
+		act(() => stops()[0]?.focus());
+		press("ArrowRight");
+		expect(document.activeElement?.className).toBe("ca-delta");
+		expect(stops()).toEqual([document.activeElement]);
+		press("ArrowDown");
+		expect(name()).toBe("Site 1");
+		press("Home");
+		expect([name(), document.activeElement?.tagName]).toEqual(["Site 1", "TR"]);
+		for (let i = 0; i < 9; i++) press("ArrowDown");
+		expect(document.activeElement?.closest("tfoot")).toBeTruthy();
+		press("End");
+		expect(stops()).toEqual([document.activeElement]);
+		expect(document.activeElement?.closest("td")?.textContent).toContain("700");
 	});
 
 	it("shows the local site with a banner offering the choice on every other page", async () => {

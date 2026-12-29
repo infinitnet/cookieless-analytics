@@ -27,7 +27,8 @@ describe("agent/v1/query", () => {
 		const admin = await dataQueryRoute({ db: async () => env.db, settings: async () => settings }).handler({ input: DataQueryBody.parse(body), storage: {} } as DataCtx);
 		const r = await q(body);
 		expect(r.status).toBe(200);
-		expect(r.json.data).toEqual(JSON.parse(JSON.stringify(admin)));
+		// `equalPeriods` tells an install that connects this site how the comparison was cut.
+		expect(r.json.data).toEqual({ ...JSON.parse(JSON.stringify(admin)), equalPeriods: true });
 		expect(r.json.meta).toMatchObject({ from: RANGE.from, to: RANGE.to, truncated: false });
 	});
 

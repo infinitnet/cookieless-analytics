@@ -186,7 +186,11 @@ export async function evaluateGroup(r: SignalReader, env: Pick<AlertEvalEnv, "tz
 		const periods = windowsOf(c, end);
 		if (end > through) through = end;
 		const goalName = c.signal.params?.goal ? names.goals?.get(c.signal.params.goal) : undefined;
-		const read = async (period: Period): Promise<WindowFigures | null> => figuresOf(c, (await r.dispatch(signalBody(c, site, period))).data, goalName);
+		const read = async (period: Period): Promise<WindowFigures | null> => {
+			const res = await r.dispatch(signalBody(c, site, period));
+			// Days that a Search backfill has not stored: the window has no figure.
+			return res.notices.includes("search_days_missing") ? null : figuresOf(c, res.data, goalName);
+		};
 		let outcome: ConditionOutcome;
 		if (last === null) outcome = { ...evaluateCondition(c, { current: null }, env), reason: "search_not_final" };
 		else {

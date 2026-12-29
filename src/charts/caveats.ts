@@ -75,9 +75,12 @@ const COMPARE_REASONS: Readonly<Record<string, (day: string) => string>> = {
 	search_start: (day) => `Search data starts on ${dayText(day)}, so there is no complete earlier period to compare with.`,
 	not_delivered: () => "Search data for this range has not arrived yet, so no change is shown.",
 	raw_only: () => "The comparison period starts before the detailed data this report needs, so no change is shown.",
-	narrow_range: () => "The comparison period holds more visits than one detailed report may read, so no change is shown. Choose a shorter range to compare.",
-	funnel_cap: () => "The comparison period holds more sessions than a funnel may read, so no change is shown. Choose a shorter range to compare.",
-	journey_cap: () => "The comparison period holds more sessions than the journey reports may read, so no change is shown. Choose a shorter range to compare.",
+	search_loading: () => "Search data of these periods is not complete: the import of older days has not reached all of them, so no change is shown.",
+	// Also side B of a segment comparison, which has no period of its own.
+	narrow_range: () => "The comparison holds more visits than one detailed report may read, so no change is shown. Choose a shorter range to compare.",
+	funnel_cap: () => "The comparison holds more sessions than a funnel may read, so no change is shown. Choose a shorter range to compare.",
+	journey_cap: () => "The comparison holds more sessions than the journey reports may read, so no change is shown. Choose a shorter range to compare.",
+	older_version: () => "This connected site runs an older plugin version, whose comparison can set days that are not complete against whole days, so no change is shown. Update the plugin there.",
 };
 
 export const NOTICE_COPY: Record<string, ((args: readonly string[], c: NoticeCtx) => string) | null> = {
@@ -85,6 +88,9 @@ export const NOTICE_COPY: Record<string, ((args: readonly string[], c: NoticeCtx
 	compare_summary: () => "The comparison range is answered from daily summaries.",
 	compare_full_day: () => "Today is not over, but the last day of the comparison counts whole: it is kept as daily figures without times. Expect the change to read too low.",
 	compare_new_sites: () => "Some sites have no complete earlier period yet: they and the totals show no change.",
+	compare_older_sites: () => "Some connected sites run an older plugin version, which compares today so far with whole days: they and the totals show no change. Update the plugin there.",
+	compare_mixed_days: () => "Some sites count the last day of the comparison whole, because it is kept as daily figures without times: their changes are muted, and the totals show none.",
+	search_days_missing: () => "The import of older Search days has not reached every day of these periods, so changes can come from missing days.",
 	compare_unavailable: ([reason = "", day = ""]) => COMPARE_REASONS[reason]?.(day) ?? "The comparison period is not available, so no change is shown.",
 	detail_from: ([day]) => `Detailed data starts on ${day}. A range from that day applies every filter.`,
 	summary_other: ([dim = ""], c) => `Some ${dimName(c, dim)} values were summed into (other) on some days of this range, so the filter cannot match them there and these figures may be low.`,

@@ -273,17 +273,17 @@ On the synthetic Google of the tests (`tests/sources-rows-budget.test.ts`, small
 
 ## Comparison
 
-A period comparison runs a report's statements a second time, for the earlier period, inside the same request. It adds one lookup: the first stored day of the site (one row per table), or for Search reports the first and newest stored day per source (four key lookups in one statement). Reports of one site share the lookup for a minute per isolate.
+A period comparison runs a report's statements a second time, for the earlier period, inside the same request. It adds one lookup: the first stored day of the site (one row per table), or for Search reports the first and newest stored day per source (four key lookups in one statement) and the state of the site's Search backfills (two storage reads, and one key lookup per range a backfill has not stored). Reports of one site share these lookups for a minute per isolate.
 
 The admin compares cards and charts from the start and tables on request, because tables read the most rows. Measured on the Overview with generated traffic of about 139 sessions a day:
 
 | Overview | Rows read, 7 days | Rows read, 30 days |
 |---|---|---|
-| No comparison | 32,420 | 143,857 |
-| Cards, charts and the revenue strip (the default) | 35,598 (+9.8%) | 157,454 (+9.5%) |
-| Tables too | 67,505 (+108%) | 290,377 (+102%) |
+| No comparison | 36,210 | 161,240 |
+| Cards, charts and the revenue strip (the default) | 39,380 (+8.8%) | 174,831 (+8.4%) |
+| Tables too | 73,156 (+102%) | 323,411 (+101%) |
 
-Rows of the detailed data grow with visits. On the Free plan (5 million rows read a day per account) the figures above are about 31 loads of the 30 day Overview a day with the default, and 17 with tables too. No comparison adds an HTTP request or a write.
+Rows of the detailed data grow with visits. On the Free plan (5 million rows read a day per account) the figures above are about 28 loads of the 30 day Overview a day with the default, and 15 with tables too. No comparison adds an HTTP request or a write.
 
 The comparison side of a table reads at most the first 1,000 rows of its list. The All sites table reads its last compared day from the detailed visits when the range includes today: two more statements per database.
 

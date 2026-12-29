@@ -5,17 +5,20 @@
  */
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { noticeCopy } from "../src/charts/caveats.js";
-import { addDays, eachDay, sameClockOn, zonedToEpoch } from "../src/core/time.js";
+import { addDays, dayInZone, eachDay, sameClockOn, zonedToEpoch } from "../src/core/time.js";
 import type { Db } from "../src/db/adapter.js";
 import type { Param } from "../src/db/sql.js";
 import { dayInt } from "../src/db/dialect.js";
+import { ensureSchema } from "../src/db/schema.js";
 import { type QueryInput, QuerySchema } from "../src/query/filters.js";
 import type { ReportCtx, Row } from "../src/query/reports/base.js";
 import { comparePeriod } from "../src/query/reports/compare.js";
 import { clearReportCache, type Params, type ReportName, type ReportResult, runReport } from "../src/query/reports/index.js";
 import { JOURNEY_SESSION_CAP } from "../src/query/reports/journeys.js";
 import { normalizeSettings } from "../src/settings.js";
-import { type FixtureHit, putHits, schemaDb } from "./helpers.js";
+import { cancelBackfill, searchHoles } from "../src/sources/backfill.js";
+import { backfillKey } from "../src/sources/sync.js";
+import { d1Meter, type FixtureHit, MemoryKv, putHits, schemaDb } from "./helpers.js";
 
 const TZ = "Europe/Berlin";
 const FIRST = "2026-01-20";
@@ -150,6 +153,52 @@ describe("a range that includes today", () => {
 		const p = await run("pages", {}, { ctx });
 		expect(p.data.rows?.map((r) => [r.key, r.pageviews, (r.previous as Row | null)?.pageviews])).toEqual([["/", 1, 1]]);
 		expect(compared(await run("revenue", {}, { ctx }))).toMatchObject({ revenue: 15, orders: 2 });
+	});
+
+	it.each([
+		["Europe/Berlin", "2026-03-30", 2, 30],
+		["America/New_York", "2026-03-09", 2, 30],
+		["Australia/Lord_Howe", "2026-10-05", 2, 15],
+		["America/Havana", "2026-03-09", 0, 30],
+		["Africa/Cairo", "2026-04-25", 0, 30],
+		["Asia/Beirut", "2026-03-30", 0, 30],
+	])("%s: a clock time the earlier day skipped is cut after the same elapsed time, on that day", (tz, today, hour, minute) => {
+		const now = zonedToEpoch(today, hour, tz, minute);
+		const p = comparePeriod({ from: today, to: today }, "previous", now, tz);
+		expect(dayInZone(p.until as number, tz)).toBe(p.range.to);
+		const elapsed = (day: string, ts: number) => ts - zonedToEpoch(day, 0, tz);
+		expect(elapsed(p.range.to, p.until as number)).toBe(elapsed(today, now));
+	});
+
+	it("a day whose midnight does not exist starts at its first instant", () => {
+		const start = zonedToEpoch("2026-03-08", 0, "America/Havana");
+		expect([dayInZone(start, "America/Havana"), dayInZone(start - 1, "America/Havana")]).toEqual(["2026-03-08", "2026-03-07"]);
+	});
+
+	it("funnels, journeys and exit pages read a visit that runs across the cut up to the cut", async () => {
+		const e = await schemaDb();
+		const y = addDays(TODAY, -1);
+		const cut = zonedToEpoch(y, 12, TZ);
+		visit(e, { sid: "old", day: addDays(TODAY, -9), hour: 9, start: zonedToEpoch(addDays(TODAY, -9), 9, TZ), paths: [["/", 0]] });
+		// Two visits a minute before the cut (journeys leave out a path of one visit): the landing page, then the rest after it.
+		for (const sid of ["x1", "x2"]) visit(e, { sid, day: y, hour: 11, start: cut - 60, paths: [["/", 0], ["/pricing", 120], ["/thanks", 150]] });
+		for (const sid of ["n1", "n2"]) visit(e, { sid, day: TODAY, hour: 11, start: NOON - 60, paths: [["/", 0]] });
+		const order = e.raw.prepare("INSERT INTO ca_events (site, id, day, ts, sday, sid, name, path, val, cur) VALUES ('default', ?, ?, ?, ?, ?, 'purchase', '/', ?, 'USD')");
+		order.run("late", dayInt(y), cut + 200, y, "x1", 50);
+		order.run("now", dayInt(TODAY), NOON - 10, TODAY, "n1", 50);
+		const steps: Params["steps"] = [{ type: "page", match: "is", value: "/" }, { type: "page", match: "is", value: "/pricing" }];
+		const before = (r: Pick<ReportResult, "data">, k: string) => (r.data.rows ?? []).map((x) => (x.previous as Row | null)?.[k] ?? null);
+		for (const mode of ["sequential", "strict", "flexible"] as const)
+			for (const withRevenue of [false, true]) {
+				clearReportCache();
+				const r = await run("funnels", {}, { ctx: { db: e.db }, params: { steps, mode, withRevenue } });
+				expect([before(r, "sessions"), withRevenue ? before(r, "revenue") : null], `${mode} ${withRevenue}`).toEqual([[2, 0], withRevenue ? [0, 0] : null]);
+			}
+		const exits = await run("exit_pages", {}, { ctx: { db: e.db } });
+		expect(exits.data.rows?.map((r) => [r.key, r.exits, r.exit_rate, r.previous])).toEqual([["/", 2, 1, { exits: 2, visitors: 2, exit_rate: 1 }]]);
+		expect(before(await run("pages", {}, { ctx: { db: e.db } }), "exit_rate")).toEqual([1]);
+		expect((await run("journey_paths", {}, { ctx: { db: e.db } })).data.rows?.map((r) => [r.key, (r.previous as Row | null)?.sessions])).toEqual([["/ > (exit)", 2]]);
+		expect(before(await run("journey_next", {}, { ctx: { db: e.db }, params: { path: "/" } }), "sessions")).toEqual([2]);
 	});
 
 	it("the timeseries keeps whole days in the chart and cuts its totals, in one statement", async () => {
@@ -363,6 +412,87 @@ describe("rows of the previous period", () => {
 	});
 });
 
+describe("lists that leave rows out by a rule of their own period", () => {
+	it("striking distance: a pair outside the positions of the list then is not new", async () => {
+		const e = await schemaDb();
+		const ins = e.raw.prepare("INSERT INTO ca_search_daily (site, source, day, page_key, query, country, device, clicks, impressions, pos_sum) VALUES ('default', 'google', ?, '/guide/', 'blue widgets', '', '', 2, 100, ?)");
+		const range = { from: "2026-03-08", to: "2026-03-14" };
+		// Position 40 before, position 10 now, the same impressions.
+		for (const day of eachDay("2026-02-01", range.to)) ins.run(day, day >= range.from ? 1000 : 4000);
+		const r = await run("search_striking_distance", range, { ctx: { db: e.db } });
+		expect(r.data.rows?.map((x) => [x.query, x.position, x.previous])).toEqual([["blue widgets", 10, null]]);
+		expect(r.data.compareComplete).toBe(false);
+	});
+
+	it("event properties: a value below the 50 listed then is not new", async () => {
+		const e = await schemaDb();
+		const [cur, prev] = ["2026-02-10", "2026-02-09"];
+		visit(e, { sid: "first", day: "2026-01-01", hour: 9, start: zonedToEpoch("2026-01-01", 9, TZ), paths: [["/", 0]] });
+		let n = 0;
+		const signup = (day: string, plan: string) => {
+			const sid = `p${n++}`;
+			const start = zonedToEpoch(day, 9, TZ);
+			visit(e, { sid, day, hour: 9, start, paths: [["/", 0]] });
+			putHits(e.raw, [{ site: "default", id: `${sid}.p`, sid, ts: start + 5, kind: "ev", path: "/", name: "signup", props: JSON.stringify({ plan }) }], TZ);
+		};
+		for (let i = 0; i < 100; i++) signup(prev, `common-${i % 50}`);
+		signup(prev, "rare");
+		signup(cur, "rare");
+		const r = await run("event_props", { from: cur, to: cur }, { ctx: { db: e.db }, params: { event: "signup" } });
+		expect(r.data.rows?.map((x) => [x.key, x.previous])).toEqual([["plan=rare", null]]);
+		expect(r.data.compareComplete).toBe(false);
+	});
+});
+
+describe("on a local D1 (Miniflare)", () => {
+	it("reports that cut a visit in its entries answer as on SQLite", { timeout: 60_000 }, async () => {
+		const e = await schemaDb();
+		const y = addDays(TODAY, -1);
+		const at = (day: string, sid: string, start: number, paths: Array<[string, number]>) => visit(e, { sid, day, hour: 11, start, paths });
+		at(addDays(TODAY, -9), "old", zonedToEpoch(addDays(TODAY, -9), 9, TZ), [["/", 0]]);
+		for (const n of [1, 2]) {
+			at(y, `y${n}`, zonedToEpoch(y, 12, TZ) - 60, [["/", 0], ["/pricing", 120]]);
+			at(TODAY, `t${n}`, NOON - 60, [["/", 0]]);
+		}
+		const meter = await d1Meter();
+		try {
+			await ensureSchema(meter.db, new MemoryKv());
+			const rows = (e.raw.prepare("SELECT *, json(hits) AS doc FROM ca_sessions").all() as Record<string, string | number>[]).map(({ doc, ...r }) => ({ ...r, hits: doc as string }));
+			for (const r of rows) await meter.db.run(`INSERT INTO ca_sessions (${Object.keys(r).join(", ")}) VALUES (${Object.keys(r).map((k) => (k === "hits" ? "jsonb(?)" : "?")).join(", ")})`, Object.values(r));
+			const steps: Params["steps"] = [{ type: "page", match: "is", value: "/" }, { type: "page", match: "is", value: "/pricing" }];
+			const cases: Array<[ReportName, Params?]> = [["exit_pages"], ["pages"], ["funnels", { steps, mode: "sequential" }], ["funnels", { steps, mode: "strict" }], ["funnels", { steps, mode: "flexible" }], ["journey_paths"], ["journey_next", { path: "/" }], ["satisfaction"], ["satisfaction_series"]];
+			for (const [report, params] of cases) {
+				const answers = [];
+				for (const db of [e.db, meter.db]) {
+					clearReportCache();
+					answers.push(await run(report, {}, { ctx: { db }, ...(params ? { params } : {}) }));
+				}
+				expect(answers[1], report).toEqual(answers[0]);
+				// A series keeps whole days.
+				expect(answers[1]?.compareRange?.until, report).toBe(report === "satisfaction_series" ? undefined : "12:00");
+			}
+		} finally {
+			await meter.dispose();
+		}
+	});
+});
+
+describe("the bucket that holds now", () => {
+	it.each([
+		["day", TODAY],
+		["hour", `${TODAY} 12:00`],
+		["week", "2026-03-16"],
+	] as const)("the timeseries names its %s bucket, which charts do not compare", async (granularity, bucket) => {
+		const r = await run("timeseries", { granularity });
+		expect(r.openBucket).toBe(bucket);
+		expect(r.data.series?.map((p) => p.t)).toContain(bucket);
+	});
+
+	it("a range that is over has none", async () => {
+		expect(await run("timeseries", { from: addDays(TODAY, -3), to: addDays(TODAY, -1) })).not.toHaveProperty("openBucket");
+	});
+});
+
 describe("Search data arrives late", () => {
 	const row = (e: Env, source: string, day: string, o: { page?: string; clicks?: number } = {}) =>
 		e.raw.prepare("INSERT INTO ca_search_daily (site, source, day, page_key, query, country, device, clicks, impressions, pos_sum) VALUES ('default', ?, ?, ?, '', '', '', ?, 100, 300)").run(source, day, o.page ?? "", o.clicks ?? 10);
@@ -413,6 +543,60 @@ describe("Search data arrives late", () => {
 		expect((await run("search_queries", range, { ctx: old })).notices).toEqual([]);
 	});
 
+	describe("while a backfill runs", () => {
+		// The daily pull stored the last 7 days; the backfill walks up from 2024-11-20 and has stored days up to `reached`.
+		const loading = async (reached: string, o: { canceled?: boolean; full?: boolean } = {}) => {
+			const e = await schemaDb();
+			const yesterday = addDays(TODAY, -1);
+			for (const day of o.full ? eachDay("2024-11-20", yesterday) : [...eachDay("2024-11-20", reached), ...eachDay(addDays(TODAY, -7), yesterday)]) for (const page of ["", "/a"]) row(e, "google", day, { page });
+			await e.kv.set(backfillKey("default", "google"), { from: "2024-11-20", to: yesterday, cursor: addDays(reached, 1), done: false, error: null });
+			if (o.canceled) expect(await cancelBackfill(e.kv, "default", "google")).toEqual({ canceled: true });
+			clearReportCache();
+			return { db: e.db, searchHoles: () => searchHoles(e.kv, "default") };
+		};
+		const clicks = (r: ReportResult) => [r.data.totals?.clicks, compared(r)?.clicks ?? null, r.notices];
+
+		it.each([7, 28])("shows no change over %i days when the earlier days are not loaded yet", async (days) => {
+			const r = await run("search_overview", last(days), { ctx: await loading("2025-03-31") });
+			expect(clicks(r)).toEqual([days === 7 ? 60 : 70, null, ["compare_unavailable:search_loading"]]);
+			expect(r.compareRange).toBeNull();
+		});
+
+		it("shows no change when days of the range itself are missing and the earlier ones are loaded", async () => {
+			expect(clicks(await run("search_overview", last(28), { ctx: await loading(addDays(TODAY, -25)) }))).toEqual([100, null, ["compare_unavailable:search_loading"]]);
+		});
+
+		it("compares days that are loaded on both sides", async () => {
+			const ctx = await loading("2025-03-31");
+			expect(clicks(await run("search_overview", { ...last(7), compare: "year" }, { ctx }))).toEqual([60, 60, []]);
+		});
+
+		it("a second backfill over stored days hides nothing", async () => {
+			expect(clicks(await run("search_overview", last(7), { ctx: await loading("2025-03-31", { full: true }) }))).toEqual([60, 60, []]);
+		});
+
+		it("a canceled backfill leaves the same hole", async () => {
+			expect(clicks(await run("search_overview", last(7), { ctx: await loading("2025-03-31", { canceled: true }) }))).toEqual([60, null, ["compare_unavailable:search_loading"]]);
+		});
+
+		it("the Search columns of the Pages report carry no earlier value", async () => {
+			const ctx = await loading("2025-03-31");
+			for (const day of eachDay(addDays(TODAY, -20), TODAY)) await ctx.db.run("INSERT INTO ca_sessions (site, sid, vkey, day, hour, started, last_seen, window_s, pageviews, hits) VALUES ('default', ?, ?, ?, 9, ?, ?, 1800, 1, jsonb('{\"p\":{\"t\":0,\"p\":\"/a\"}}'))", [day, day, day, zonedToEpoch(day, 9, TZ), zonedToEpoch(day, 9, TZ)]);
+			const r = await run("pages", last(7), { ctx, params: { withSearch: true } });
+			expect(r.data.rows?.[0]).toMatchObject({ key: "/a", clicks: 60, previous: { pageviews: 7, clicks: null } });
+		});
+
+		it("rising queries and the views over periods of their own say that days are missing", async () => {
+			const range = { from: addDays(TODAY, -7), to: addDays(TODAY, -1), compare: "none" as const };
+			const missing = { ctx: await loading("2025-03-31"), params: { direction: "up", dim: "page", minImpressions: 1 } as Params };
+			for (const report of ["search_movers", "search_decay", "search_position_moves"] as const) expect((await run(report, range, missing)).data.notices, report).toContain("search_days_missing");
+			clearReportCache();
+			const whole = { ...missing, ctx: await loading("2025-03-31", { full: true }) };
+			expect((await run("search_movers", range, whole)).data.notices).not.toContain("search_days_missing");
+			expect(noticeCopy("search_days_missing")).toMatch(/^[A-Z].*\.$/);
+		});
+	});
+
 	it("the Search columns of the Pages report follow the same rule", async () => {
 		const e = await schemaDb();
 		for (const day of eachDay(addDays(TODAY, -20), TODAY)) visit(e, { sid: day, day, hour: 9, start: zonedToEpoch(day, 9, TZ), paths: [["/a", 0]] });
@@ -424,9 +608,11 @@ describe("Search data arrives late", () => {
 
 describe("notice texts", () => {
 	it("every reason has its own sentence", () => {
-		const reasons = ["data_start:2026-02-06", "search_start:2026-02-06", "not_delivered", "raw_only", "narrow_range", "funnel_cap", "journey_cap"];
+		const reasons = ["data_start:2026-02-06", "search_start:2026-02-06", "not_delivered", "raw_only", "narrow_range", "funnel_cap", "journey_cap", "search_loading", "older_version"];
 		const texts = reasons.map((x) => noticeCopy(`compare_unavailable:${x}`));
 		expect(new Set(texts).size).toBe(reasons.length);
 		for (const t of texts) expect(t).toMatch(/^[A-Z].*\.$/);
+		// Side B of a segment comparison meets these limits too, and it has no comparison period.
+		for (const x of ["narrow_range", "funnel_cap", "journey_cap"]) expect(noticeCopy(`compare_unavailable:${x}`)).not.toContain("period");
 	});
 });

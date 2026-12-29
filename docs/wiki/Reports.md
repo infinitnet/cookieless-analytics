@@ -46,7 +46,7 @@ A comparison shows how each figure changed: an arrow, the change, the word bette
 
 The line above the cards and the header name the days really used, for example "vs previous period (6 May to 2 Jun, until 12:00)".
 
-- **Today is not over.** When the range includes today, the comparison ends at the same time of day. At noon, "Today" is compared with yesterday until 12:00, and "Last 7 days" ends its earlier period at 12:00 too. Sessions count by their start; page views, events and orders by their own time. A session that runs past that time keeps its full duration. The chart still draws whole days.
+- **Today is not over.** When the range includes today, the comparison ends at the same time of day. At noon, "Today" is compared with yesterday until 12:00, and "Last 7 days" ends its earlier period at 12:00 too. Sessions count by their start; page views, events and orders by their own time, also in funnels, journeys and exit pages. A session that runs past that time keeps its full duration, its bounce and its Search Satisfaction figures. The chart still draws whole days, so its point for today (or this hour or week) shows the earlier value without a change.
 - **The earlier period must be complete.** When it starts on or before the first stored day, no change is shown and the line says "Data starts on 6 Feb 2026, so there is no complete earlier period to compare with."
 - **Search data arrives late.** Search figures are compared over as many days as Google or Bing has delivered for the range, so missing days do not read as a fall.
 - **The earlier period can be out of reach** for a report, for example before the detailed data that Search Satisfaction needs, or too many visits for one read. The report then shows its figures without a change and says why.

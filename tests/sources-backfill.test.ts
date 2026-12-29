@@ -1,6 +1,6 @@
 /** Search backfill per site: start, validation, progress, crash resume, cancel. */
 import { beforeEach, describe, expect, it } from "vitest";
-import { backfillStatus, cancelBackfill, startBackfill } from "../src/sources/backfill.js";
+import { backfillStatus, cancelBackfill, searchHoles, startBackfill } from "../src/sources/backfill.js";
 import { clearTokenCache } from "../src/sources/gsc-auth.js";
 import { backfillKey, type BackfillState, runSearchTick, stateKey, type SyncCtx } from "../src/sources/sync.js";
 import { fakeGoogle, googleSettings } from "./gsc.helpers.js";
@@ -20,6 +20,45 @@ describe("search backfill", () => {
 		expect(await startBackfill(kv, "default", "google", "2026-02-01", "2026-02-10", TODAY)).toMatchObject({ days: 10, completed: 0, done: false, cursor: "2026-02-01" });
 		expect(await cancelBackfill(kv, "default", "google")).toEqual({ canceled: true });
 		expect(await backfillStatus(kv, "default", "google")).toBeNull();
+	});
+
+	it("a cancel keeps the days it left out, until a later backfill loads them", async () => {
+		const kv = new MemoryKv();
+		await startBackfill(kv, "default", "google", "2026-02-01", "2026-02-10", TODAY);
+		expect(await searchHoles(kv, "default")).toEqual([{ source: "google", from: "2026-02-01", to: "2026-02-10" }]);
+		await cancelBackfill(kv, "default", "google");
+		expect(await searchHoles(kv, "default")).toEqual([{ source: "google", from: "2026-02-01", to: "2026-02-10" }]);
+		expect(await cancelBackfill(kv, "default", "google")).toEqual({ canceled: false });
+		await startBackfill(kv, "default", "google", "2026-02-05", "2026-02-10", TODAY);
+		expect(await backfillStatus(kv, "default", "google")).toMatchObject({ done: false, cursor: "2026-02-05" });
+		const finish = async () => {
+			const b = (await kv.get<BackfillState>(backfillKey("default", "google"))) as BackfillState;
+			await kv.set(backfillKey("default", "google"), { ...b, cursor: "2026-02-11", done: true });
+		};
+		await finish();
+		expect(await searchHoles(kv, "default")).toEqual([{ source: "google", from: "2026-02-01", to: "2026-02-04" }]);
+		// Dismissing the finished one keeps what is missing.
+		await cancelBackfill(kv, "default", "google");
+		expect(await backfillStatus(kv, "default", "google")).toBeNull();
+		expect(await searchHoles(kv, "default")).toEqual([{ source: "google", from: "2026-02-01", to: "2026-02-04" }]);
+		await startBackfill(kv, "default", "google", "2026-01-20", "2026-02-10", TODAY);
+		await finish();
+		expect(await searchHoles(kv, "default")).toEqual([]);
+		expect(await cancelBackfill(kv, "default", "google")).toEqual({ canceled: true });
+		expect(await kv.get(backfillKey("default", "google"))).toBeNull();
+	});
+
+	it("a tick leaves a canceled backfill alone", async () => {
+		const env = await schemaDb();
+		const g = fakeGoogle();
+		let calls = 0;
+		const ctx: SyncCtx = { http: { fetch: (url, init) => (calls++, g.http.fetch(url, init)) }, kv: env.kv, db: env.db, settings: googleSettings(), clients: [], cron: { schedule: async () => undefined }, now: () => T0 };
+		await env.kv.set(stateKey("default", "google"), { lastRun: new Date(T0).toISOString() });
+		await startBackfill(env.kv, "default", "google", "2026-01-01", "2026-01-05", TODAY);
+		await cancelBackfill(env.kv, "default", "google");
+		await runSearchTick(ctx);
+		expect(calls).toBe(0);
+		expect(env.raw.prepare("SELECT COUNT(*) AS n FROM ca_search_daily").get()).toEqual({ n: 0 });
 	});
 
 	it("advances per site inside the tick budget, resumes from its cursor after a crash, and reports progress", async () => {

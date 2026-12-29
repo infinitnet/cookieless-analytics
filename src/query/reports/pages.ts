@@ -1,6 +1,6 @@
 import { dayInt } from "../../db/dialect.js";
 import { andFrags, type Frag, TRUE } from "../compile.js";
-import { entryCols, hitJoin, keysIn, num, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round, searchTo, searchTrims, sessionBreakdown, sessionWhere } from "./base.js";
+import { entryCols, exitPath, hitJoin, keysIn, num, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round, searchTo, searchTrims, sessionBreakdown, sessionWhere } from "./base.js";
 
 /** Search metrics for page keys over the range: page grain rows of the selected source. */
 export async function searchForPages(rc: ReportCtx, input: RunInput, keys: readonly string[]) {
@@ -62,8 +62,9 @@ SELECT ${h.path} AS key, s.day AS day, COUNT(*) AS pageviews, COUNT(DISTINCT s.v
 	const exits = new Map<string, number>();
 	const scroll = new Map<string, Array<[number, number]>>();
 	if (keys.length) {
-		const w = andFrags([sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE), keysIn(rc, "s.exit_path", keys)]);
-		for (const r of await rc.db.all(`SELECT s.exit_path AS key, COUNT(*) AS n FROM ca_sessions s WHERE ${w.sql} GROUP BY s.exit_path`, w.params))
+		const w = sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE);
+		const of = keysIn(rc, "t.key", keys);
+		for (const r of await rc.db.all(`SELECT t.key AS key, COUNT(*) AS n FROM (SELECT ${exitPath(rc.db.dialect, input.until)} AS key FROM ca_sessions s WHERE ${w.sql}) t WHERE ${of.sql} GROUP BY t.key`, [...w.params, ...of.params]))
 			exits.set(String(r.key), num(r.n));
 		const sj = hitJoin(rc, input, "pv", andFrags([keysIn(rc, h.path, keys), { sql: `${h.scroll} IS NOT NULL`, params: [] }]));
 		for (const r of await rc.db.all(`SELECT ${h.path} AS key, ${h.scroll} AS v, COUNT(*) AS n ${sj.sql} GROUP BY ${h.path}, ${h.scroll}`, sj.params)) {
@@ -107,7 +108,7 @@ const capped = (v: number | null) => (v === null ? null : Math.min(1, v));
 
 /** Exit pages: exits and exit rate (exits / pageviews of the path). */
 export async function exitPages(rc: ReportCtx, input: RunInput): Promise<ReportData> {
-	const d = await sessionBreakdown(rc, input, "s.exit_path");
+	const d = await sessionBreakdown(rc, input, exitPath(rc.db.dialect, input.until));
 	if (input.only) d.rows = d.rows?.filter((r) => input.only?.has(r.key));
 	const pv = await pageviewsFor(rc, input, (d.rows ?? []).map((r) => r.key));
 	d.rows = d.rows?.map((r) => ({ key: r.key, exits: r.sessions, visitors: r.visitors, exit_rate: capped(round(ratio(num(r.sessions), pv.get(r.key) ?? 0))) }));

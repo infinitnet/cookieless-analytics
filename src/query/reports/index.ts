@@ -1,6 +1,7 @@
 /** Report dispatcher: validation, compare execution, deltas, the routing rule (detailed or summaries) and a 30 s isolate cache. */
 import { z } from "zod";
-import { addDays } from "../../core/time.js";
+import { annotationBucket } from "../../charts/markers.js";
+import { addDays, dayInZone } from "../../core/time.js";
 import type { Db } from "../../db/adapter.js";
 import { MAX_PARAMS } from "../../db/sql.js";
 import type { CapacityProfile } from "../../settings.js";
@@ -9,7 +10,7 @@ import { DIM_NAMES, type Filter, FUNNEL_MODES, FunnelStepsSchema, PROP_KEY_RE, t
 import { countries, browsers, devices, languages, os, regions } from "./audience.js";
 import { cutTraffic, type ReportCtx, type ReportData, type RunInput, type SearchEnd } from "./base.js";
 import { downloads, eventProps, events, forms, funnels, goals, outbound, scroll } from "./behavior.js";
-import { clearCompareBounds, COMPARE_ROWS, type CompareRange, type ComparePeriod, comparePeriod, firstDay, mergeCompare, searchPeriod } from "./compare.js";
+import { clearCompareBounds, COMPARE_ROWS, type CompareRange, type ComparePeriod, comparePeriod, firstDay, mergeCompare, searchDaysMissing, searchPeriod } from "./compare.js";
 import { overview } from "./overview.js";
 import { planFilters, RAW_ONLY, rawOnly, ROLLUP_REPORTS, runRollupReport } from "./rollup.js";
 import { behindNotice, clearOpenDays, clearScanCache, storedSessions } from "./summary.js";
@@ -35,7 +36,7 @@ import { IMPACT_REPORTS, IMPACT_WINDOWS, SEO_TEXT } from "./seo-copy.js";
 import { annotationImpacts, impact, SCOPE_KINDS_FILTER } from "./impact.js";
 import { MAX_ANNOTATION_SEARCH } from "../../annotations/scope.js";
 import { aiReferrals, campaigns, channels, sources } from "./sources.js";
-import { timeseries } from "./timeseries.js";
+import { type Granularity, timeseries } from "./timeseries.js";
 import { currencyOf, REVENUE_REPORTS, type RevenueDim, revenue, revenueBreakdown, revenueOrders, revenuePlan, revenueSeries, WITH_REVENUE, withRevenue } from "./revenue.js";
 import { dimensionValues } from "./values.js";
 import { journeyNext, journeyPaths, journeyPrev, journeysFromSummary, journeysUnavailable } from "./journeys.js";
@@ -214,6 +215,10 @@ export interface ReportResult {
 	compare: Query["compare"];
 	/** The days compared with; null without a comparison and when none is possible (notice `compare_unavailable`). */
 	compareRange: CompareRange | null;
+	/** `agent/v1` only, with a period comparison: both sides cover equal periods. Absent on versions that compared today so far with whole days. */
+	equalPeriods?: true;
+	/** A series report: the bucket that holds now, when the range includes today. Its earlier value covers the whole bucket. */
+	openBucket?: string;
 	/** Side B of `compare: "segment"`; side A is `segment` (absent: all visitors). */
 	compareSegment?: SegmentRef;
 	segment?: SegmentRef;
@@ -450,5 +455,10 @@ async function execute(ctx: ReportCtx, req: ReportRequest): Promise<ReportResult
 		? { data: cur.data, compareRange: null, notices: [] }
 		: await compared(rc, req, kind, run, scope(compare === "segment" ? (req.compareFilters ?? []) : filters), cur);
 	for (const n of more) notices.add(n);
-	return { report: req.report, range: { from, to }, compare, compareRange, ...(compare === "segment" && req.compareSegment ? { compareSegment: req.compareSegment } : {}), data, notices: [...notices] };
+	// A lean run feeds an alert check or an impact window: a sum over days that a backfill has not stored is no figure.
+	if (req.lean && kind === "search" && (await searchDaysMissing(rc, [{ from, to }], req.params?.source))) notices.add("search_days_missing");
+	const tz = rc.settings.siteTimezone;
+	const today = dayInZone(rc.now, tz);
+	const openBucket = !skip && data.series && today >= from && today <= to ? annotationBucket(rc.now, (data.granularity as Granularity | undefined) ?? "day", tz) : undefined;
+	return { report: req.report, range: { from, to }, compare, compareRange, ...(openBucket ? { openBucket } : {}), ...(compare === "segment" && req.compareSegment ? { compareSegment: req.compareSegment } : {}), data, notices: [...notices] };
 }

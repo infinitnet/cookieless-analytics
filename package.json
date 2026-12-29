@@ -129,6 +129,7 @@
     "emdash": "~1.8.0",
     "jsdom": "^31.3.0",
     "kysely": "^0.29.10",
+    "miniflare": "5.20261116.0-beta",
     "oxc-parser": "0.164.0",
     "publint": "^0.3.25",
     "react": "^19.0.0",

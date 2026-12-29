@@ -63,6 +63,31 @@ describe("tile lines", () => {
 		expect(change([])).toMatchObject({ label: "-50.0%", muted: false });
 	});
 
+	it("a tile that shows no change carries no notice about the comparison", () => {
+		const all = ["summary", "compare_unavailable:data_start:2026-03-11", "compare_full_day", "compare_summary", "compare_segment_missing"];
+		const shown = (kind: string, more: Record<string, unknown> = {}) => tileData(TileSchema.parse({ id: "abc123", report: "pages", kind, w: 1, ...more }), result({ rows: [{ key: "/", pageviews: 5 }] }, { compare: "previous", notices: all }), { changes: false }).notices;
+		for (const kind of ["table", "bars", "donut"]) expect(shown(kind), kind).toEqual(["summary", "compare_segment_missing"]);
+		// Number and line tiles draw the comparison; a table tile of the admin marks its figures.
+		expect(shown("kpi", { report: "overview", metric: "visitors" })).toEqual(all);
+		expect(shown("line", { report: "timeseries", metrics: ["visitors"], w: 3 })).toEqual(all);
+		expect(tileData(TileSchema.parse({ id: "abc123", report: "pages", kind: "table", w: 1 }), result({ rows: [] }, { compare: "previous", notices: all })).notices).toEqual(all);
+		expect(tileData(TileSchema.parse({ id: "abc123", report: "pages", kind: "bars", w: 1 }), result({ rows: [] }, { compare: "previous", notices: all })).notices).toEqual(["summary", "compare_segment_missing"]);
+	});
+
+	it("the email states no change for a point that is not over, with and without a comparison", () => {
+		const d = { name: "D", tiles: [{ id: "l00001", report: "timeseries", kind: "line", metrics: ["visitors"], w: 3 }] } as unknown as Dashboard;
+		const series = [{ t: "2026-03-13", visitors: 48 }, { t: "2026-03-14", visitors: 24 }];
+		const text = (compare: boolean, open: boolean) => {
+			const tile = tileData(TileSchema.parse(d.tiles[0]), result({ series, ...(compare ? { compareSeries: [{ visitors: 48 }, { visitors: 48 }] } : {}) }, { compare: compare ? "previous" : "none", ...(open ? { openBucket: "2026-03-14" } : {}) }));
+			return renderEmail({ dashboard: d, tiles: [{ data: tile }], range: "7d", compare, adminUrl: "https://example.com/_emdash/admin", generatedAt: 1_773_000_000 }).text;
+		};
+		for (const compare of [true, false]) {
+			expect(text(compare, true)).toContain("Latest: 24, previous: 48 (today is not over)");
+			expect(text(compare, true)).not.toContain("50.0%");
+			expect(text(compare, false)).toContain("Latest: 24, previous: 48, change: ↓ -50.0% worse");
+		}
+	});
+
 	it("puts the axes where the report pages put them", () => {
 		const def = (key: string): MetricDef => ({ key, label: key, format: key === "ctr" ? "percent" : "number", ...(key === "position" ? { invert: true } : {}) });
 		const cases: Array<Record<string, number>> = [{ visitors: 100, sessions: 140 }, { clicks: 312, impressions: 9200 }, { clicks: 300, position: 8 }, { clicks: 30, ctr: 0.04 }, { clicks: 5, impressions: 200, ctr: 0.02 }];

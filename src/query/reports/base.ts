@@ -51,6 +51,8 @@ export interface ReportCtx {
 	bingPageQueries?: (page: string) => Promise<ReadonlyArray<{ query: string; day: string; clicks: number; impressions: number; pos_sum: number }>>;
 	/** Bing pages of one query on demand (`search_cannibalization_query`); page keys already normalized. */
 	bingQueryPages?: (query: string) => Promise<ReadonlyArray<{ page: string; day: string; clicks: number; impressions: number; pos_sum: number }>>;
+	/** Search days that a backfill has not stored, read when a Search comparison needs them; absent: none. */
+	searchHoles?: () => Promise<SearchHole[]>;
 	/** Annotation lookups of the `impact` report; set by the route for that report only. */
 	annotationStore?: AnnotationStore;
 	/** Goal names by record id (`annotation_impacts`: a goal target names its goal by id). */
@@ -146,6 +148,13 @@ export interface RunInput {
 	lean?: boolean;
 }
 
+/** Days of a Search source that an unfinished or canceled backfill has not reached. */
+export interface SearchHole {
+	source: string;
+	from: string;
+	to: string;
+}
+
 /** Newest comparable Search day, and the sources that end earlier (`to` null: no comparable day). */
 export interface SearchEnd {
 	to: string;
@@ -167,6 +176,8 @@ export interface ReportData {
 	series?: Point[];
 	/** More rows exist beyond `limit`. */
 	truncated?: boolean;
+	/** Set on a compare run: `rows` leaves out rows by a rule of this period (a floor, a cap per group), so a key it lacks may have figures. */
+	partial?: boolean;
 	notices?: string[];
 	[extra: string]: unknown;
 }
@@ -226,7 +237,7 @@ export const entryCut = (rc: Pick<ReportCtx, "db">, input: RunInput): Frag => (i
 
 /**
  * Cut the detailed rows of a compare run at `input.until`: visits by their start, page view and event entries by their
- * own time. A visit that runs across the cut keeps its duration and its engagement.
+ * own time. A visit that runs across the cut keeps its duration and its engagement (bounce rate, Search Satisfaction).
  */
 export function cutTraffic(rc: Pick<ReportCtx, "db">, input: RunInput): void {
 	if (input.until === undefined || !input.traffic) return;
@@ -242,6 +253,13 @@ export function entryCount(dialect: Db["dialect"], kind: "pageviews" | "events",
 	const x = entryCols(dialect, "x");
 	const own = kind === "pageviews" ? x.pv : `${x.ev} AND ${x.name} <> '${LINK_EVENTS.view}'`;
 	return `CASE WHEN s.last_seen > ${instant(until)} THEN (SELECT COUNT(*) FROM ${entriesOf(dialect, "x")} WHERE ${own} AND ${x.ts} <= ${instant(until)}) ELSE s.${kind} END`;
+}
+
+/** The exit page of the visit `s`; with `until`, the page a visit that runs across it was on then. */
+export function exitPath(dialect: Db["dialect"], until: number | undefined): string {
+	if (until === undefined) return "s.exit_path";
+	const x = entryCols(dialect, "x");
+	return `CASE WHEN s.last_seen > ${instant(until)} THEN COALESCE((SELECT ${x.path} FROM ${entriesOf(dialect, "x")} WHERE ${x.pv} AND ${x.ts} <= ${instant(until)} ORDER BY ${x.at} DESC, ${x.id} DESC LIMIT 1), s.entry_path) ELSE s.exit_path END`;
 }
 
 /** The visit filters for rows of `ca_events`, without the cut of `cutTraffic`. */

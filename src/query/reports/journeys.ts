@@ -7,7 +7,7 @@
  */
 import { daysBetween } from "../../core/time.js";
 import { andFrags, type Frag, QueryError, TRUE } from "../compile.js";
-import { entriesOf, entryCols, num, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round, sessionWhere } from "./base.js";
+import { entriesOf, entryCols, entryCut, num, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round, sessionWhere } from "./base.js";
 
 export const JOURNEY_MAX_RANGE_DAYS = 31;
 export const JOURNEY_SESSION_CAP = 50_000;
@@ -33,13 +33,13 @@ export async function journeyBase(rc: ReportCtx, input: RunInput): Promise<Frag>
 	const [c] = await rc.db.all(`SELECT COUNT(*) AS n FROM ca_sessions s WHERE ${sessions.sql}`, sessions.params);
 	const n = num(c?.n);
 	if (n > JOURNEY_SESSION_CAP) throw new QueryError("journey_cap", `Journeys read at most ${JOURNEY_SESSION_CAP} sessions; this range has ${n}. Narrow the range or add filters.`);
-	return journeySeq(rc, sessions);
+	return journeySeq(rc, sessions, entryCut(rc, input));
 }
 
-/** The windowed CTE `seq` over the page views of the visits `sessions` selects (no range or session cap). */
-function journeySeq(rc: ReportCtx, sessions: Frag): Frag {
+/** The windowed CTE `seq` over the page views (inside `cut`) of the visits `sessions` selects (no range or session cap). */
+function journeySeq(rc: ReportCtx, sessions: Frag, cut: Frag = TRUE): Frag {
 	const h = entryCols(rc.db.dialect);
-	const where = andFrags([sessions, { sql: h.pv, params: [] }]);
+	const where = andFrags([sessions, { sql: h.pv, params: [] }, cut]);
 	return {
 		sql: `WITH v AS (SELECT s.day AS day, s.sid AS sid, ${h.path} AS path, ${h.ts} AS ts, ${h.id} AS id, LAG(${h.path}) OVER (PARTITION BY s.day, s.sid ORDER BY ${h.ts}, ${h.id}) AS prior
 FROM ca_sessions s CROSS JOIN ${entriesOf(rc.db.dialect)} WHERE ${where.sql}),

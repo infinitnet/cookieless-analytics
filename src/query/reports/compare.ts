@@ -10,7 +10,7 @@ import { addDays, clockText, dayInZone, daysBetween, type DayRange, previousPeri
 import { isoDay } from "../../db/dialect.js";
 import type { Dialect } from "../../db/adapter.js";
 import { OTHER } from "../rollup.js";
-import type { Point, ReportCtx, ReportData, Row, SearchEnd } from "./base.js";
+import type { Point, ReportCtx, ReportData, Row, SearchEnd, SearchHole } from "./base.js";
 
 /** Rows the comparison side reads, so a row that ranked lower then still finds its earlier figures. */
 export const COMPARE_ROWS = 1000;
@@ -111,18 +111,44 @@ const searchCoverage = (rc: Pick<ReportCtx, "db" | "site">): Promise<Coverage> =
 	});
 
 /**
+ * Search days a backfill has not stored (`searchHoles`), up to the first stored day after them: the daily pull keeps the
+ * newest days while a backfill walks up from the oldest. One key lookup per range that is not stored, none otherwise. A gap
+ * check over the rows alone would take days without an impression for missing ones.
+ */
+const searchGaps = (rc: Pick<ReportCtx, "db" | "site" | "searchHoles">): Promise<SearchHole[]> =>
+	cached(JSON.stringify(["gaps", rc.site]), async () => {
+		const out: SearchHole[] = [];
+		for (const h of (await rc.searchHoles?.()) ?? []) {
+			const [r] = await rc.db.all("SELECT MIN(day) AS day FROM ca_search_daily WHERE site = ? AND source = ? AND day >= ?", [rc.site, h.source, h.from]);
+			const stored = r?.day == null ? null : isoDay(r.day);
+			const to = stored && stored <= h.to ? addDays(stored, -1) : h.to;
+			if (h.from <= to) out.push({ ...h, to });
+		}
+		return out;
+	});
+
+const ofSource = <T extends { source: string }>(list: readonly T[], source: string | undefined): T[] => list.filter((c) => !source || source === "all" || c.source === source);
+
+/** Whether an unfinished backfill leaves days of one of `ranges` out. */
+export async function searchDaysMissing(rc: Pick<ReportCtx, "db" | "site" | "searchHoles">, ranges: readonly DayRange[], source: string | undefined): Promise<boolean> {
+	return ofSource(await searchGaps(rc), source).some((g) => ranges.some((r) => g.from <= r.to && g.to >= r.from));
+}
+
+/**
  * The comparable Search days of `full` for the current range `r`: per source as many days as it delivered for `r`,
  * counted from the start, so weekdays keep their place. `reason` when nothing is comparable.
  */
-export async function searchPeriod(rc: Pick<ReportCtx, "db" | "site">, r: DayRange, full: DayRange, compare: "previous" | "year", source: string | undefined): Promise<{ end: SearchEnd } | { reason: string }> {
-	const all = (await searchCoverage(rc)).filter((c) => !source || source === "all" || c.source === source);
+export async function searchPeriod(rc: Pick<ReportCtx, "db" | "site" | "searchHoles">, r: DayRange, full: DayRange, compare: "previous" | "year", source: string | undefined): Promise<{ end: SearchEnd } | { reason: string }> {
+	const all = ofSource(await searchCoverage(rc), source);
 	const ends = new Map<string, string>();
 	for (const c of all) {
 		const last = c.last < r.to ? c.last : r.to;
 		// Nothing delivered for the current range: the source has no comparable day.
 		if (last < r.from) continue;
+		const to = compare === "year" ? samePeriodLastYear({ from: last, to: last }).to : addDays(full.from, daysBetween(r.from, last) - 1);
+		if (await searchDaysMissing(rc, [{ from: r.from, to: last }, { from: full.from, to }], c.source)) return { reason: "search_loading" };
 		if (c.first >= full.from) return { reason: `search_start:${c.first}` };
-		ends.set(c.source, compare === "year" ? samePeriodLastYear({ from: last, to: last }).to : addDays(full.from, daysBetween(r.from, last) - 1));
+		ends.set(c.source, to);
 	}
 	const to = [...ends.values()].sort().at(-1);
 	if (!to) return { reason: "not_delivered" };
@@ -152,7 +178,7 @@ const PARTIAL_LISTS: ReadonlySet<string> = new Set(["top_paths_per_day", "site_s
 
 /** Whether `d.rows` holds every row of its range: then a key it lacks had no figures at all. */
 export function completeRows(d: ReportData): boolean {
-	if (d.truncated !== false || d.hidden_sessions || d.hidden_terms) return false;
+	if (d.truncated !== false || d.partial || d.hidden_sessions || d.hidden_terms) return false;
 	return !d.rows?.some((r) => r.key === OTHER) && !d.notices?.some((n) => PARTIAL_LISTS.has(n));
 }
 
@@ -177,5 +203,12 @@ export function mergeCompare(cur: ReportData, prev: ReportData): ReportData {
 		out.compareComplete = completeRows(prev);
 	}
 	if (cur.series) out.compareSeries = (prev.series ?? []) as Point[];
+	return out;
+}
+
+/** A merged answer without its comparison. */
+export function withoutCompare(d: ReportData): ReportData {
+	const { compareTotals: _t, delta: _d, compareSeries: _s, compareComplete: _c, ...out } = d;
+	if (out.rows) out.rows = out.rows.map(({ previous: _p, delta: _r, ...r }) => r as Row);
 	return out;
 }

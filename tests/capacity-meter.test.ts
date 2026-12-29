@@ -1,7 +1,6 @@
 /**
  * The rows meter against rows written as measured on production D1: each statement shape of the layout must
- * cost what production billed. With `miniflare` importable, the same statements also
- * run on a local D1 and must agree with the meter.
+ * cost what production billed. The same statements also run on a local D1 and must agree with the meter.
  */
 import { describe, expect, it } from "vitest";
 import { docInsert, docJson, docMerge, docObject, docSet, docGet, int, paramRows, field, q, upsertChanged, deleteDaySlice, SID_SLICES } from "../src/db/dialect.js";
@@ -102,14 +101,14 @@ describe("rows meter on better-sqlite3 against production D1", () => {
 	});
 });
 
-const d1 = await d1Meter();
-if (!d1) console.info("[capacity] the miniflare package is not importable: the real D1 meter tests are skipped");
-
-describe.skipIf(!d1)("rows meter on a local D1 (Miniflare)", () => {
-	it("agrees with production on the layout", async () => {
-		const meter = d1 as NonNullable<typeof d1>;
-		const rows = await measure(meter, documentLayout(), DOCUMENT);
-		for (const r of rows) expect(r.metered, r.label).toBe(r.measured);
-		await meter.dispose();
+describe("rows meter on a local D1 (Miniflare)", () => {
+	it("agrees with production on the layout", { timeout: 30_000 }, async () => {
+		const meter = await d1Meter();
+		try {
+			const rows = await measure(meter, documentLayout(), DOCUMENT);
+			for (const r of rows) expect(r.metered, r.label).toBe(r.measured);
+		} finally {
+			await meter.dispose();
+		}
 	});
 });

@@ -3,10 +3,11 @@
  * in any row are left out; the body is one tab stop with arrow keys between its controls (roving tabindex).
  */
 import { Button } from "@cloudflare/kumo";
-import { type KeyboardEvent, type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Dim } from "../../query/filters.js";
 import { isBool, readPref, recordOf, writePref } from "../prefs.js";
 import { cellChange, ChangeSlot, slotSize } from "./Change.js";
+import { useRoving } from "./roving.js";
 import { matchesText, SearchBox } from "./SearchBox.js";
 import { count, fmt, type Format } from "./format.js";
 import { type Caveat, type MenuCheck, Empty, InfoMark, Loading, ROW_MAIN, rowLink } from "./ui.js";
@@ -160,8 +161,6 @@ export function DataTable({ label, columns: all, rows, pageSize = 25, truncated,
 	// A sort on a column the visitor hid is dropped.
 	const sort = picked && columns.some((c) => c.key === picked.key) ? picked : null;
 	const [page, setPage] = useState(0);
-	// The body's one tab stop: [row on this page, control in that row].
-	const [cur, setCur] = useState<readonly [number, number]>([0, 0]);
 	// The search term belongs to the loaded rows: a new report, range or filter clears it.
 	const [q, setQ] = useState("");
 	// Rows of the same keys (a table that maps its rows on every render) keep the page and the search.
@@ -198,34 +197,7 @@ export function DataTable({ label, columns: all, rows, pageSize = 25, truncated,
 	const sizes = marks.map(slotSize);
 	// Controls per row: the row itself when it opens something, then each filterable value and each change mark.
 	const stops = shown.map((r, ri) => (action ? 1 : 0) + columns.filter((c) => filterable(c, r[c.key])).length + marks.filter((col) => col[ri]).length);
-	const ar = stops[cur[0]] ? cur[0] : stops.findIndex((n) => n > 0);
-	const ac = Math.min(cur[1], (stops[ar] ?? 1) - 1);
-	const stop = (r: number, c: number) => ({ "data-c": c, tabIndex: r === ar && c === ac ? 0 : -1 });
-	const move = (e: KeyboardEvent<HTMLTableSectionElement>) => {
-		const el = (e.target as HTMLElement).closest<HTMLElement>("[data-c]");
-		const r0 = Number(el?.closest("tr")?.dataset.r);
-		if (!el || Number.isNaN(r0)) return;
-		let [r, c] = [r0, Number(el.dataset.c)];
-		const step = ({ ArrowDown: 1, ArrowUp: -1 } as Record<string, number>)[e.key];
-		if (step) {
-			do r += step;
-			while (r >= 0 && r < stops.length && !stops[r]);
-			if (!stops[r]) return;
-		} else if (e.key === "ArrowRight") c++;
-		else if (e.key === "ArrowLeft") c--;
-		else if (e.key === "Home") c = 0;
-		else if (e.key === "End") c = Infinity;
-		else return;
-		e.preventDefault();
-		c = Math.max(0, Math.min(c, (stops[r] ?? 1) - 1));
-		const tr = e.currentTarget.querySelector<HTMLElement>(`tr[data-r="${r}"]`);
-		(tr?.dataset.c === String(c) ? tr : tr?.querySelector<HTMLElement>(`[data-c="${c}"]`))?.focus();
-	};
-	const follow = (e: { target: EventTarget }) => {
-		const el = (e.target as HTMLElement).closest<HTMLElement>("[data-c]");
-		const r = Number(el?.closest("tr")?.dataset.r);
-		if (el && !Number.isNaN(r)) setCur([r, Number(el.dataset.c)]);
-	};
+	const { stop, keys } = useRoving(stops);
 
 	return (
 		<div className="ca-table" ref={box} data-narrow={narrow || undefined}>
@@ -270,7 +242,7 @@ export function DataTable({ label, columns: all, rows, pageSize = 25, truncated,
 								{action && <th aria-label={action.label} />}
 							</tr>
 						</thead>
-						<tbody onKeyDown={move} onFocus={follow}>
+						<tbody {...keys}>
 							{shown.map((r, ri) => {
 								let n = action ? 1 : 0;
 								return (

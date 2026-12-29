@@ -125,7 +125,9 @@ const searchState = (v: unknown) =>
 /** Revenue results name their currency in the envelope `meta`. */
 const reportOut = (r: ReportResult): Out => {
 	const meta = { ...r.meta, ...(typeof r.data.currency === "string" ? { currency: r.data.currency } : {}) };
-	return { data: r, from: r.range.from, to: r.range.to, truncated: !!r.data.truncated, ...(Object.keys(meta).length ? { meta } : {}) };
+	// Tells an install that connects this site that both sides cover equal periods.
+	const data = r.compare === "previous" || r.compare === "year" ? { ...r, equalPeriods: true as const } : r;
+	return { data, from: r.range.from, to: r.range.to, truncated: !!r.data.truncated, ...(Object.keys(meta).length ? { meta } : {}) };
 };
 
 /** Route handlers by route name and method. */

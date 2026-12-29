@@ -144,7 +144,7 @@ export async function composeEmail(c: ComposeCtx, d: Dashboard, email: Pick<Emai
 		else {
 			// A goal name is one storage read: over the budget the tile shows the goal id.
 			const goalName = t.params?.goal && c.goalName && counting.used() < MAIL_STATEMENT_BUDGET ? (counting.take(1), await c.goalName(d.site, t.params.goal)) : undefined;
-			const data = tileData(t, r.result, { goalName });
+			const data = tileData(t, r.result, { goalName, changes: false });
 			const hidden = (r.result.data as { hidden_terms?: unknown }).hidden_terms;
 			tiles.push({ data: { ...data, notices: [...data.notices, ...r.notices] }, ...(typeof hidden === "number" && hidden > 0 ? { hiddenTerms: hidden } : {}) });
 		}

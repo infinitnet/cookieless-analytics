@@ -4,12 +4,13 @@ import { createRemote, REMOTE_MAX_BYTES, remoteSummaryRows, SITES_SUMMARY_MAX_RE
 import type { RemoteSite } from "../src/multisite/config.js";
 import { invalidateRegistry } from "../src/multisite/registry.js";
 import { clearReportCache } from "../src/query/reports/index.js";
+import { KV_WATERMARK } from "../src/query/rollup.js";
 import { type DataCtx, DataQueryBody, dataExportRoute, dataQueryRoute } from "../src/routes/data.js";
 import { siteRoutes, type SitesCtx } from "../src/routes/sites.js";
 import { normalizeSettings, type Settings } from "../src/settings.js";
 import { agentHarness, memColl } from "./agent.helpers.js";
 import { RANGE, seed } from "./fixtures/seed.js";
-import { schemaDb } from "./helpers.js";
+import { schemaDb, storedSince } from "./helpers.js";
 
 const KEY_ENV = "CA_SITE_BLOG_KEY";
 const BLOG: RemoteSite = { id: "blog", label: "Blog", origin: "https://blog.example.net", keyEnv: KEY_ENV };
@@ -145,6 +146,107 @@ describe("remote satellite proxy", () => {
 		expect(hostFetch).toHaveBeenCalledOnce();
 		expect(JSON.parse(String((hostFetch.mock.calls[0] as [string, RequestInit])[1].body)).limit).toBe(1000);
 		expect(res.body.value.split("\n").length).toBeGreaterThan(2);
+	});
+
+	describe("a satellite on a version that compares today so far with whole days", () => {
+		const NOW = Date.parse("2026-03-14T12:00:00Z") / 1000;
+		// Flat traffic: 24 visits a day, 12 by noon.
+		const figures = {
+			totals: { sessions: 12, pageviews: 12, visitors: 12, bounce_rate: 1, engaged_rate: 0 },
+			compareTotals: { sessions: 24, pageviews: 24, visitors: 24, bounce_rate: 1, engaged_rate: 0 },
+			delta: { sessions: -0.5, pageviews: -0.5 },
+			rows: [{ key: "/", sessions: 12, previous: { sessions: 24 }, delta: { sessions: -0.5 } }],
+			series: [{ t: "2026-03-14", sessions: 12 }],
+			compareSeries: [{ t: "2026-03-13", sessions: 24 }],
+			compareComplete: true,
+		};
+		const answers = (extra: Record<string, unknown> = {}) => vi.fn(async () => new Response(JSON.stringify({ ok: true, data: { report: "overview", range: {}, compare: "previous", compareRange: { from: "2026-03-13", to: "2026-03-13" }, notices: [], data: figures, ...extra } }), { status: 200 }));
+		const query = (report: string, day: string, fetch: ReturnType<typeof answers>, compare = "previous", params?: Record<string, unknown>) =>
+			dataQueryRoute({ db: async () => masterEnv.db, settings: async () => masterSettings, remote: remote(), now: () => NOW }).handler({
+				input: DataQueryBody.parse({ report, query: { from: day, to: day, compare, ...(compare === "segment" ? { compareSegment: "seg1" } : {}), site: "blog" }, ...(params ? { params } : {}) }),
+				storage: {},
+				http: { fetch },
+			} as unknown as DataCtx) as Promise<Record<string, any>>;
+
+		it.each([
+			["overview", "2026-03-14", undefined],
+			["timeseries", "2026-03-14", undefined],
+			// Search data of these days may still arrive.
+			["search_overview", "2026-03-10", undefined],
+			["pages", "2026-03-10", { withSearch: true }],
+		])("%s ending %s shows its figures and no change", async (report, day, params) => {
+			const r = await query(report, day, answers(), "previous", params);
+			expect(r.data).toEqual({ totals: figures.totals, rows: [{ key: "/", sessions: 12 }], series: figures.series });
+			expect(r.compareRange).toBeNull();
+			expect(r.notices).toEqual(["compare_unavailable:older_version"]);
+		});
+
+		it.each([
+			["overview", "2026-03-12"],
+			["search_overview", "2026-03-01"],
+		])("%s ending %s: both periods are over, the comparison stays", async (report, day) => {
+			const r = await query(report, day, answers());
+			expect([r.data, r.notices]).toEqual([figures, []]);
+		});
+
+		it("keeps the comparison of a satellite that compares equal periods, and a segment comparison", async () => {
+			expect((await query("overview", "2026-03-14", answers({ equalPeriods: true }))).data).toEqual(figures);
+			expect((await query("overview", "2026-03-14", answers({ compare: "segment" }), "segment")).data).toEqual(figures);
+		});
+
+		it("the agent API says that it compares equal periods, with and without a cut", async () => {
+			for (const report of ["overview", "satisfaction_series"]) {
+				const r = await sat.call("agent/v1/query", { token, input: { report, query: { ...RANGE, compare: "previous" } } });
+				expect(r.json.data.equalPeriods).toBe(true);
+			}
+			expect((await sat.call("agent/v1/summary", { token, input: { ...RANGE, compare: "previous" } })).json.data.equalPeriods).toBe(true);
+			expect((await sat.call("agent/v1/query", { token, input: { report: "overview", query: { ...RANGE } } })).json.data).not.toHaveProperty("equalPeriods");
+		});
+
+		describe("All sites", () => {
+			const table = async (extra: Record<string, unknown>, day = "2026-03-14") => {
+				const env = await schemaDb();
+				storedSince(env.raw, "2020-01-01", "default");
+				const start = Date.parse("2026-03-13T00:00:00Z") / 1000;
+				const visit = env.raw.prepare("INSERT INTO ca_sessions (site, sid, vkey, day, hour, started, last_seen, window_s, pageviews, hits) VALUES ('default', ?, ?, ?, 0, ?, ?, 1800, 1, jsonb('{\"p\":{\"t\":0,\"p\":\"/\"}}'))");
+				for (let h = 0; h < 36; h++) visit.run(`s${h}`, `v${h}`, h < 24 ? "2026-03-13" : "2026-03-14", start + h * 3600 + 60, start + h * 3600 + 60);
+				await env.kv.set(KV_WATERMARK, "2026-03-12");
+				const r = remote();
+				const out = (await siteRoutes({ settings: async () => masterSettings, db: async () => env.db, now: () => NOW, remoteIds: r.ids, remoteRows: (body, ctx, skip) => remoteSummaryRows(r, ctx.http, body, skip, NOW) })["sites/summary"].handler({
+					input: { from: day, to: day, compare: "previous" },
+					kv: env.kv,
+					storage: { sites: memColl() },
+					http: { fetch: answers(extra) },
+				} as unknown as SitesCtx)) as Record<string, any>;
+				const row = (id: string) => out.rows.find((x: { id: string }) => x.id === id);
+				return { local: row("default"), blog: row("blog"), totals: out.totals, notices: out.notices };
+			};
+
+			it("an uncut row shows no change and leaves the totals without one", async () => {
+				const t = await table({});
+				expect([t.local.sessions, t.local.previous.sessions]).toEqual([12, 12]);
+				expect(t.blog.sessions).toBe(12);
+				expect(t.blog).not.toHaveProperty("previous");
+				expect(t.blog).not.toHaveProperty("delta");
+				expect(t.totals.sessions).toBe(24);
+				expect(t.totals).not.toHaveProperty("previous");
+				expect(t.notices).toEqual(["compare_older_sites"]);
+			});
+
+			it("a row cut by its own site counts in the totals", async () => {
+				const cut = { ...figures, compareTotals: { ...figures.compareTotals, sessions: 12, pageviews: 12 }, delta: { sessions: 0, pageviews: 0 } };
+				const t = await table({ equalPeriods: true, data: cut });
+				expect([t.totals.previous.sessions, t.totals.delta.sessions, t.notices]).toEqual([24, 0, []]);
+			});
+
+			it("a row that counts the last day whole is marked, and never added to cut rows", async () => {
+				const t = await table({ equalPeriods: true, notices: ["compare_full_day"] });
+				expect(t.blog).toMatchObject({ fullDay: true, previous: { sessions: 24 } });
+				expect(t.local).not.toHaveProperty("fullDay");
+				expect(t.totals).not.toHaveProperty("previous");
+				expect(t.notices).toEqual(["compare_mixed_days"]);
+			});
+		});
 	});
 
 	describe("All-sites summary", () => {

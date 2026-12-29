@@ -8,7 +8,7 @@
  * terms are visitor controlled). The plain text part carries the same figures, with sparklines as block characters.
  */
 import { noticeText } from "../charts/caveats.js";
-import { type Change, changeText, describeChange } from "../charts/change.js";
+import { type Change, changeText, describeChange, openBucketNote } from "../charts/change.js";
 import { fmt } from "../charts/geometry.js";
 import { type Preset, PRESETS } from "../core/presets.js";
 import { barPair, barPairFits, bigValue, deltaPill, EMAIL_COLORS, emailShell, gridRow, linkButton, mutedLine, recipientLine, SHARE_COLUMN_CLASS, sectionRow, sectionTitle, shareBar, sparkColumns, sparkText, textLine } from "./email-kit.js";
@@ -137,7 +137,10 @@ function seriesItems(d: TileData): SeriesItem[] {
 		const c = describeChange(l.key, latest, previous, { format: valueFormat(l.key, d.currency) });
 		// One line per metric; the metric's name leads when the tile has several.
 		const lead = d.lines.length > 1 ? `${valueLabel(l.key, d.currency)}, latest` : "Latest";
-		const text = `${lead}: ${formatValue(l.key, latest, d.currency)}, previous: ${formatValue(l.key, previous, d.currency)}${c.kind !== "none" ? `, change: ${changeText(c, true)}` : ""}`;
+		// The latest bucket is not over, the previous value covers a whole one: no change between the two.
+		const open = d.openBucket !== undefined && d.buckets.at(-1) === d.openBucket;
+		const change = open ? ` (${openBucketNote(d.granularity)})` : c.kind !== "none" ? `, change: ${changeText(c, true)}` : "";
+		const text = `${lead}: ${formatValue(l.key, latest, d.currency)}, previous: ${formatValue(l.key, previous, d.currency)}${change}`;
 		return { key: l.key, text, values: l.values, accentFrom };
 	});
 }

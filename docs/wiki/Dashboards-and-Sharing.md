@@ -65,7 +65,7 @@ A dashboard is a saved view of your reports: up to 12 tiles, each one report sho
 **What viewers can do**
 
 - See the tiles for the dashboard's default range, and switch between the ranges the dashboard allows.
-- Turn on the comparison with the previous period, when the dashboard allows comparison and has at most 6 distinct report requests. A shared page always opens without it. Number tiles then show the change, and line and area tiles the earlier period as dashed lines; tables show the figures of the range only.
+- Turn on the comparison with the previous period, when the dashboard allows comparison and has at most 6 distinct report requests. A shared page always opens without it. Number tiles then show the change, and line and area tiles the earlier period as dashed lines; tables, bars and donuts show the figures of the range only.
 - See annotations only when you turn on "Show annotations to viewers". Annotation texts are then visible to anyone with the link.
 - Viewers cannot change filters or segments, drill down, export or see raw rows.
 

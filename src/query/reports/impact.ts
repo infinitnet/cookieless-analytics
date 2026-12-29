@@ -125,8 +125,10 @@ async function measure(rc: ReportCtx, filters0: readonly Filter[], day: string, 
 		if (!key || totalsOnly) return d.totals as Record<string, unknown> | undefined;
 		return d.rows?.find((r) => r.key === key);
 	};
-	const pb = pick(b?.data);
-	const pa = pick(a?.data);
+	// A Search window with days that a backfill has not stored has no figure.
+	const whole = (x: typeof b) => (x?.notices.includes("search_days_missing") ? undefined : x?.data);
+	const pb = pick(whole(b));
+	const pa = pick(whole(a));
 	for (const x of [...(b?.notices ?? []), ...(a?.notices ?? [])]) if (!notices.includes(x)) notices.push(x);
 	const vb = num(pb?.[metric]);
 	const va = num(pa?.[metric]);

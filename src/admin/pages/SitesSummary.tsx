@@ -4,7 +4,8 @@ import type { CompareRange } from "../../query/reports/compare.js";
 import type { RevenueEntry } from "../../query/reports/sites-summary.js";
 import type { SummaryRow } from "../../routes/sites.js";
 import { call } from "../api.js";
-import { ChangeCell, useCompareUsed } from "../components/Change.js";
+import { cellChange, ChangeSlot, SLOT_SIZE, useCompareUsed } from "../components/Change.js";
+import { useRoving } from "../components/roving.js";
 import { fmt, type Format, isFullDay } from "../components/format.js";
 import type { View } from "../components/Header.js";
 import { ReportNotices } from "../components/ReportNotices.js";
@@ -16,7 +17,7 @@ export interface SummaryResult {
 	to: string;
 	compareRange: CompareRange | null;
 	watermark: string | null;
-	/** What the comparison leaves out (`compare_unavailable:<reason>`, `compare_new_sites`, `compare_full_day`). */
+	/** What the comparison leaves out (`compare_unavailable:<reason>`, `compare_new_sites`, `compare_older_sites`, `compare_mixed_days`, `compare_full_day`). */
 	notices?: string[];
 	rows: SummaryRow[];
 	totals: { sessions: number; pageviews: number; visitors: null; revenue: RevenueEntry[]; previous?: Record<string, unknown> | null };
@@ -58,9 +59,22 @@ export function SitesSummary({ state, update }: Pick<View, "state" | "update">) 
 		};
 	}, [state.from, state.to, compare]);
 	useCompareUsed(res);
+	const fullDay = isFullDay(res?.notices);
+	// The marks per row, the totals last; every row that opens a site is a control before its marks.
+	const changes = res
+		? [
+				...res.rows.map((r) => COLUMNS.map(([k, , f]) => cellChange(k, r[k], r.previous, f, fullDay || r.fullDay))),
+				(["sessions", "pageviews"] as const).map((k) => cellChange(k, res.totals[k], res.totals.previous, "number", fullDay)),
+			]
+		: [];
+	const lead = (ri: number) => (res?.rows[ri] && !res.rows[ri]?.error ? 1 : 0);
+	const { stop, keys } = useRoving(changes.map((row, ri) => lead(ri) + row.filter(Boolean).length));
+	const mark = (ri: number, i: number) => {
+		const c = changes[ri]?.[i] ?? null;
+		return <ChangeSlot c={c} size={SLOT_SIZE} stop={c ? stop(ri, lead(ri) + (changes[ri] ?? []).slice(0, i).filter(Boolean).length) : undefined} />;
+	};
 	if (error) return <Notice tone="error">{error}</Notice>;
 	if (!res) return <Loading />;
-	const fullDay = isFullDay(res.notices);
 	const used = res.compareRange;
 	return (
 		<section className="ca-sites-summary ca-table ca-panel" aria-label="All sites">
@@ -70,7 +84,7 @@ export function SitesSummary({ state, update }: Pick<View, "state" | "update">) 
 			</h3>
 			<ReportNotices notices={res.notices ?? []} />
 			<div className="ca-table-scroll">
-			<table className="ca-grid">
+			<table className="ca-grid" {...keys}>
 				<thead>
 					<tr>
 						<th scope="col">
@@ -87,18 +101,18 @@ export function SitesSummary({ state, update }: Pick<View, "state" | "update">) 
 					</tr>
 				</thead>
 				<tbody>
-					{res.rows.map((r) => (
-						<tr key={r.id} {...(r.error ? {} : rowLink(() => update({ site: r.kind === "local" ? undefined : r.id })))} className="ca-site-row ca-rowlink" data-error={r.error ? "true" : undefined}>
+					{res.rows.map((r, ri) => (
+						<tr key={r.id} data-r={ri} {...(r.error ? {} : { ...rowLink(() => update({ site: r.kind === "local" ? undefined : r.id })), ...stop(ri, 0) })} className="ca-site-row ca-rowlink" data-error={r.error ? "true" : undefined}>
 							<th scope="row">
 								<button type="button" {...ROW_MAIN} className="ca-linkbtn ca-rowlink-main" disabled={!!r.error} onClick={() => update({ site: r.kind === "local" ? undefined : r.id })}>
 									{r.label}
 								</button>
 								{r.error && <small role="note"> {r.error}</small>}
 							</th>
-							{COLUMNS.map(([k, , f]) => (
+							{COLUMNS.map(([k, , f], i) => (
 								<td key={k} className="ca-num">
 									{fmt(r[k], f)}
-									<ChangeCell metric={k} value={r[k]} prev={r.previous} format={f} fullDay={fullDay} />
+									{r.previous !== undefined && mark(ri, i)}
 								</td>
 							))}
 							<td className="ca-num">
@@ -108,17 +122,17 @@ export function SitesSummary({ state, update }: Pick<View, "state" | "update">) 
 					))}
 				</tbody>
 				<tfoot>
-					<tr className="ca-totals">
+					<tr className="ca-totals" data-r={res.rows.length}>
 						<th scope="row">
 							Total
 						</th>
 						<td className="ca-num">
 							{fmt(res.totals.sessions)}
-							<ChangeCell metric="sessions" value={res.totals.sessions} prev={res.totals.previous} format="number" fullDay={fullDay} />
+							{res.totals.previous !== undefined && mark(res.rows.length, 0)}
 						</td>
 						<td className="ca-num">
 							{fmt(res.totals.pageviews)}
-							<ChangeCell metric="pageviews" value={res.totals.pageviews} prev={res.totals.previous} format="number" fullDay={fullDay} />
+							{res.totals.previous !== undefined && mark(res.rows.length, 1)}
 						</td>
 						<td className="ca-num" title="A visitor of two sites is two visitors; cross-site uniques are never counted.">
 							not summed

@@ -9,7 +9,7 @@ import type { Settings } from "../src/settings.js";
 import { memColl, T0 } from "./agent.helpers.js";
 import { kpi, storedDash } from "./fixtures/dashboards.js";
 import { seed } from "./fixtures/seed.js";
-import { MemoryKv, schemaDb } from "./helpers.js";
+import { MemoryKv, schemaDb, youngSite } from "./helpers.js";
 
 const basic = (user: string, pass: string) => `Basic ${btoa(String.fromCharCode(...new TextEncoder().encode(`${user}:${pass}`)))}`;
 
@@ -74,6 +74,15 @@ describe("share/view route", () => {
 		expect(views()).toEqual([0]);
 		await runAfters();
 		expect(storage.shares.items.values().next().value).toMatchObject({ views: 1, lastViewed: now });
+	});
+
+	it("says why there is no comparison under number tiles only: a table shows no change here", async () => {
+		const token = await share();
+		const young = await youngSite("2026-03-12");
+		const r = await shareViewRoute({ db: async () => young.db, settings: async () => settings, now: () => now, after: () => undefined }).handler({ request: new Request(`https://example.org/_/s/${token}?c=1`), kv, storage } as ShareViewCtx);
+		const { html } = r as { html?: string };
+		// Two number tiles and one table.
+		expect(html?.match(/Data starts on /g)).toHaveLength(2);
 	});
 
 	it("a HEAD request renders the same page but is not counted as a view", async () => {

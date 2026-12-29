@@ -48,7 +48,7 @@ function fakeEnv(opts: { cur?: number; prev?: number; perRead?: number } = {}) {
 			for (let i = 0; i < (opts.perRead ?? 4); i++) await db.all("SELECT 1", []);
 			reads.push(`${site}:${body.report}:${body.query.from}`);
 			const current = body.query.to === "2026-12-02";
-			return { data: { totals: { sessions: current ? (opts.cur ?? 10) : (opts.prev ?? 100) }, series: [] } } as never;
+			return { data: { totals: { sessions: current ? (opts.cur ?? 10) : (opts.prev ?? 100) }, series: [] }, notices: [] } as never;
 		},
 		lastFinal: async () => "2026-11-30",
 		annotations: async () => (take(1), [{ day: "2026-11-28", text: "Theme release" }]),
@@ -398,7 +398,7 @@ describe("alerts tick: budget, concurrent edits, send cap", () => {
 			...(await f.env.reader(site, db, now, take)),
 			async dispatch(body) {
 				const current = body.query.to === "2026-12-02";
-				return { data: { rows: [{ key: "g1", conversion_rate: current ? 0 : 0.5 }], total_sessions: current ? 3 : 2 } } as never;
+				return { data: { rows: [{ key: "g1", conversion_rate: current ? 0 : 0.5 }], total_sessions: current ? 3 : 2 }, notices: [] } as never;
 			},
 		});
 		const { ctx, sent } = tickCtx(alerts, { env: f });
@@ -428,6 +428,26 @@ describe("alerts over real reports", () => {
 		expect(p.conditions[0]?.value).toBeGreaterThan(0);
 		expect(p).toMatchObject({ result: true, status: "firing", wouldNotify: true, message: "This rule would notify now." });
 		expect(p.statements).toBeLessThanOrEqual(ALERT_STATEMENT_BUDGET);
+	});
+
+	it("a Search window with days that a backfill has not stored has no figure, inside the charged statements", async () => {
+		const when: Group = { op: "and", items: [{ signal: { report: "search_overview", metric: "clicks" }, window: 1, baseline: "previous", test: { of: "change_pct", cmp: "lt", value: -30 } }] };
+		const preview = async () => {
+			clearReportCache();
+			const p = await previewRule(deps(), "default", when, T0 + 8 * 3600);
+			expect(p.statements).toBeLessThanOrEqual(checkStatements(when));
+			return p.conditions[0];
+		};
+		const whole = await preview();
+		expect(whole?.value).not.toBeNull();
+		const { from, to } = whole?.periods.baseline as { from: string; to: string };
+		await env.db.run("DELETE FROM ca_search_daily WHERE source = 'google' AND day = ?", [from]);
+		await env.kv.set("search:backfill:default:google", { from: "2026-01-01", to, cursor: from, done: false, error: null });
+		try {
+			expect(await preview()).toMatchObject({ value: whole?.value, previous: null, result: null });
+		} finally {
+			await env.kv.delete("search:backfill:default:google");
+		}
 	});
 
 	it("reads funnel steps and not found hits as signals", async () => {

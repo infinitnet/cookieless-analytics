@@ -92,6 +92,10 @@ export interface BackfillState {
 	cursor: string;
 	done: boolean;
 	error: string | null;
+	/** Stopped by the user: no tick goes on, and `cursor` to `to` are the days that were left out. */
+	canceled?: boolean;
+	/** Days that earlier canceled backfills left out and that lie outside `from` to `to`. */
+	missed?: Array<{ from: string; to: string }>;
 	/** Days per pull of the next backfill window. */
 	window?: number;
 	/** Rows stored so far. */
@@ -417,7 +421,7 @@ async function runWindowPair(ctx: SyncCtx, p: Pair, src: SearchSource & Required
 	const bkey = backfillKey(p.site, p.source);
 	const st: PairState = (await ctx.kv.get<PairState>(key)) ?? {};
 	const bf = await ctx.kv.get<BackfillState>(bkey);
-	const pending = bf && !bf.done ? bf : null;
+	const pending = bf && !bf.done && !bf.canceled ? bf : null;
 	const wait = waiting(ctx, st);
 	const due = force || (wait ? ctx.now() >= wait : !!st.cursorDay || !!pending || !st.lastRun || ctx.now() - Date.parse(st.lastRun) >= ctx.settings.searchSyncHours * 3_600_000);
 	if (!due) return wait || null;
@@ -496,7 +500,7 @@ async function runPair(ctx: SyncCtx, p: Pair, budget: Budget, rows: SyncRows, to
 	}
 	const bkey = backfillKey(p.site, p.source);
 	const bf = await ctx.kv.get<BackfillState>(bkey);
-	if (!bf || bf.done) return wake;
+	if (!bf || bf.done || bf.canceled) return wake;
 	if (bf.retryAt && ctx.now() < bf.retryAt && !force) return bf.retryAt;
 	const pos = { cursor: bf.cursor, win: bf.window ?? WINDOW_START };
 	// Rows per day of the days stored so far size the windows against today's rows budget.

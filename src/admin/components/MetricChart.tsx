@@ -311,6 +311,7 @@ export function MetricChart({ id, view, metrics, defaults, report = "timeseries"
 						buckets={series.map((p) => String(p.t))}
 						series={lines}
 						granularity={gran}
+						openBucket={res.data?.openBucket}
 						names={names}
 						compareLabel={compareLabel}
 						markers={showAnn ? annotationMarkers(anns, gran, tz) : []}

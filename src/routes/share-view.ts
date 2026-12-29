@@ -105,7 +105,7 @@ export function shareViewRoute(env: ShareViewEnv) {
 			const tiles = dash.tiles.map((t, i) => {
 				const res = run.tiles[i]?.result;
 				if (!res) return null;
-				const d = tileData(t, res, { goalName: t.params?.goal ? goalNames.get(t.params.goal) : undefined });
+				const d = tileData(t, res, { goalName: t.params?.goal ? goalNames.get(t.params.goal) : undefined, changes: false });
 				return { ...d, notices: [...d.notices, ...(run.tiles[i]?.notices ?? [])] };
 			});
 			const html = renderShared({ dashboard: dash, tiles, range, compare, ranges: dash.viewer.ranges, allowCompare, generatedAt: now, tz: s.siteTimezone });

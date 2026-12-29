@@ -5,6 +5,7 @@
  */
 import { type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { scopeSummary } from "../../annotations/scope.js";
+import { openBucketNote } from "../../charts/change.js";
 import { annotationBucket } from "../../charts/markers.js";
 import { dayInZone } from "../../core/time.js";
 import type { Annotation } from "../../query/reports/base.js";
@@ -191,6 +192,8 @@ export interface LineChartProps {
 	/** What the dashed lines show ("15 Feb to 28 Feb" or a segment name). */
 	compareLabel?: string | undefined;
 	granularity?: Granularity | undefined;
+	/** The bucket that holds now (`ReportResult.openBucket`): its earlier value shows without a change. */
+	openBucket?: string | undefined;
 	markers?: readonly Marker[] | undefined;
 	label: string;
 	height?: number;
@@ -274,12 +277,14 @@ export function LineChart(props: LineChartProps) {
 	const ys = ends.flatMap((e) => (e ? [e.y] : [])).sort((a, b) => a - b);
 	const direct = multi && right.list.length === 0 && widthPx >= 700 && n > 1 && ys.every((y, i) => i === 0 || y - (ys[i - 1] as number) >= 14 * u);
 	const ticks = tickIndexes(n, widthPx < 600 ? 3 : 6);
+	// Two segments cover the same time, so a bucket in progress compares like any other.
+	const openNote = (i: number) => (props.openBucket !== undefined && !names && buckets[i] === props.openBucket ? ` (${openBucketNote(gran)})` : "");
 	const sentence = (i: number) => {
 		const t = bucketText(buckets[i] ?? "", gran);
 		const now = series.map((s) => `${s.label} ${s.values[i] == null ? "no data" : fmt(s.values[i], s.format)}`).join(", ");
 		const was = series.filter((s) => s.compare?.length).map((s) => `${s.label} ${s.compare?.[i] == null ? "no data" : fmt(s.compare[i], s.format)}`);
 		const notes = marks.get(i);
-		return `${t}: ${now}.${was.length ? ` ${cmpLabel}: ${was.join(", ")}.` : ""}${notes ? ` Annotations: ${notes.join(", ")}.` : ""}`;
+		return `${t}: ${now}.${was.length ? ` ${cmpLabel}: ${was.join(", ")}${openNote(i)}.` : ""}${notes ? ` Annotations: ${notes.join(", ")}.` : ""}`;
 	};
 	return (
 		<figure className="ca-chart">
@@ -381,7 +386,8 @@ export function LineChart(props: LineChartProps) {
 						{series.map((s) => {
 							const v = s.values[hover] ?? null;
 							const was = s.compare?.length ? (s.compare[hover] ?? null) : undefined;
-							const c = v != null && was != null ? describeChange(s.key, v, was, { format: s.format }) : null;
+							const open = openNote(hover);
+							const c = v != null && was != null && !open ? describeChange(s.key, v, was, { format: s.format }) : null;
 							return (
 								<div key={s.key} className="ca-tip-row">
 									<span className="ca-tip-name">
@@ -392,6 +398,7 @@ export function LineChart(props: LineChartProps) {
 									{was !== undefined && (
 										<span className="ca-tip-cmp">
 											{cmpLabel}: {was == null ? "No data" : fmt(was, s.format)}
+											{was != null && open}
 											{c && c.direction !== "flat" && (
 												<>
 													{" "}

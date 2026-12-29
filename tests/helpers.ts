@@ -234,18 +234,12 @@ export function meteredDb(m: ReturnType<typeof memoryDb> = memoryDb()): ReturnTy
 
 /**
  * The same meter over a local D1 (Miniflare's workerd engine), summing the real `meta.rows_written` and
- * `meta.rows_read`. Null when the `miniflare` package is not importable; tests skip then.
+ * `meta.rows_read`. A package or an engine that does not start fails the tests that use it.
  */
-export async function d1Meter(): Promise<(Meter & { dispose(): Promise<void> }) | null> {
-	const name = "miniflare";
-	let mod: { Miniflare: new (o: object) => { getD1Database(n: string): Promise<D1Like>; dispose(): Promise<void> } };
-	try {
-		mod = await import(/* @vite-ignore */ name);
-	} catch {
-		return null;
-	}
-	const mf = new mod.Miniflare({ modules: true, script: "export default {}", d1Databases: ["DB"] });
-	const d1 = await mf.getD1Database("DB");
+export async function d1Meter(): Promise<Meter & { dispose(): Promise<void> }> {
+	const { convertV4MiniflareOptions, Miniflare } = await import("miniflare");
+	const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: "export default {}", d1Databases: ["DB"] }));
+	const d1 = (await mf.getD1Database("DB")) as unknown as D1Like;
 	const stats: MeterStats = { statements: 0, rowsWritten: 0, rowsRead: 0 };
 	const log: MeterEntry[] = [];
 	async function exec(sql: string, params: Param[] = []) {
@@ -294,6 +288,14 @@ export async function schemaDb(o: TestDbOptions = {}) {
 	await ensureSchema(m.db, kv);
 	const count = (table: string) => (m.raw.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
 	return { ...m, kv, count };
+}
+
+/** A site whose first and only visit is on `day` at 09:00 UTC, so an earlier period starts before its data. */
+export async function youngSite(day: string) {
+	const env = await schemaDb();
+	const ts = Date.parse(`${day}T09:00:00Z`) / 1000;
+	env.raw.prepare("INSERT INTO ca_sessions (site, sid, vkey, day, hour, started, last_seen, window_s, pageviews, hits) VALUES ('default', 'v1', 'v1', ?, 9, ?, ?, 1800, 1, jsonb('{\"p\":{\"t\":0,\"p\":\"/\"}}'))").run(day, ts, ts);
+	return env;
 }
 
 /** Request to the neutral event path with a JSON body. */

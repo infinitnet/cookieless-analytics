@@ -173,6 +173,7 @@ function Trend({ view, query, metric, onMetric, title }: { view: View; query: Re
 					metric={metric}
 					points={points.map((p) => ({ t: p.t, v: (p[metric] as number | null) ?? null }))}
 					compare={compare?.map((p) => (p[metric] as number | null) ?? null)}
+					openBucket={series.data?.compare === "segment" ? undefined : series.data?.openBucket}
 					markers={state.annotations !== false ? annotationMarkers((series.data?.data.annotations ?? []) as Annotation[], gran, tz) : []}
 					markerActions={annotationAction}
 				/>

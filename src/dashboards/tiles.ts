@@ -29,6 +29,8 @@ export interface TileData {
 	annotations?: AnnotationView[];
 	/** `line` and `area`: bucket size of the series. */
 	granularity?: "hour" | "day" | "week";
+	/** `line` and `area`: the bucket that holds now, whose earlier value covers the whole bucket; absent with a segment comparison. */
+	openBucket?: string;
 	/** `stacked`: segment keys, their labels and one value per key and bucket. */
 	stack?: { keys: string[]; labels: string[]; series: Array<{ t: string; values: Record<string, number> }> };
 	/** `impact` tiles: the two windows and the annotation day, drawn as a marker on the line. */
@@ -205,10 +207,18 @@ const n = (v: unknown): number | null => (typeof v === "number" && Number.isFini
  */
 export const displayedKeys = (d: Pick<TileData, "kind" | "metric" | "lines" | "columns">): string[] => (d.kind === "table" ? [...d.columns] : [...(d.metric ? [d.metric] : []), ...d.lines.map((l) => l.key)]);
 
-/** `goalName` is the name of `params.goal` (the goals report has one row per goal name). Notices about a figure the tile does not display are left out. */
-export function tileData(tile: Tile, result: ReportResult, opts: { goalName?: string | undefined } = {}): TileData {
+/** Notices that only explain a change (or why there is none). */
+const ABOUT_CHANGE = /^compare_(unavailable:|full_day$|summary$)/;
+
+/**
+ * `goalName` is the name of `params.goal` (the goals report has one row per goal name); `changes` false: the surface
+ * marks no change in tables (shared page, email). Notices about a figure the tile does not display are left out, and
+ * those about the comparison where no change is shown.
+ */
+export function tileData(tile: Tile, result: ReportResult, opts: { goalName?: string | undefined; changes?: boolean } = {}): TileData {
 	const out = tileFigures(tile, result, opts);
-	return { ...out, notices: shownNotices(out.notices, displayedKeys(out)) };
+	const quiet = tile.kind === "bars" || tile.kind === "donut" || tile.kind === "stacked" || (tile.kind === "table" && opts.changes === false);
+	return { ...out, notices: shownNotices(out.notices, displayedKeys(out)).filter((x) => !quiet || !ABOUT_CHANGE.test(x)) };
 }
 
 function tileFigures(tile: Tile, result: ReportResult, opts: { goalName?: string | undefined }): TileData {
@@ -266,6 +276,7 @@ function tileFigures(tile: Tile, result: ReportResult, opts: { goalName?: string
 		else if (cmp && result.compareRange) out.compareLabel = compareRangeText(result.compareRange);
 		if (Array.isArray(d.annotations) && d.annotations.length) out.annotations = d.annotations as AnnotationView[];
 		if (d.granularity === "hour" || d.granularity === "week" || d.granularity === "day") out.granularity = d.granularity;
+		if (result.openBucket && result.compare !== "segment") out.openBucket = result.openBucket;
 		return out;
 	}
 	const limited = rows.slice(0, tile.limit ?? DEFAULT_TILE_LIMIT);

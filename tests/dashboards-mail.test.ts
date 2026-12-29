@@ -11,7 +11,7 @@ import type { Settings } from "../src/settings.js";
 import { memColl, T0 } from "./agent.helpers.js";
 import { kpi } from "./fixtures/dashboards.js";
 import { seed } from "./fixtures/seed.js";
-import { MemoryKv, schemaDb, sitesColl } from "./helpers.js";
+import { MemoryKv, schemaDb, sitesColl, youngSite } from "./helpers.js";
 
 const at = (day: string, hour: number, tz = "UTC", min = 0) => zonedToEpoch(day, hour, tz) + min * 60;
 
@@ -161,6 +161,14 @@ describe("mail tick", () => {
 		expect(rec.email).not.toHaveProperty("emailNext");
 		expect(rec.email).toMatchObject({ lastSent: now });
 		expect(rec.email?.pending).toBeUndefined();
+	});
+
+	it("says why there is no comparison under number tiles only: a table shows no change in an email", async () => {
+		const d = dash("aaaaaaaaaaaa", [kpi("visitors"), page(1)], { email: schedule({ compare: true }) as never, emailNext: T0 });
+		dashboards.items.set(d.id, d);
+		const young = await youngSite("2026-03-12");
+		await runMailTick(ctx(mailDeps({ db: async () => young.db, settings: async () => settings }, { input: null, storage: { segments: memColl(), goals: memColl() }, kv }, settings, "https://example.org")));
+		expect(String(sent[0]?.text).match(/Data starts on /g)).toHaveLength(1);
 	});
 
 	it("names the site in the header and the recipient line: the host name for the local site, the client site's name for a client site", async () => {

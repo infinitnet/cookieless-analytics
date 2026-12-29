@@ -5,7 +5,10 @@
  * `process.env[keyEnv]` at call time and never returned, stored or logged.
  */
 import { PLUGIN_ID } from "../contract.js";
+import { addDays, dayInZone } from "../core/time.js";
 import { bounceRate } from "../query/reports/base.js";
+import { withoutCompare } from "../query/reports/compare.js";
+import type { ReportResult } from "../query/reports/index.js";
 import type { RevenueEntry } from "../query/reports/sites-summary.js";
 import type { SummaryRow } from "../routes/sites.js";
 import type { Http } from "../sources/types.js";
@@ -118,6 +121,27 @@ export function createRemote(sites: readonly RemoteSite[], deps: ProxyDeps = {})
 }
 export type Remote = ReturnType<typeof createRemote>;
 
+/** Search days this recent may still arrive, so an older satellite may compare them with whole days. */
+const SEARCH_LATE_DAYS = 10;
+
+/**
+ * Whether the period comparison of a satellite covers equal periods. Its answer says so (`equalPeriods`); a satellite on
+ * a version that does not compares days in progress (today, Search days not delivered yet) with whole days, so its
+ * comparison holds only for a range that is over. Its timezone is unknown here: a day counts as over once it is over
+ * everywhere.
+ */
+function equalPeriods(marked: unknown, to: string, search: boolean, now: number): boolean {
+	const running = dayInZone(now, "Etc/GMT+12");
+	return marked === true || to < (search ? addDays(running, -SEARCH_LATE_DAYS) : running);
+}
+
+/** A satellite's report as the admin shows it: without its period comparison when that sets unequal periods side by side. */
+export function remoteAnswer(r: ReportResult, q: { to: string; compare: string }, search: boolean, now: number): ReportResult {
+	if ((q.compare !== "previous" && q.compare !== "year") || !r.compareRange || equalPeriods(r.equalPeriods, q.to, search, now)) return r;
+	const notices = (r.notices ?? []).filter((n) => !n.startsWith("compare_"));
+	return { ...r, data: withoutCompare(r.data), compareRange: null, notices: [...notices, "compare_unavailable:older_version"] };
+}
+
 /** All-sites summary: at most this many satellites are fetched per page, three at a time. */
 export const SITES_SUMMARY_MAX_REMOTE = 10;
 const SUMMARY_CONCURRENCY = 3;
@@ -140,7 +164,7 @@ const revenueOf = (v: unknown): RevenueEntry[] =>
  * One row per satellite from its `agent/v1/summary`: a failed fetch is a row with `error` and null figures,
  * never a failed page. `skip` holds ids that resolve to a site of this database.
  */
-export async function remoteSummaryRows(remote: Remote, http: Http | undefined, body: { from: string; to: string; compare?: string | undefined }, skip: ReadonlySet<string> = new Set()): Promise<RemoteRow[]> {
+export async function remoteSummaryRows(remote: Remote, http: Http | undefined, body: { from: string; to: string; compare?: string | undefined }, skip: ReadonlySet<string> = new Set(), now = Math.floor(Date.now() / 1000)): Promise<RemoteRow[]> {
 	const list = remote.sites.filter((s) => !skip.has(s.id)).slice(0, SITES_SUMMARY_MAX_REMOTE);
 	const out: RemoteRow[] = [];
 	let next = 0;
@@ -155,14 +179,17 @@ export async function remoteSummaryRows(remote: Remote, http: Http | undefined, 
 				continue;
 			}
 			// The envelope's `data` is the Overview report result: `data.totals`, `data.compareTotals`, `data.delta`, plus `data.revenue`.
-			const d = ((r.data as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-			const compared = body.compare && body.compare !== "none" && d.compareTotals;
+			const answer = r.data as { data?: unknown; equalPeriods?: unknown; notices?: unknown };
+			const d = (answer.data ?? {}) as Record<string, unknown>;
+			const asked = !!body.compare && body.compare !== "none" && !!d.compareTotals;
+			const compared = asked && equalPeriods(answer.equalPeriods, body.to, false, now);
+			const wholeDay = Array.isArray(answer.notices) && answer.notices.includes("compare_full_day");
 			const delta = d.delta && typeof d.delta === "object" ? (d.delta as Record<string, unknown>) : {};
 			out[i] = {
 				...base,
 				...pick(d.totals),
 				revenue: revenueOf(d.revenue),
-				...(compared ? { previous: pick(d.compareTotals), delta: Object.fromEntries(ROW_METRICS.map((k) => [k, typeof delta[k] === "number" ? (delta[k] as number) : null])) } : {}),
+				...(compared ? { previous: pick(d.compareTotals), delta: Object.fromEntries(ROW_METRICS.map((k) => [k, typeof delta[k] === "number" ? (delta[k] as number) : null])), ...(wholeDay ? { fullDay: true as const } : {}) } : asked ? { olderVersion: true as const } : {}),
 			};
 		}
 	};

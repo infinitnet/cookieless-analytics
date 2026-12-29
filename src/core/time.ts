@@ -56,12 +56,16 @@ export function tzOffset(ts: number, tz: string): number {
 	return Date.UTC(w.y, w.m - 1, w.d, w.h, w.mi, w.s) / 1000 - Math.floor(ts);
 }
 
-/** Epoch seconds of a local wall time in `tz`. Times inside a DST gap resolve one offset away. */
+/**
+ * Epoch seconds of a local wall time in `tz`. A time that a clock change skips resolves forward, by the offset before
+ * the change: 02:30 becomes 03:30, and a midnight that does not exist the first instant of its day.
+ */
 export function zonedToEpoch(day: string, hour: number, tz: string, minute = 0, second = 0): number {
 	const [y, m, d] = day.split("-").map(Number) as [number, number, number];
 	const guess = Date.UTC(y, m - 1, d, hour, minute, second) / 1000;
-	const first = guess - tzOffset(guess, tz);
-	return guess - tzOffset(first, tz);
+	const offset = tzOffset(guess - tzOffset(guess, tz), tz);
+	// Another offset at the result: the time does not exist, and the two are the offsets around the change.
+	return guess - Math.min(offset, tzOffset(guess - offset, tz));
 }
 
 /** The instant on the local day `day` that shows the same clock time as `ts`, also across a DST change. */

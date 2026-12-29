@@ -191,6 +191,10 @@ export interface SummaryRow {
 	revenue: RevenueEntry[];
 	previous?: Record<string, unknown> | null;
 	delta?: Record<string, number | null>;
+	/** Remote rows only: its comparison counts the last day whole against today so far (`compare_full_day`). */
+	fullDay?: true;
+	/** Remote rows only: the site runs a version that compares today so far with whole days, so the row has no comparison. */
+	olderVersion?: true;
 	/** Remote rows only: the fetch failed; the figures are null. */
 	error?: string;
 }
@@ -347,9 +351,14 @@ export function siteRoutes(env: SitesEnv) {
 				rows.push(...remote);
 				rows.sort((a, b) => (b.pageviews ?? -1) - (a.pageviews ?? -1));
 				const totals = summaryTotals(rows);
-				// Both totals cover the same sites: a site without a comparison of its own leaves the totals without one.
-				const prevTotals = compareRange && rows.every((r) => r.previous || r.error) ? summaryTotals(rows.flatMap((r) => (r.previous ? [r.previous] : []))) : null;
-				if (compareRange && !prevTotals && !notices.includes("compare_new_sites")) notices.push("compare_new_sites");
+				// Both totals cover the same sites over the same time of day: a site without a comparison of its own, or one
+				// that counts its last day whole beside sites that cut it, leaves the totals without a change.
+				const all = compareRange && rows.every((r) => r.previous || r.error);
+				const mixed = !!compareRange && remote.some((r) => r.previous && !!r.fullDay !== notices.includes("compare_full_day"));
+				const prevTotals = all && !mixed ? summaryTotals(rows.flatMap((r) => (r.previous ? [r.previous] : []))) : null;
+				if (rows.some((r) => r.olderVersion)) notices.push("compare_older_sites");
+				if (mixed) notices.push("compare_mixed_days");
+				if (compareRange && rows.some((r) => !r.previous && !r.error && !r.olderVersion) && !notices.includes("compare_new_sites")) notices.push("compare_new_sites");
 				return {
 					from: body.from,
 					to: body.to,

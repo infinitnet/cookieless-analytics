@@ -55,6 +55,8 @@ export const SMALL_NOTE = `Small numbers: the comparison rests on under ${SMALL_
 export const FULL_DAY_NOTE = "Today is not over, but the last day of the comparison counts whole, so the change reads too low.";
 /** Whether a report's notices say that its comparison counts a whole day against today so far: its changes show muted. */
 export const isFullDay = (notices: readonly string[] | undefined): boolean => !!notices?.includes("compare_full_day");
+/** Why a chart point that holds now shows its earlier value, which covers the whole bucket, without a change. */
+export const openBucketNote = (granularity: "hour" | "day" | "week" | undefined): string => (granularity === "hour" || granularity === "week" ? `this ${granularity} is not over` : "today is not over");
 export const MISSING_NOTE = "One of the two periods has no figure for this metric (no data, days not loaded yet, or a source not connected).";
 
 export type ChangeUnit = "percent" | "pp" | "points" | "positions" | "duration" | "decimal" | "count" | `money:${string}`;

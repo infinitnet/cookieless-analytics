@@ -15,8 +15,9 @@ import { rawFromDay } from "../query/retention.js";
 import { KV_WATERMARK } from "../query/rollup.js";
 import { siteSetting } from "../core/site-settings.js";
 import { bindSite, registry, type SitesColl } from "../multisite/registry.js";
-import type { Remote } from "../multisite/proxy.js";
+import { type Remote, remoteAnswer } from "../multisite/proxy.js";
 import type { Settings } from "../settings.js";
+import { searchHoles } from "../sources/backfill.js";
 import { bingConfigured, pageQueries, queryPages } from "../sources/bing.js";
 import { pageKeyFor, propertyOrigin } from "../sources/page-key.js";
 import type { AnnotationStore } from "../query/reports/base.js";
@@ -236,6 +237,7 @@ export async function answer(env: DataEnv, ctx: DataCtx, body: Body, preloaded?:
 		annotations,
 		defaultCurrency: siteSetting(s, bound.client, "defaultCurrency"),
 		...(kv ? await once(`state:${site}`, async () => ({ rawFrom: await rawFromDay(stateKv(kv, site), s, now), ...(await watermark(stateKv(kv, site))) })) : {}),
+		...(kv ? { searchHoles: () => searchHoles(kv, site) } : {}),
 		...(body.report === "search_page_queries" ? bingDrawer(ctx, s, bound.client?.bingSiteUrl ?? s.bingSiteUrl) : {}),
 		...(body.report === "search_cannibalization_query" ? bingQueryDrawer(ctx, s, bound.client?.bingSiteUrl ?? s.bingSiteUrl) : {}),
 		...(body.report === "site_search" ? { siteSearchParams: siteSetting(s, bound.client, "siteSearchParams"), publicSurface: !!ctx.publicSurface } : {}),
@@ -332,10 +334,10 @@ async function remoteOf(env: DataEnv, ctx: DataCtx, site: string | undefined): P
 }
 
 /** Forward the body to the satellite's `agent/v1/query`; failures are a typed `remote_error` without the remote body. */
-async function proxied(remote: Remote, ctx: DataCtx, site: string, body: z.output<typeof DataQueryBody>): Promise<ReportResult> {
+async function proxied(remote: Remote, ctx: DataCtx, site: string, body: z.output<typeof DataQueryBody>, now: number): Promise<ReportResult> {
 	// shortcut: a remote export is capped at the agent API's page size; page through `offset` if a satellite export needs more.
 	const r = await remote.query(ctx.http, site, body.limit && body.limit > MAX_LIMIT ? { ...body, limit: MAX_LIMIT } : body);
-	if (r.ok) return r.data as ReportResult;
+	if (r.ok) return remoteAnswer(r.data as ReportResult, body.query, REPORTS[body.report][0] === "search" || !!body.params?.withSearch, now);
 	const text = r.reason === "key_missing" ? "The key of this connected site is not set on this install (key_missing)." : `The connected site did not answer (${r.reason}${r.status ? ` ${r.status}` : ""}).`;
 	throw new PluginRouteError("remote_error", text, 502, { status: r.status, reason: r.reason });
 }
@@ -343,7 +345,7 @@ async function proxied(remote: Remote, ctx: DataCtx, site: string, body: z.outpu
 /** `answer`, or the satellite's answer when `query.site` names a remote satellite. */
 async function answerAny(env: DataEnv, ctx: DataCtx, body: z.output<typeof DataQueryBody>): Promise<ReportResult> {
 	const site = await remoteOf(env, ctx, body.query.site);
-	return site && env.remote ? proxied(env.remote, ctx, site, body) : answer(env, ctx, body);
+	return site && env.remote ? proxied(env.remote, ctx, site, body, env.now?.() ?? Math.floor(Date.now() / 1000)) : answer(env, ctx, body);
 }
 
 export function dataQueryRoute(env: DataEnv) {

@@ -11,6 +11,7 @@ import type { Db } from "../../db/adapter.js";
 import { andFrags, compileSearch, type Frag, QueryError, TRUE } from "../compile.js";
 import { OTHER } from "../rollup.js";
 import { num, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round } from "./base.js";
+import { searchDaysMissing } from "./compare.js";
 import { COLUMN, searchWhere } from "./search.js";
 import { BAND_UPPER, bandSuffix, POSITION_BANDS, SEO_MAX_RANGE_DAYS, SEO_TEXT, type SeoPeriods } from "./seo-copy.js";
 import { storedThrough } from "./summary.js";
@@ -58,7 +59,8 @@ export async function lastFinal(rc: ReportCtx, source: Source): Promise<string |
 /**
  * The period rule: `n` days per period, the current period ends at the newest final day
  * (search) or yesterday (traffic, whose newest day is incomplete), the previous and oldest periods
- * follow back to back. `provisional_excluded` when the requested end was moved.
+ * follow back to back. `provisional_excluded` when the requested end was moved; `search_days_missing` when a backfill
+ * has not stored days of these periods.
  */
 export async function periods(rc: ReportCtx, input: RunInput, target: Source | "traffic", count: 2 | 3): Promise<{ periods: SeoPeriods; notices: string[] }> {
 	const n = seoRange(input);
@@ -69,7 +71,8 @@ export async function periods(rc: ReportCtx, input: RunInput, target: Source | "
 	const previous = { from: addDays(current.from, -n), to: addDays(current.from, -1) };
 	const p: SeoPeriods = { current, previous, days: n, excluded: daysBetween(end, input.to) - 1, reason: target === "traffic" ? "incomplete" : "provisional" };
 	if (count === 3) p.oldest = { from: addDays(previous.from, -n), to: addDays(previous.from, -1) };
-	return { periods: p, notices: end < input.to ? ["provisional_excluded"] : [] };
+	const missing = target !== "traffic" && (await searchDaysMissing(rc, [{ from: (p.oldest ?? previous).from, to: end }], target));
+	return { periods: p, notices: [...(end < input.to ? ["provisional_excluded"] : []), ...(missing ? ["search_days_missing"] : [])] };
 }
 
 /** `lower(d.query) NOT LIKE ?` per brand term; patterns stay under D1's 50 byte limit (settings drop longer terms). */
@@ -458,6 +461,8 @@ export async function searchStrikingDistance(rc: ReportCtx, input: RunInput): Pr
 	return {
 		rows: out,
 		truncated: rows.length > input.limit,
+		// The floor and the positions are those of the period: a pair outside them then had figures all the same.
+		...(input.isCompare ? { partial: true } : {}),
 		totals: { ctr_1_3: round(ctr13), impressions_1_3: topImp },
 		notices: [...notices, "coverage", ...(ctr13 === null ? ["top3_insufficient"] : [])],
 	};

@@ -204,6 +204,7 @@ function TileChart({ data, title, view }: { data: TileData; title: string; view:
 				buckets={data.buckets}
 				series={series}
 				granularity={gran}
+				openBucket={data.openBucket}
 				compareLabel={data.compareLabel}
 				height={160}
 				markers={data.impact ? [{ t: data.impact.day, label: data.impact.day, day: data.impact.day }] : state.annotations !== false ? annotationMarkers(data.annotations ?? [], gran, tz) : []}

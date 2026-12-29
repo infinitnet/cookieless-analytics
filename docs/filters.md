@@ -180,9 +180,14 @@ A page view or an event counts on the day its visit started, also after midnight
 | `compare_unavailable:search_start:<day>` | "Search data starts on <day>, so there is no complete earlier period to compare with." | |
 | `compare_unavailable:not_delivered` | "Search data for this range has not arrived yet, so no change is shown." | |
 | `compare_unavailable:raw_only` | "The comparison period starts before the detailed data this report needs, so no change is shown." | |
-| `compare_unavailable:narrow_range` | "The comparison period holds more visits than one detailed report may read, so no change is shown. Choose a shorter range to compare." `funnel_cap` and `journey_cap` say the same for the session caps of funnels and journeys. | |
+| `compare_unavailable:search_loading` | "Search data of these periods is not complete: the import of older days has not reached all of them, so no change is shown." | |
+| `compare_unavailable:older_version` | "This connected site runs an older plugin version, whose comparison can set days that are not complete against whole days, so no change is shown. Update the plugin there." | |
+| `compare_unavailable:narrow_range` | "The comparison holds more visits than one detailed report may read, so no change is shown. Choose a shorter range to compare." `funnel_cap` and `journey_cap` say the same for the session caps of funnels and journeys. | |
 | `compare_full_day` | "Today is not over, but the last day of the comparison counts whole: it is kept as daily figures without times. Expect the change to read too low." The change shows muted. | |
 | `compare_new_sites` | "Some sites have no complete earlier period yet: they and the totals show no change." (All sites) | |
+| `compare_older_sites` | "Some connected sites run an older plugin version, which compares today so far with whole days: they and the totals show no change. Update the plugin there." (All sites) | |
+| `compare_mixed_days` | "Some sites count the last day of the comparison whole, because it is kept as daily figures without times: their changes are muted, and the totals show none." (All sites) | |
+| `search_days_missing` | "The import of older Search days has not reached every day of these periods, so changes can come from missing days." | |
 | `detail_from:<day>` | "Detailed data starts on <day>. A range from that day applies every filter." | "Show <day> to <to> with all filters" |
 | `filter_unavailable:<dim>:not_kept` | "<Dimension> is not kept in summary data." (on the chip, struck through) | |
 | `filter_unavailable:<dim>:combination` | "<Dimension> cannot be combined with <other filters> in summary data." (on the chip, struck through) | |

@@ -4,13 +4,15 @@ import { dayInt } from "../../db/dialect.js";
 import { chunk, MAX_PARAMS } from "../../db/sql.js";
 import { andFrags, type CompileCtx, type Frag, goalPredicate, entryProp, inList, QueryError, TRUE } from "../compile.js";
 import type { FunnelMode, FunnelStep } from "../filters.js";
-import { entriesOf, entryCols, entryCut, hitJoin, num, ORDER_SUMS, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round, sessionTotals, sessionWhere } from "./base.js";
+import { entriesOf, entryCols, entryCut, hitJoin, num, ORDER_SUMS, orderCut, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round, sessionTotals, sessionWhere } from "./base.js";
 import { currencyList, currencyOf, metaOf } from "./revenue.js";
 
 /** Funnels read at most this many sessions per query. */
 export const FUNNEL_SESSION_CAP = 50_000;
 const EV_KEYS_MAX = 10;
 const EV_VALUES_MAX = 50;
+/** Property and value pairs read before both caps. */
+const EV_ROWS_MAX = 5000;
 
 const compileCtx = (rc: ReportCtx, input: RunInput): CompileCtx => ({ db: rc.db, site: rc.site, from: input.from, to: input.to, goals: rc.goals });
 
@@ -42,7 +44,7 @@ export async function eventProps(rc: ReportCtx, input: RunInput): Promise<Report
 			: { from: ", json_each(h.value, '$.pr') AS p", key: "p.key", value: "CAST(p.value AS TEXT)" };
 	const head = `FROM ca_sessions s CROSS JOIN ${entriesOf(rc.db.dialect)}`;
 	const sql = j.sql.replace(head, `${head}${each.from}`);
-	const rows = await rc.db.all(`SELECT ${each.key} AS prop, ${each.value} AS value, COUNT(*) AS n ${sql} GROUP BY ${each.key}, ${each.value} ORDER BY n DESC, prop, value LIMIT 5000`, j.params);
+	const rows = await rc.db.all(`SELECT ${each.key} AS prop, ${each.value} AS value, COUNT(*) AS n ${sql} GROUP BY ${each.key}, ${each.value} ORDER BY n DESC, prop, value LIMIT ${EV_ROWS_MAX}`, j.params);
 	const perKey = new Map<string, { total: number; values: Array<{ value: string; count: number }> }>();
 	for (const r of rows) {
 		const k = String(r.prop);
@@ -53,7 +55,8 @@ export async function eventProps(rc: ReportCtx, input: RunInput): Promise<Report
 	}
 	const keys = [...perKey].sort((a, b) => b[1].total - a[1].total || (a[0] < b[0] ? -1 : 1)).slice(0, EV_KEYS_MAX);
 	const out: Row[] = keys.flatMap(([prop, e]) => e.values.map((v) => ({ key: `${prop}=${v.value}`, prop, value: v.value, count: v.count })));
-	return { rows: out, truncated: perKey.size > EV_KEYS_MAX };
+	const partial = input.isCompare && (rows.length >= EV_ROWS_MAX || keys.some(([, e]) => e.total > e.values.reduce((n, v) => n + v.count, 0)));
+	return { rows: out, truncated: perKey.size > EV_KEYS_MAX, ...(partial ? { partial } : {}) };
 }
 
 /** Goals: completions, converting sessions, conversion rate over the filtered session count. */
@@ -143,7 +146,7 @@ async function funnelRevenue(rc: ReportCtx, input: RunInput, cur: string, depth:
 	for (const part of funnelSidStatements([...depth.keys()])) {
 		const keys = inList(rc.db.dialect, "(h.sday || '|' || h.sid)", part, false, FUNNEL_SIDS_PER_PARAM);
 		const found = await rc.db.all(
-			`SELECT h.sday || '|' || h.sid AS sid, h.cur AS cur, ${ORDER_SUMS} FROM ca_events h WHERE h.site = ? AND h.day BETWEEN ? AND ? AND h.val IS NOT NULL AND (${keys.sql}) GROUP BY h.sday, h.sid, h.cur`,
+			`SELECT h.sday || '|' || h.sid AS sid, h.cur AS cur, ${ORDER_SUMS} FROM ca_events h WHERE h.site = ? AND h.day BETWEEN ? AND ? AND h.val IS NOT NULL AND ${orderCut(input).sql} AND (${keys.sql}) GROUP BY h.sday, h.sid, h.cur`,
 			[rc.site, dayInt(input.from), dayInt(input.to), ...keys.params],
 		);
 		for (const r of found) {
@@ -190,7 +193,7 @@ async function funnelRevenue(rc: ReportCtx, input: RunInput, cur: string, depth:
 async function stepHits(rc: ReportCtx, input: RunInput, preds: Frag[], extra: Frag): Promise<HitRow[]> {
 	const h = entryCols(rc.db.dialect);
 	const cases = preds.map((p, i) => ({ sql: `CASE WHEN ${p.sql} THEN 1 ELSE 0 END AS m${i}`, params: p.params }));
-	const where = andFrags([sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE), extra]);
+	const where = andFrags([sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE), entryCut(rc, input), extra]);
 	// `sid` is the visit key: one sid may start visits on two days.
 	return rc.db.all(
 		`SELECT s.day || '|' || s.sid AS sid, ${h.ts} AS ts, ${cases.map((c) => c.sql).join(", ")} FROM ca_sessions s CROSS JOIN ${entriesOf(rc.db.dialect)} WHERE ${where.sql} ORDER BY s.day, s.sid, ts, ${h.id}`,
@@ -276,7 +279,7 @@ async function funnelStrict(rc: ReportCtx, input: RunInput, preds: Frag[], depth
  */
 async function funnelFlexible(rc: ReportCtx, input: RunInput, preds: Frag[], depth?: Map<string, number>): Promise<number[]> {
 	const flags = preds.map((p, i) => ({ sql: `MAX(CASE WHEN ${p.sql} THEN 1 ELSE 0 END) AS f${i}`, params: p.params }));
-	const where = andFrags([sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE), anyStep(preds)]);
+	const where = andFrags([sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE), entryCut(rc, input), anyStep(preds)]);
 	const params = [...flags.flatMap((f) => f.params), ...where.params];
 	if (depth) {
 		const rows = await rc.db.all(`SELECT s.day || '|' || s.sid AS sid, ${flags.map((f) => f.sql).join(", ")} FROM ca_sessions s CROSS JOIN ${entriesOf(rc.db.dialect)} WHERE ${where.sql} GROUP BY s.day, s.sid`, params);

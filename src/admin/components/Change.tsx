@@ -156,10 +156,8 @@ export function ChangeSlot({ c, size, stop }: { c: Change | null; size?: string 
 	);
 }
 
-/** The change cell of a plain table: `prev` is the row's `previous` record (absent with no comparison); `fullDay` as in `describeChange`. */
-export function ChangeCell({ metric, value, prev, format, fullDay }: { metric: string; value: unknown; prev: Record<string, unknown> | null | undefined; format: Format; fullDay?: boolean | undefined }) {
-	return prev === undefined ? null : <ChangeSlot c={cellChange(metric, value, prev, format, fullDay)} size={`${ARROW.up}+000.0%`} />;
-}
+/** The slot of a table that does not measure its marks: room for a change of three digits. */
+export const SLOT_SIZE = `${ARROW.up}+000.0%`;
 
 type Compared = Pick<ReportResult, "compare" | "compareRange" | "compareSegment"> & { notices?: readonly string[] };
 

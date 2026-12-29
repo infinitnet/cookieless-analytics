@@ -96,6 +96,19 @@ describe("impact windows", () => {
 		expect(r.data).toMatchObject({ complete: false, days_after: 5, periods: { before: { from: "2026-03-05", to: "2026-03-09" }, after: { from: "2026-03-11", to: "2026-03-15" } } });
 	});
 
+	it("a Search window with days that a backfill has not stored has no figure and no change", async () => {
+		const env = await schemaDb();
+		const days = Array.from({ length: 20 }, (_, i) => `2026-03-${String(i + 1).padStart(2, "0")}`);
+		// The backfill has stored up to 1 March, the daily pull from 8 March: of the 7 days before, 3 to 7 March are missing.
+		insertSearch(env.raw, "default", days.filter((d) => d < "2026-03-02" || d >= "2026-03-08").map((day) => ({ day, impressions: 100, clicks: 10 })));
+		const base = { ...seoCtx(env.db, "default", {}, at("2026-04-30")), searchHoles: async () => [{ source: "google", from: "2026-03-02", to: "2026-04-29" }] };
+		const rc: ReportCtx = { ...base, dispatch: (r) => runReport(base, r as Parameters<typeof runReport>[1]) };
+		clearReportCache();
+		const r = await runReport(rc, { report: "impact", query: QuerySchema.parse({ from: "2026-03-01", to: "2026-03-31" }), params: { at: D, report: "search_overview", metric: "clicks", window: 7 } });
+		expect(r.data).toMatchObject({ before: null, after: 70, delta: null, delta_pct: null });
+		expect(r.data.notices).toContain("search_days_missing");
+	});
+
 	it("window presets only; latest resolves the newest annotation, optionally of one kind", async () => {
 		expect(ParamsSchema.safeParse({ window: 30 }).success).toBe(false);
 		for (const w of [7, 14, 28, 60, 90]) expect(ParamsSchema.safeParse({ window: w }).success).toBe(true);
