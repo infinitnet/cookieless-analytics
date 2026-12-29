@@ -331,6 +331,20 @@ export const BEHAVIOR_CATALOG = {
 	},
 } as const;
 
+/** Catalog of the period comparison (`query.compare` previous or year). */
+export const COMPARE_CATALOG = {
+	rule: "compareRange names the days compared with. When the range includes today, the comparison ends on today's counterpart day at the same local clock time (compareRange.until, HH:MM in the site timezone): sessions count by their start, page views, events and orders by their own time, and a session that runs across that time keeps its full duration. timeseries, satisfaction_series and revenue_series keep whole days in compareSeries; timeseries adds compareTotals up to the same time (visitors null for hour buckets). Search reports compare as many days per source as that source has delivered for the range, counted from the start of the period.",
+	rows: "previous and delta are matched by key in the first 1,000 rows of the earlier list. data.compareComplete true: that list was read whole, so a row with previous null had no figures then. False: the list was cut, and the row may have ranked below it.",
+	notices: {
+		"compare_unavailable:data_start:<day>": "The earlier period starts on or before the first stored day, which is named: no compareTotals, previous or delta, and compareRange is null.",
+		"compare_unavailable:search_start:<day>": "The same for the first stored Search day of a source.",
+		"compare_unavailable:not_delivered": "No Search source has delivered a day of this range yet.",
+		"compare_unavailable:<raw_only|narrow_range|funnel_cap|journey_cap>": "The earlier period alone meets this limit; the figures of the range are complete. The same limit on the range itself is an error.",
+		compare_full_day: "The last compared day could not be cut at the current time (kept as daily figures without times) and counts whole, so the change reads too low.",
+		compare_new_sites: "All sites: some sites have no complete earlier period; they and the totals carry no change.",
+	},
+} as const;
+
 /** Catalog of the per-collection and site search reports. */
 export const CONTENT_CATALOG = {
 	collections: {
@@ -460,6 +474,7 @@ export function buildCatalog() {
 		seo: SEO_CATALOG,
 		revenue: REVENUE_CATALOG,
 		behavior: BEHAVIOR_CATALOG,
+		compare: COMPARE_CATALOG,
 		content: CONTENT_CATALOG,
 		links: LINKS_CATALOG,
 		satisfaction: SATISFACTION_CATALOG,

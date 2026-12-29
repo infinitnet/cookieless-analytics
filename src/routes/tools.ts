@@ -238,7 +238,7 @@ export function toolRoutes(env: ToolsEnv) {
 				for (let b = 0; b < RECLASSIFY_BATCHES && !done; b++) {
 					const rows = await db.all(
 						`SELECT s.sid AS sid, s.day AS day, s.channel AS channel, s.source AS source, s.ref_host AS ref_host, ${UTM_KEYS.map((k) => `s.${k} AS ${k}`).join(", ")},
-(SELECT ${x.query} FROM ${entriesOf(db.dialect, "x")} WHERE ${x.pv} ORDER BY ${x.ts}, ${x.id} LIMIT 1) AS q
+(SELECT ${x.query} FROM ${entriesOf(db.dialect, "x")} WHERE ${x.pv} ORDER BY ${x.at}, ${x.id} LIMIT 1) AS q
 FROM ca_sessions s WHERE s.site = ? AND s.day >= ? AND s.sid > ? ORDER BY s.sid LIMIT ${RECLASSIFY_BATCH}`,
 						[site, visitDayKey(from), cursor],
 					);

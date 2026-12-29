@@ -10,7 +10,7 @@ import { LINK_BY } from "../src/query/reports/links.js";
 import { rollupDay } from "../src/query/rollup.js";
 import { normalizeSettings, type Settings } from "../src/settings.js";
 import { LINKS_RANGE, seedLinks } from "./fixtures/links.js";
-import { eventRequest, schemaDb } from "./helpers.js";
+import { eventRequest, schemaDb, storedSince } from "./helpers.js";
 
 const SETTINGS = { siteTimezone: "UTC", engagedThresholdSeconds: 10, realtimeWindowMinutes: 5 } as Settings;
 const pick = (rows: Row[] | undefined, ...f: string[]) => (rows ?? []).map((r) => [r.key, ...f.map((x) => r[x])]);
@@ -19,6 +19,7 @@ describe("links report", () => {
 	let rc: ReportCtx;
 	beforeAll(async () => {
 		const env = await schemaDb();
+		storedSince(env.raw);
 		seedLinks(env.raw);
 		rc = { db: env.db, site: "default", settings: SETTINGS, now: Date.UTC(2026, 2, 12, 12) / 1000, goals: [], funnels: {}, annotations: [], defaultCurrency: "USD" };
 	});

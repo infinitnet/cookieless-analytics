@@ -1,7 +1,7 @@
 /** Search reports over `ca_search_daily`. Position is `SUM(pos_sum) / SUM(impressions)`. */
 import { eachDay } from "../../core/time.js";
 import { andFrags, type Frag, QueryError, type SearchGrainDim, TRUE } from "../compile.js";
-import { annotationsIn, type Metrics, num, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round } from "./base.js";
+import { annotationsIn, type Metrics, num, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round, searchTo, searchTrims } from "./base.js";
 
 const GRAIN_DIMS: readonly SearchGrainDim[] = ["page", "query", "country", "device"];
 export const COLUMN: Record<SearchGrainDim, string> = { page: "d.page_key", query: "d.query", country: "d.country", device: "d.device" };
@@ -20,7 +20,7 @@ export function searchWhere(rc: ReportCtx, input: RunInput, group: SearchGrainDi
 	const needs = new Set<SearchGrainDim>(s?.needs ?? []);
 	if (group) needs.add(group);
 	const source = input.params.source && input.params.source !== "all" ? { sql: "d.source = ?", params: [input.params.source] } : TRUE;
-	return andFrags([{ sql: "d.site = ? AND d.day BETWEEN ? AND ?", params: [rc.site, input.from, input.to] }, grainPredicate(needs), source, s?.pred ?? TRUE, extra]);
+	return andFrags([{ sql: "d.site = ? AND d.day BETWEEN ? AND ?", params: [rc.site, input.from, searchTo(input)] }, searchTrims(input), grainPredicate(needs), source, s?.pred ?? TRUE, extra]);
 }
 
 const SUMS = "SUM(d.clicks) AS clicks, SUM(d.impressions) AS impressions, SUM(d.pos_sum) AS pos_sum";
@@ -93,7 +93,9 @@ export async function searchPageQueries(rc: ReportCtx, input: RunInput): Promise
 		if (source === "bing") throw new QueryError("source_error", e instanceof Error ? e.message : "Bing Webmaster did not answer.");
 		live = [];
 	}
-	for (const r of live) if (r.day >= input.from && r.day <= input.to) add(r.query, r);
+	const trim = input.searchEnd?.trims.find((t) => t.source === "bing");
+	const last = trim ? (trim.to ?? "") : searchTo(input);
+	for (const r of live) if (r.day >= input.from && r.day <= last) add(r.query, r);
 	const rows = [...sums]
 		.map(([key, r]): Row => ({ key, ...searchMetrics(r) }))
 		.sort((a, b) => num(b.clicks) - num(a.clicks) || num(b.impressions) - num(a.impressions) || (a.key < b.key ? -1 : 1));

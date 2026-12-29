@@ -12,7 +12,7 @@ import { type Goal, QuerySchema } from "../src/query/filters.js";
 import { clearReportCache, runReport } from "../src/query/reports/index.js";
 import { KV_WATERMARK, runRollup } from "../src/query/rollup.js";
 import { normalizeSettings } from "../src/settings.js";
-import { assertColumns, assertD1Limits, assertLikePatterns, LIKE_ERROR, MAX_COLUMNS, MAX_SQL_BYTES } from "./d1-limits.js";
+import { assertColumns, assertD1Limits, assertJsonEachOrder, assertLikePatterns, LIKE_ERROR, MAX_COLUMNS, MAX_SQL_BYTES } from "./d1-limits.js";
 import { memoryDb, putHits, schemaDb } from "./helpers.js";
 import { kyselyPg } from "./pg.helpers.js";
 
@@ -44,6 +44,19 @@ describe("the LIKE pattern limit of the test databases", () => {
 		expect(assertColumns([{ a: 1 }])).toEqual([{ a: 1 }]);
 		await expect(memoryDb().db.all(cols(100))).resolves.toHaveLength(1);
 		await expect(memoryDb().db.all(cols(101))).rejects.toThrow(/too many columns/);
+	});
+});
+
+describe("the ORDER BY rule of a subquery over json_each", () => {
+	it("refuses an outer column there, as the D1 build of 2026-07-30 does, and nowhere else", async () => {
+		const sub = (order: string) => `SELECT CASE WHEN s.n > 0 THEN (SELECT (x.value ->> 'x') FROM json_each(s.hits) AS x WHERE (x.value ->> 't') IS NOT NULL ORDER BY ${order} LIMIT 1) END AS f FROM v s`;
+		expect(() => assertJsonEachOrder(sub("(s.started + (x.value ->> 't')), x.key"))).toThrow("no such column: s.started");
+		expect(() => assertJsonEachOrder(`SELECT SUM(t.f) FROM (${sub("s.started")}) t`)).toThrow("no such column: s.started");
+		expect(() => assertJsonEachOrder(sub("(x.value ->> 't'), x.key"))).not.toThrow();
+		// WHERE, window functions and an ORDER BY of the whole statement resolve outer columns on every build.
+		expect(() => assertJsonEachOrder("SELECT (SELECT COUNT(*) FROM json_each(s.hits) AS x WHERE s.started + (x.value ->> 't') <= 9) AS n FROM v s ORDER BY s.started")).not.toThrow();
+		expect(() => assertJsonEachOrder("SELECT LAG(x.key) OVER (ORDER BY s.started + (x.value ->> 't')) AS p FROM v s CROSS JOIN json_each(s.hits) AS x ORDER BY s.started")).not.toThrow();
+		await expect(memoryDb().db.all(`WITH v AS (SELECT 1 AS n, 5 AS started, '{}' AS hits) ${sub("s.started")}`)).rejects.toThrow("no such column: s.started");
 	});
 });
 

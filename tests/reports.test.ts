@@ -13,7 +13,7 @@ import { clearReportCache, guardDb, NO_COMPARE, type Params, REPORT_NAMES, type 
 import { resolveGranularity, weekStart } from "../src/query/reports/timeseries.js";
 import type { Settings } from "../src/settings.js";
 import { RANGE, seed, seedSearch } from "./fixtures/seed.js";
-import { putHits, schemaDb } from "./helpers.js";
+import { putHits, schemaDb, storedSince } from "./helpers.js";
 
 export const GOALS: Goal[] = [
 	{ name: "Pricing", type: "page", match: "is", value: "/pricing" },
@@ -41,6 +41,7 @@ describe.each(["Europe/Berlin", "America/New_York"])("reports in %s", (tz) => {
 
 	beforeAll(async () => {
 		env = await schemaDb();
+		storedSince(env.raw);
 		settings = await seed(env, tz);
 		await seedSearch(env);
 		rc = {

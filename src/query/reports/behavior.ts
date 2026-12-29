@@ -4,7 +4,7 @@ import { dayInt } from "../../db/dialect.js";
 import { chunk, MAX_PARAMS } from "../../db/sql.js";
 import { andFrags, type CompileCtx, type Frag, goalPredicate, entryProp, inList, QueryError, TRUE } from "../compile.js";
 import type { FunnelMode, FunnelStep } from "../filters.js";
-import { entriesOf, entryCols, hitJoin, num, ORDER_SUMS, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round, sessionTotals, sessionWhere } from "./base.js";
+import { entriesOf, entryCols, entryCut, hitJoin, num, ORDER_SUMS, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round, sessionTotals, sessionWhere } from "./base.js";
 import { currencyList, currencyOf, metaOf } from "./revenue.js";
 
 /** Funnels read at most this many sessions per query. */
@@ -65,7 +65,7 @@ export async function goals(rc: ReportCtx, input: RunInput): Promise<ReportData>
 	const parts: Frag[] = [];
 	for (const [i, g] of active.entries()) {
 		// Same sessions as the denominator: started in range, with a pageview, matching the filters.
-		const where = andFrags([sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE), await goalPredicate(cc, g, "h")]);
+		const where = andFrags([sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE), await goalPredicate(cc, g, "h"), entryCut(rc, input)]);
 		parts.push({ sql: `SELECT ${i} AS g, COUNT(*) AS completions, COUNT(DISTINCT s.sid) AS converting FROM ca_sessions s CROSS JOIN ${entriesOf(rc.db.dialect)} WHERE ${where.sql}`, params: where.params });
 	}
 	const got = new Map<number, Record<string, unknown>>();

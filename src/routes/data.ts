@@ -27,8 +27,8 @@ import { buildCatalog } from "../agent/schemas.js";
 
 
 /** `sitesDb` of a cross-site read when sites live in several databases. */
-function sitesDbOf(env: { db(site?: string): Promise<Db> }, kv: KvLike | undefined) {
-	const sitesDb = routedSitesDb((site) => env.db(site), kv);
+function sitesDbOf(env: { db(site?: string): Promise<Db> }, kv: KvLike | undefined, s: Settings, now: number) {
+	const sitesDb = routedSitesDb((site) => env.db(site), kv, (k) => rawFromDay(k, s, now));
 	return sitesDb ? { sitesDb } : {};
 }
 
@@ -242,7 +242,7 @@ export async function answer(env: DataEnv, ctx: DataCtx, body: Body, preloaded?:
 		...(body.report === "collections" ? { collections: bound.client ? null : await loadCollections(ctx.schema) } : {}),
 		...(body.report === "impact" || body.report === "annotation_impacts" ? { annotationStore: annotationStore(ctx.storage.annotations, site, s.siteTimezone, now) } : {}),
 		...(body.report === "annotation_impacts" ? { goalNames: await goalNames(ctx.storage.goals, site) } : {}),
-		...(body.report === "sites_summary" ? { sites: await summarySites(ctx, s.siteId, body.allowedSites), ...sitesDbOf(env, ctx.kv) } : {}),
+		...(body.report === "sites_summary" ? { sites: await summarySites(ctx, s.siteId, body.allowedSites), ...sitesDbOf(env, ctx.kv, s, now) } : {}),
 	};
 	// A dashboard impact tile names its goal by record id; the goals report keys rows by name.
 	let params = body.params;

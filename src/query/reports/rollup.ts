@@ -7,7 +7,7 @@
 import { compileTraffic, QueryError, TRUE } from "../compile.js";
 import { addDays, dayInZone } from "../../core/time.js";
 import { OTHER, type RollupDim } from "../rollup.js";
-import { liveVisits, annotationsIn, num, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round, sessionMetrics } from "./base.js";
+import { liveVisits, annotationsIn, cutTraffic, num, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round, sessionAggSql, sessionMetrics } from "./base.js";
 import { firstRun } from "./overview.js";
 import { searchForPages } from "./pages.js";
 import { SATISFACTION_RAW_ONLY } from "./satisfaction-copy.js";
@@ -19,7 +19,9 @@ export { matchKey, planFilters };
 
 const sessionRow = (r: Record<string, unknown>) => sessionMetrics({ ...r, duration_ms: r.engaged_ms });
 
+/** The page of a list. A compare run answers the asked keys from the whole list, which is complete unless keys were folded into `(other)`. */
 function paginate(rows: Row[], input: RunInput): ReportData {
+	if (input.only) return { rows: rows.filter((r) => input.only?.has(r.key)), truncated: rows.some((r) => r.key === OTHER) };
 	return { rows: rows.slice(input.offset, input.offset + input.limit), truncated: rows.length > input.offset + input.limit };
 }
 
@@ -28,6 +30,36 @@ const byKey = (rows: readonly SumRow[]) => new Map(rows.map((r) => [r.key, r]));
 /** Totals of the filtered sessions. */
 async function totals(rc: ReportCtx, input: RunInput, plan: Plan): Promise<Record<string, unknown>> {
 	return (await planRows(rc, input, plan, null))[0] ?? {};
+}
+
+/**
+ * Sums of the last day of a compare run up to `input.until`, from its detailed visits under the filters the summary
+ * applies: the daily summaries hold no times. Null without a cut, before the detailed window, or when a filter does
+ * not compile; `fullDay` then says that the day counts whole.
+ */
+async function cutDay(rc: ReportCtx, input: RunInput, plan: Plan): Promise<Record<string, unknown> | null> {
+	if (input.until === undefined) return null;
+	const { until, limit, offset, params, granularity } = input;
+	const day = dayInZone(until, rc.settings.siteTimezone);
+	try {
+		if (!rc.rawFrom || day < rc.rawFrom) throw new QueryError("raw_only", "");
+		const traffic = await compileTraffic({ db: rc.db, site: rc.site, from: day, to: day, goals: rc.goals, ...(rc.defaultCurrency ? { currency: rc.defaultCurrency } : {}) }, plan.applied);
+		const one: RunInput = { from: day, to: day, filters: plan.applied, granularity, params, limit, offset, isCompare: true, until, traffic };
+		cutTraffic(rc, one);
+		const q = sessionAggSql(rc, one, null);
+		const [r] = await rc.db.all(q.sql, q.params);
+		return { ...r, engaged_ms: r?.duration_ms };
+	} catch (e) {
+		if (!(e instanceof QueryError)) throw e;
+		input.fullDay = true;
+		return null;
+	}
+}
+
+/** `rows` (per day) before the cut day plus the cut day itself, as one row of sums. */
+function sumDays(rows: ReadonlyArray<Record<string, unknown>>, last: Record<string, unknown>): Record<string, unknown> {
+	const all = [...rows, last];
+	return Object.fromEntries(["sessions", "pageviews", "visitors", "engaged", "engaged_ms"].map((k) => [k, all.reduce((n, r) => n + num(r[k]), 0)]));
 }
 
 /** Denominator of event and goal rates: every session under the segment filters the report applied. */
@@ -107,7 +139,9 @@ export const ROLLUP_REPORTS: Record<string, [RollupDim | null, Runner]> = {
 	overview: [
 		null,
 		async (rc, input, plan) => {
-			const t = sessionRow(await totals(rc, input, plan));
+			const cut = await cutDay(rc, input, plan);
+			// The summaries give the days before the cut day; a range of one day has none.
+			const t = sessionRow(cut ? sumDays(input.from < input.to ? await planRows(rc, { from: input.from, to: addDays(input.to, -1) }, plan, null) : [], cut) : await totals(rc, input, plan));
 			if (input.isCompare || input.lean) return { totals: t };
 			// Realtime reads the visits of today and yesterday, which are always detailed: the filters apply as in a detailed range.
 			return { totals: t, realtime: await realtime(rc, input), ...(await firstRun(rc, t.sessions)) };
@@ -121,6 +155,8 @@ export const ROLLUP_REPORTS: Record<string, [RollupDim | null, Runner]> = {
 			const rows = await planRows(rc, input, plan, null, true);
 			const series = bucketSeries(input.from, input.to, gran, rows.map((r) => ({ ...r, duration_ms: r.engaged_ms })));
 			const notices = asked === "hour" ? ["granularity_day"] : [];
+			const cut = await cutDay(rc, input, plan);
+			if (cut) return { series, granularity: gran, totals: sessionRow(sumDays(rows.filter((r) => r.day < dayInZone(input.until as number, rc.settings.siteTimezone)), cut)) };
 			return input.isCompare ? { series, granularity: gran } : { series, granularity: gran, annotations: annotationsIn(rc, input.from, input.to), notices };
 		},
 	],
@@ -128,7 +164,7 @@ export const ROLLUP_REPORTS: Record<string, [RollupDim | null, Runner]> = {
 		"page",
 		async (rc, input, plan) => {
 			const all = (await planRows(rc, input, plan, "page")).filter((r) => num(r.pageviews) > 0).sort((a, b) => num(b.pageviews) - num(a.pageviews) || (a.key < b.key ? -1 : 1));
-			const page = all.slice(input.offset, input.offset + input.limit);
+			const page = input.only ? all.filter((r) => input.only?.has(r.key)) : all.slice(input.offset, input.offset + input.limit);
 			const keys = page.map((r) => r.key);
 			// Exits have no pair rows: the exit rate is known for the unsegmented page rows only.
 			const exits = plan.src.seg === "" ? await exitRates(rc, input, keys) : null;
@@ -153,7 +189,7 @@ export const ROLLUP_REPORTS: Record<string, [RollupDim | null, Runner]> = {
 			});
 			// Under a channel, country or device filter the exit rate is blank, and the notice says why.
 			const notices = [...(exits?.partial ? ["exit_rate_partial"] : []), ...(exits ? [] : ["exit_rate_segment"])];
-			return { rows, truncated: all.length > input.offset + input.limit, notices };
+			return { rows, truncated: input.only ? all.some((r) => r.key === OTHER) : all.length > input.offset + input.limit, notices };
 		},
 	],
 	entry_pages: breakdown("entry", ({ sessions, ...r }) => ({ ...r, entries: sessions })),

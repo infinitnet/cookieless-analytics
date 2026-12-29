@@ -15,7 +15,7 @@ import { unionAll, unionAllChunked } from "../../db/compound.js";
 import { dayInt } from "../../db/dialect.js";
 import { andFrags, entriesOf, entryCols, entryProp, type Frag, propText, QueryError, TRUE } from "../compile.js";
 import { LINK_BY } from "../filters.js";
-import { num, type ReportCtx, visitDays, type ReportData, type Row, type RunInput, ratio, round } from "./base.js";
+import { num, orderCut, orderVisits, type ReportCtx, visitDays, type ReportData, type Row, type RunInput, ratio, round } from "./base.js";
 import { currencyOf, REVENUE_KEYS } from "./revenue.js";
 
 export { LINK_BY };
@@ -48,7 +48,7 @@ interface Source {
 function entrySource(rc: ReportCtx, input: RunInput): Source {
 	const d = rc.db.dialect;
 	const h = entryCols(d);
-	const session = input.traffic?.session ?? TRUE;
+	const session = orderVisits(input);
 	return {
 		from(join, extra) {
 			const where = andFrags([
@@ -79,7 +79,7 @@ function visitlessSource(rc: ReportCtx, input: RunInput): Source {
 	const d = rc.db.dialect;
 	return {
 		from(join, extra) {
-			const where = andFrags([{ sql: "h.site = ? AND h.day BETWEEN ? AND ? AND h.sid IS NULL AND (h.val IS NULL OR h.val >= 0)", params: [rc.site, dayInt(input.from), dayInt(input.to)] }, extra]);
+			const where = andFrags([{ sql: "h.site = ? AND h.day BETWEEN ? AND ? AND h.sid IS NULL AND (h.val IS NULL OR h.val >= 0)", params: [rc.site, dayInt(input.from), dayInt(input.to)] }, orderCut(input), extra]);
 			return { sql: `FROM ca_events h${join} WHERE ${where.sql}`, params: where.params };
 		},
 		name: "h.name",
@@ -123,7 +123,7 @@ export async function links(rc: ReportCtx, input: RunInput): Promise<ReportData>
 	const slug = input.params.slug;
 	const onSlug = (expr: string): Frag => (slug ? { sql: `${expr} = ?`, params: [slug] } : TRUE);
 	// Rows without a visit fail every session filter, as before.
-	const sources = (input.traffic?.session ?? TRUE).sql === TRUE.sql ? [entrySource(rc, input), visitlessSource(rc, input)] : [entrySource(rc, input)];
+	const sources = orderVisits(input).sql === TRUE.sql ? [entrySource(rc, input), visitlessSource(rc, input)] : [entrySource(rc, input)];
 
 	const cur = input.params.withRevenue ? currencyOf(rc, input) : null;
 	const clickRows = await overSources(

@@ -1,7 +1,7 @@
 import { addDays, daysBetween, eachDay } from "../../core/time.js";
 import { isoDay } from "../../db/dialect.js";
 import { TRUE } from "../compile.js";
-import { annotationsIn, DURATION_MS, ENGAGED_SQL, type Point, type ReportCtx, type ReportData, type RunInput, sessionMetrics, sessionWhere } from "./base.js";
+import { annotationsIn, DURATION_MS, ENGAGED_SQL, entryCount, type Metrics, num, type Point, type ReportCtx, type ReportData, type RunInput, sessionMetrics, sessionWhere, startedBy } from "./base.js";
 
 export type Granularity = "hour" | "day" | "week";
 
@@ -20,7 +20,24 @@ export function weekStart(day: string): string {
 
 export const hourKey = (day: string, h: number) => `${day} ${String(h).padStart(2, "0")}:00`;
 
-/** Session metrics per bucket, zero-filled, with annotations of the range (current run). */
+/** The columns `cutTotals` sums: the visits that started by `until`, next to the whole buckets of the same statement. */
+function cutColumns(rc: ReportCtx, until: number): string {
+	const by = startedBy(until);
+	const sum = (expr: string) => `SUM(CASE WHEN ${by} THEN ${expr} ELSE 0 END)`;
+	const count = (k: "pageviews" | "events") => entryCount(rc.db.dialect, k, until);
+	return `, ${sum("1")} AS cut_sessions, ${sum(count("pageviews"))} AS cut_pageviews, COUNT(DISTINCT CASE WHEN ${by} THEN s.vkey END) AS cut_visitors, ${sum("CASE WHEN s.engaged_ms >= ? OR s.pageviews > 1 OR s.events > 0 THEN 1 ELSE 0 END")} AS cut_engaged, ${sum(DURATION_MS)} AS cut_duration_ms`;
+}
+
+/** Totals up to the cut. Hour buckets give no visitors: one person counts in every hour of a visit's day. */
+function cutTotals(rows: ReadonlyArray<Record<string, unknown>>, byHour: boolean): Metrics {
+	const total = Object.fromEntries(["sessions", "pageviews", "visitors", "engaged", "duration_ms"].map((k) => [k, rows.reduce((n, r) => n + num(r[`cut_${k}`]), 0)]));
+	return { ...sessionMetrics(total), ...(byHour ? { visitors: null } : {}) };
+}
+
+/**
+ * Session metrics per bucket, zero-filled, with annotations of the range (current run). The compare run of a range
+ * that includes today keeps whole days in the series and adds `totals` up to the same clock time.
+ */
 export async function timeseries(rc: ReportCtx, input: RunInput): Promise<ReportData> {
 	const gran = resolveGranularity(input.granularity, input.from, input.to);
 	const where = sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE);
@@ -29,11 +46,12 @@ export async function timeseries(rc: ReportCtx, input: RunInput): Promise<Report
 	const rows = await rc.db.all(
 		`SELECT s.day AS day, ${byHour ? "s.hour" : "0"} AS hour, COUNT(*) AS sessions, SUM(s.pageviews) AS pageviews, COUNT(DISTINCT s.vkey) AS visitors,
 ${ENGAGED_SQL},
-SUM(${DURATION_MS}) AS duration_ms
+SUM(${DURATION_MS}) AS duration_ms${input.until === undefined ? "" : cutColumns(rc, input.until)}
 FROM ca_sessions s WHERE ${where.sql} GROUP BY s.day${byHour ? ", s.hour" : ""}`,
-		[rc.settings.engagedThresholdSeconds * 1000, ...where.params],
+		[rc.settings.engagedThresholdSeconds * 1000, ...(input.until === undefined ? [] : [rc.settings.engagedThresholdSeconds * 1000]), ...where.params],
 	);
 	const series = bucketSeries(input.from, input.to, gran, rows.map((r) => ({ ...r, bounces: Number(r.sessions) - Number(r.engaged) })));
+	if (input.until !== undefined) return { series, granularity: gran, totals: cutTotals(rows, byHour) };
 	return input.isCompare ? { series, granularity: gran } : { series, granularity: gran, annotations: annotationsIn(rc, input.from, input.to) };
 }
 

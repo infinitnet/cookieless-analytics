@@ -119,12 +119,17 @@ export function propText(dialect: Dialect, alias: string, key: string): string {
  * Columns of a page view or event entry: alias `a` is a row of `docEach` over `s.hits` of the visit `s`.
  * A page view entry has `t` and no `n`; an event entry has `n`; an entry with neither is an engagement
  * update whose page view has not arrived and is no hit. Times are seconds since the visit started.
+ * Order the entries of one visit by `at`, never by `ts`, in a subquery over `entriesOf`: D1's engine build of 2026-07-30
+ * finds no column of the outer `s` in the ORDER BY of a subquery over `json_each` (`no such column: s.started`).
  */
 export function entryCols(dialect: Dialect, a = "h") {
 	const t = field(dialect, a, "t", "int");
 	const name = field(dialect, a, "n");
 	return {
 		id: `${a}.key`,
+		/** Seconds since the visit started. */
+		at: t,
+		/** Epoch seconds. */
 		ts: `(s.started + ${t})`,
 		path: field(dialect, a, "p"),
 		query: field(dialect, a, "qs"),

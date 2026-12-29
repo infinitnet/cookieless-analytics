@@ -63,7 +63,8 @@ export interface ReportCtx {
 	dispatch?: (req: { report: string; query: Query; params?: ReportParams; limit?: number; lean?: boolean }) => Promise<{ data: ReportData; notices: string[] }>;
 }
 
-export type SitesDb = (site: string) => Promise<{ key: string; db: Db; summaryThrough?: string | undefined }>;
+/** `rawFrom`: first day of that database's detailed window. */
+export type SitesDb = (site: string) => Promise<{ key: string; db: Db; summaryThrough?: string | undefined; rawFrom?: string | undefined }>;
 
 /** Normalized annotations of the site for `impact`. */
 export interface AnnotationStore {
@@ -131,8 +132,24 @@ export interface RunInput {
 	isCompare: boolean;
 	/** Answered from the summaries (set by the dispatcher's routing rule). */
 	summary?: boolean;
+	/** Compare run of a range that includes today: epoch seconds its last day is cut at (`comparePeriod`). */
+	until?: number;
+	/** With `until`: the filters of the visits without the cut (`traffic.session` holds it), for order rows, which are cut by their own time. */
+	visits?: Frag;
+	/** Set by a reader that could not apply `until`: the last day counts whole (notice `compare_full_day`). */
+	fullDay?: boolean;
+	/** Compare run: the last comparable Search day (`searchPeriod`); absent: `to`. */
+	searchEnd?: SearchEnd;
+	/** Compare run: the row keys of the current answer; per key work for any other row is wasted. */
+	only?: ReadonlySet<string>;
 	/** An impact measurement reads only the figures: no realtime count and no first-run lookup (D1 query budget). */
 	lean?: boolean;
+}
+
+/** Newest comparable Search day, and the sources that end earlier (`to` null: no comparable day). */
+export interface SearchEnd {
+	to: string;
+	trims: ReadonlyArray<{ source: string; to: string | null }>;
 }
 
 export type Metrics = Record<string, number | null>;
@@ -198,6 +215,40 @@ export function sessionWhere(site: string, from: string, to: string, filters: Fr
 	return andFrags([visitDays(site, from, to), { sql: "s.pageviews > 0", params: [] }, filters]);
 }
 
+/** An epoch second as an SQL integer literal: statements repeat it, and a literal keeps the parameter order as it is. */
+const instant = (ts: number): string => String(Math.trunc(ts));
+
+/** Visits that started by `until`. */
+export const startedBy = (until: number): string => `s.started <= ${instant(until)}`;
+
+/** The cut of page view and event entries (alias `h`) of a compare run, by their own time. */
+export const entryCut = (rc: Pick<ReportCtx, "db">, input: RunInput): Frag => (input.until === undefined ? TRUE : { sql: `${entryCols(rc.db.dialect).ts} <= ${instant(input.until)}`, params: [] });
+
+/**
+ * Cut the detailed rows of a compare run at `input.until`: visits by their start, page view and event entries by their
+ * own time. A visit that runs across the cut keeps its duration and its engagement.
+ */
+export function cutTraffic(rc: Pick<ReportCtx, "db">, input: RunInput): void {
+	if (input.until === undefined || !input.traffic) return;
+	const t = input.traffic;
+	const entry = entryCut(rc, input);
+	input.visits = t.session;
+	input.traffic = { ...t, session: andFrags([t.session, { sql: startedBy(input.until), params: [] }]), pv: andFrags([t.pv, entry]), ev: andFrags([t.ev, entry]) };
+}
+
+/** Page views or events of the visit `s`; with `until`, a visit that runs across it counts its entries up to then. */
+export function entryCount(dialect: Db["dialect"], kind: "pageviews" | "events", until: number | undefined): string {
+	if (until === undefined) return `s.${kind}`;
+	const x = entryCols(dialect, "x");
+	const own = kind === "pageviews" ? x.pv : `${x.ev} AND ${x.name} <> '${LINK_EVENTS.view}'`;
+	return `CASE WHEN s.last_seen > ${instant(until)} THEN (SELECT COUNT(*) FROM ${entriesOf(dialect, "x")} WHERE ${own} AND ${x.ts} <= ${instant(until)}) ELSE s.${kind} END`;
+}
+
+/** The visit filters for rows of `ca_events`, without the cut of `cutTraffic`. */
+export const orderVisits = (input: RunInput): Frag => input.visits ?? input.traffic?.session ?? TRUE;
+/** The cut of `ca_events h` rows, by their own time. */
+export const orderCut = (input: RunInput): Frag => (input.until === undefined || input.summary ? TRUE : { sql: `h.ts <= ${instant(input.until)}`, params: [] });
+
 /**
  * Passive entries (link impressions, `isPassiveEvent`) of the visit document `s.hits`: stored entries that `events`
  * does not count. The write guard and the storage estimate add them (`src/query/storage.ts`).
@@ -212,7 +263,7 @@ export function sessionAggSql(rc: ReportCtx, input: RunInput, keyExpr: string | 
 	const where = andFrags([sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE), extra]);
 	const k = keyExpr ? `${keyExpr} AS key, ` : "";
 	const g = keyExpr ? `${keyExpr}, ` : "";
-	const inner = `SELECT ${k}s.day AS day, COUNT(*) AS sessions, SUM(s.pageviews) AS pageviews, COUNT(DISTINCT s.vkey) AS visitors, SUM(s.events) AS events,
+	const inner = `SELECT ${k}s.day AS day, COUNT(*) AS sessions, SUM(${entryCount(rc.db.dialect, "pageviews", input.until)}) AS pageviews, COUNT(DISTINCT s.vkey) AS visitors, SUM(${entryCount(rc.db.dialect, "events", input.until)}) AS events,
 ${ENGAGED_SQL},
 SUM(${DURATION_MS}) AS duration_ms${passive ? `, SUM(${passiveEntries(rc.db.dialect)}) AS passive` : ""}
 FROM ca_sessions s WHERE ${where.sql} GROUP BY ${g}s.day`;
@@ -285,6 +336,10 @@ export function revenueWhere(site: string, from: string, to: string, session: Fr
 	return { sql: `FROM ca_events h LEFT JOIN ca_sessions s ON s.site = h.site AND s.day = h.sday AND s.sid = h.sid WHERE ${where.sql}`, params: where.params };
 }
 
+/** `revenueWhere` of a run: its range, its visit filters and, on a compare run, its cut. */
+export const revenueRows = (rc: Pick<ReportCtx, "site">, input: RunInput, extra: Frag = TRUE): Frag =>
+	revenueWhere(rc.site, input.from, input.to, orderVisits(input), input.until === undefined ? extra : andFrags([orderCut(input), extra]));
+
 /**
  * Goals per goal statement (`UNION ALL`), in the closed-day writer and the detailed Goals report: D1's limit of terms
  * in one compound SELECT. The statements are built by `unionAllChunked` (`db/compound.ts`), which also keeps each within
@@ -301,6 +356,12 @@ export const ORDER_SUMS =
 	"SUM(CASE WHEN h.val >= 0 THEN 1 ELSE 0 END) AS orders, SUM(CASE WHEN h.val >= 0 THEN h.val ELSE 0 END) AS revenue, SUM(CASE WHEN h.val < 0 THEN -h.val ELSE 0 END) AS refunds, COUNT(DISTINCT CASE WHEN h.val >= 0 THEN h.sday || '|' || h.sid END) AS sessions";
 /** The `ca_revenue_daily` dim of the refund rows of `dim`: `revenue` holds the refunded amount, `orders` and `sessions` 0. */
 export const refundDim = (dim: string) => `refund.${dim}`;
+
+/** Last Search day of a run: a compare run reads as many days as the sources delivered for the current range (`searchPeriod`). */
+export const searchTo = (input: RunInput): string => input.searchEnd?.to ?? input.to;
+/** The sources of `ca_search_daily d` that end before `searchTo` on a compare run. */
+export const searchTrims = (input: RunInput): Frag =>
+	andFrags((input.searchEnd?.trims ?? []).map((t): Frag => (t.to === null ? { sql: "d.source <> ?", params: [t.source] } : { sql: "NOT (d.source = ? AND d.day > ?)", params: [t.source, t.to] })));
 
 /** `col IN (...)` over the keys of the current page of rows: one JSON parameter, so 10 000 export keys still fit. */
 export const keysIn = (rc: ReportCtx, col: string, keys: readonly string[]): Frag => inList(rc.db.dialect, col, keys, false, Number.MAX_SAFE_INTEGER);

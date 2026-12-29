@@ -6,7 +6,7 @@ import type { ReportCtx, Row } from "../src/query/reports/base.js";
 import { clearReportCache, type Params, type ReportName, runReport } from "../src/query/reports/index.js";
 import { normalizeSettings } from "../src/settings.js";
 import { RANGE, seedSearch } from "./fixtures/seed.js";
-import { schemaDb } from "./helpers.js";
+import { schemaDb, storedSince } from "./helpers.js";
 
 const pick = (rows: Row[] | undefined, ...fields: string[]) => (rows ?? []).map((r) => Object.fromEntries(["key", ...fields].map((f) => [f, r[f]])));
 
@@ -14,6 +14,7 @@ describe("search reports", () => {
 	let rc: ReportCtx;
 	beforeAll(async () => {
 		const env = await schemaDb();
+		storedSince(env.raw);
 		await seedSearch(env);
 		rc = {
 			db: env.db,

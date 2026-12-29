@@ -1,14 +1,15 @@
 /** Report dispatcher: validation, compare execution, deltas, the routing rule (detailed or summaries) and a 30 s isolate cache. */
 import { z } from "zod";
-import { addDays, previousPeriod, samePeriodLastYear } from "../../core/time.js";
+import { addDays } from "../../core/time.js";
 import type { Db } from "../../db/adapter.js";
 import { MAX_PARAMS } from "../../db/sql.js";
 import type { CapacityProfile } from "../../settings.js";
 import { type CompileCtx, compileSearch, compileTraffic, QueryError, validateFilters } from "../compile.js";
 import { DIM_NAMES, type Filter, FUNNEL_MODES, FunnelStepsSchema, PROP_KEY_RE, type Query } from "../filters.js";
 import { countries, browsers, devices, languages, os, regions } from "./audience.js";
-import type { Metrics, Point, ReportCtx, ReportData, Row, RunInput } from "./base.js";
+import { cutTraffic, type ReportCtx, type ReportData, type RunInput, type SearchEnd } from "./base.js";
 import { downloads, eventProps, events, forms, funnels, goals, outbound, scroll } from "./behavior.js";
+import { clearCompareBounds, COMPARE_ROWS, type CompareRange, type ComparePeriod, comparePeriod, firstDay, mergeCompare, searchPeriod } from "./compare.js";
 import { overview } from "./overview.js";
 import { planFilters, RAW_ONLY, rawOnly, ROLLUP_REPORTS, runRollupReport } from "./rollup.js";
 import { behindNotice, clearOpenDays, clearScanCache, storedSessions } from "./summary.js";
@@ -40,8 +41,10 @@ import { dimensionValues } from "./values.js";
 import { journeyNext, journeyPaths, journeyPrev, journeysFromSummary, journeysUnavailable } from "./journeys.js";
 import { collections } from "./collections.js";
 import { siteSearch } from "./sitesearch.js";
-import { sitesSummary } from "./sites-summary.js";
+import { compareSites, sitesSummary } from "./sites-summary.js";
 import { LINK_BY, links, linksFromSummary, linksPlan } from "./links.js";
+
+export { delta, mergeCompare } from "./compare.js";
 
 type Runner = (rc: ReportCtx, input: RunInput) => Promise<ReportData>;
 type Kind = "traffic" | "search";
@@ -209,7 +212,8 @@ export interface ReportResult {
 	report: ReportName;
 	range: { from: string; to: string };
 	compare: Query["compare"];
-	compareRange: { from: string; to: string } | null;
+	/** The days compared with; null without a comparison and when none is possible (notice `compare_unavailable`). */
+	compareRange: CompareRange | null;
 	/** Side B of `compare: "segment"`; side A is `segment` (absent: all visitors). */
 	compareSegment?: SegmentRef;
 	segment?: SegmentRef;
@@ -220,41 +224,6 @@ export interface ReportResult {
 	meta?: { annotations: { matched: number; loaded: number; truncated: boolean } };
 }
 
-const DELTA_SKIP = new Set(["key"]);
-
-/** Relative change, null when the previous value is 0 or missing. */
-export function delta(cur: unknown, prev: unknown): number | null {
-	if (typeof cur !== "number" || typeof prev !== "number" || prev === 0) return null;
-	return Math.round(((cur - prev) / prev) * 10_000) / 10_000;
-}
-
-function deltas(cur: Metrics | Record<string, unknown>, prev: Record<string, unknown> | undefined): Record<string, number | null> {
-	const out: Record<string, number | null> = {};
-	for (const [k, v] of Object.entries(cur)) if (typeof v === "number" && !DELTA_SKIP.has(k)) out[k] = prev ? delta(v, prev[k]) : null;
-	return out;
-}
-
-const rowId = (r: Row) => (r.ref === undefined ? r.key : `${r.key}\u0000${String(r.ref)}`);
-
-/** Attach compare values: totals get `compareTotals` and `delta`, rows get `previous` and `delta`, series get `compareSeries`. */
-export function mergeCompare(cur: ReportData, prev: ReportData): ReportData {
-	const out: ReportData = { ...cur };
-	if (cur.totals) {
-		out.compareTotals = prev.totals ?? null;
-		out.delta = deltas(cur.totals, prev.totals);
-	}
-	if (cur.rows) {
-		const byKey = new Map((prev.rows ?? []).map((r) => [rowId(r), r]));
-		out.rows = cur.rows.map((r) => {
-			const p = byKey.get(rowId(r));
-			const { key: _k, ...prevMetrics } = p ?? { key: "" };
-			return { ...r, previous: p ? prevMetrics : null, delta: deltas(r, p) };
-		});
-	}
-	if (cur.series) out.compareSeries = (prev.series ?? []) as Point[];
-	return out;
-}
-
 // ── 30 s isolate cache ───────────────────────────────────────────────────────
 
 const CACHE_TTL_MS = 30_000;
@@ -263,6 +232,7 @@ const cache = new Map<string, { at: number; value: Promise<ReportResult> }>();
 
 export function clearReportCache(): void {
 	cache.clear();
+	clearCompareBounds();
 	clearOpenDays();
 	clearScanCache();
 }
@@ -333,7 +303,10 @@ async function route(rc: ReportCtx, report: ReportName, from: string, to: string
 	);
 }
 
-async function runOnce(rc: ReportCtx, req: ReportRequest, kind: Kind, run: Runner, from: string, to: string, filters: readonly Filter[], isCompare: boolean) {
+/** The comparison side of a run: its cut, its Search days and the rows of the current answer. */
+type Side = Pick<RunInput, "until" | "searchEnd" | "only">;
+
+async function runOnce(rc: ReportCtx, req: ReportRequest, kind: Kind, run: Runner, from: string, to: string, filters: readonly Filter[], side?: Side) {
 	const cc: CompileCtx = { db: rc.db, site: rc.site, from, to, goals: rc.goals, ...(rc.defaultCurrency ? { currency: rc.defaultCurrency } : {}) };
 	const input: RunInput = {
 		from,
@@ -341,9 +314,11 @@ async function runOnce(rc: ReportCtx, req: ReportRequest, kind: Kind, run: Runne
 		filters,
 		granularity: req.query.granularity,
 		params: req.params ?? {},
-		limit: Math.max(1, Math.min(req.limit ?? 100, EXPORT_LIMIT)),
-		offset: Math.max(0, req.offset ?? 0),
-		isCompare,
+		// The comparison side reads its list from the top: a row may have ranked anywhere in it.
+		limit: Math.max(side ? COMPARE_ROWS : 1, Math.min(req.limit ?? 100, EXPORT_LIMIT)),
+		offset: side ? 0 : Math.max(0, req.offset ?? 0),
+		isCompare: !!side,
+		...side,
 		...(req.lean ? { lean: true } : {}),
 	};
 	if (UNCOMPILED.has(req.report)) return { data: await run(rc, input), input, notices: [] as string[] };
@@ -369,7 +344,11 @@ async function runOnce(rc: ReportCtx, req: ReportRequest, kind: Kind, run: Runne
 		return { data, input, notices: [...new Set([...summary, ...r.notices, ...other()])] };
 	}
 	if (kind === "search") input.search = await compileSearch(cc, filters);
-	else input.traffic = await compileTraffic(cc, filters);
+	else {
+		input.traffic = await compileTraffic(cc, filters);
+		// `timeseries` keeps whole days in its series and cuts its totals only.
+		if (req.report !== "timeseries") cutTraffic(rc, input);
+	}
 	return { data: await revenueCols(await run(rc, input)), input, notices: [] as string[] };
 }
 
@@ -383,6 +362,64 @@ export function guardDb(db: Db): Db {
 		run: (sql, params) => (check(params), db.run(sql, params)),
 		all: (sql, params) => (check(params), db.all(sql, params)),
 		batch: (stmts) => (stmts.forEach((s) => check(s.params)), db.batch(stmts)),
+	};
+}
+
+/** Reports whose answer is drawn as a chart: the comparison series keeps whole days. */
+const CHARTS: ReadonlySet<string> = new Set(["timeseries", "satisfaction_series", "revenue_series"]);
+/** Reports over daily counters, which hold no times: their last day cannot be cut. */
+const DAILY_COUNTERS: ReadonlySet<string> = new Set(["not_found", "collections"]);
+/** Summary answers that read the cut day from the detailed visits (`cutDay` in `rollup.ts`). */
+const CUT_SUMMARIES: ReadonlySet<string> = new Set(["overview", "timeseries"]);
+/** Limits the comparison side can meet when the current side does not: the report then answers without a change. */
+const COMPARE_LIMITS: ReadonlySet<string> = new Set(["raw_only", "narrow_range", "funnel_cap", "journey_cap"]);
+
+type Compared = { data: ReportData; compareRange: CompareRange | null; notices: string[] };
+
+/** Run the comparison side and merge it into the current answer; what is not comparable leaves the answer as it is, with the reason. */
+async function compared(rc: ReportCtx, req: ReportRequest, kind: Kind, run: Runner, filters: readonly Filter[], cur: Awaited<ReturnType<typeof runOnce>>): Promise<Compared> {
+	const { from, to, compare } = req.query;
+	const none = (reason: string): Compared => ({ data: cur.data, compareRange: null, notices: [`compare_unavailable:${reason}`] });
+	if (compare === "none") return { data: cur.data, compareRange: null, notices: [] };
+	if (req.report === "sites_summary" && compare !== "segment") return compareSites(rc, cur.input, cur.data, compare);
+
+	// Side B of a segment comparison: the same range with the compare segment in the primary segment slot.
+	let period: ComparePeriod = { range: { from, to }, full: { from, to } };
+	const side: Side = { only: new Set((cur.data.rows ?? []).map((r) => r.key)) };
+	if (compare !== "segment") {
+		period = comparePeriod({ from, to }, compare, rc.now, rc.settings.siteTimezone);
+		if (kind === "search") {
+			const s = await searchPeriod(rc, { from, to }, period.full, compare, req.params?.source);
+			if ("reason" in s) return none(s.reason);
+			side.searchEnd = s.end;
+			period = { range: { from: period.full.from, to: s.end.to }, full: period.full };
+		} else {
+			const first = await firstDay(rc);
+			if (first && first >= period.range.from) return none(`data_start:${first}`);
+			if (req.report === "pages" && req.params?.withSearch) {
+				const s = await searchPeriod(rc, { from, to }, period.full, compare, req.params.source);
+				side.searchEnd = "end" in s ? s.end : { to: "", trims: [] };
+			}
+		}
+	}
+	const chart = CHARTS.has(req.report);
+	const cuts = period.until !== undefined && !DAILY_COUNTERS.has(req.report) && (!chart || req.report === "timeseries");
+	if (cuts && period.until !== undefined) side.until = period.until;
+	const span = chart ? period.full : period.range;
+	let prev: Awaited<ReturnType<typeof runOnce>>;
+	try {
+		prev = await runOnce(rc, req, kind, run, span.from, span.to, filters, side);
+	} catch (e) {
+		if (e instanceof QueryError && COMPARE_LIMITS.has(e.code)) return none(e.code);
+		throw e;
+	}
+	const summary = !!prev.input.summary;
+	const fullDay = cuts ? !!prev.input.fullDay || (summary && !CUT_SUMMARIES.has(req.report)) : period.until !== undefined && !chart;
+	return {
+		data: mergeCompare(cur.data, prev.data),
+		compareRange: { ...(chart && !cuts ? span : period.range), ...(cuts && !fullDay && period.clock ? { until: period.clock } : {}) },
+		// The compare side's own range fix would confuse: only its engine and its filters are reported.
+		notices: [...prev.notices.filter((n) => !n.startsWith("detail_from:")).map((n) => (n === "summary" ? "compare_summary" : n)), ...(fullDay ? ["compare_full_day"] : [])],
 	};
 }
 
@@ -404,19 +441,14 @@ async function execute(ctx: ReportCtx, req: ReportRequest): Promise<ReportResult
 	const scoped = SATISFACTION_REPORTS.has(req.report);
 	const channelOff = scoped && [...filters, ...(req.compareFilters ?? [])].some(conflictsWithScope);
 	const scope = (f: readonly Filter[]) => (scoped ? organicScope(f) : f);
-	const cur = await runOnce(rc, req, kind, run, from, to, scope(filters), false);
+	const cur = await runOnce(rc, req, kind, run, from, to, scope(filters));
 	const notices = new Set<string>(kind === "search" ? (cur.input.search?.ignored ?? []).map((d) => `ignored_dim:${d}`) : cur.notices);
 	if (kind === "traffic") for (const d of cur.input.traffic?.ignoredTraffic ?? []) notices.add(`ignored_dim:${d}`);
 	if (channelOff) notices.add("ignored_dim:channel");
-	let data = cur.data;
-	let compareRange: ReportResult["compareRange"] = null;
-	if (compare !== "none" && req.report !== "dimension_values" && !SELF_COMPARED.has(req.report)) {
-		compareRange = compare === "segment" ? { from, to } : compare === "previous" ? previousPeriod({ from, to }) : samePeriodLastYear({ from, to });
-		// Side B: the same range with the compare segment in the primary segment slot.
-		const prev = await runOnce(rc, req, kind, run, compareRange.from, compareRange.to, scope(compare === "segment" ? (req.compareFilters ?? []) : filters), true);
-		// The compare side's own range fix would confuse: only its engine and its filters are reported.
-		for (const n of prev.notices) if (!n.startsWith("detail_from:")) notices.add(n === "summary" ? "compare_summary" : n);
-		data = mergeCompare(cur.data, prev.data);
-	}
+	const skip = req.report === "dimension_values" || SELF_COMPARED.has(req.report);
+	const { data, compareRange, notices: more } = skip
+		? { data: cur.data, compareRange: null, notices: [] }
+		: await compared(rc, req, kind, run, scope(compare === "segment" ? (req.compareFilters ?? []) : filters), cur);
+	for (const n of more) notices.add(n);
 	return { report: req.report, range: { from, to }, compare, compareRange, ...(compare === "segment" && req.compareSegment ? { compareSegment: req.compareSegment } : {}), data, notices: [...notices] };
 }

@@ -7,7 +7,7 @@ import { KV_WATERMARK } from "../src/query/rollup.js";
 import { siteRoutes, type SitesCtx, type SummaryRow } from "../src/routes/sites.js";
 import { normalizeSettings } from "../src/settings.js";
 import { agentHarness } from "./agent.helpers.js";
-import { schemaDb, sitesColl } from "./helpers.js";
+import { schemaDb, sitesColl, storedSince } from "./helpers.js";
 
 type Env = Awaited<ReturnType<typeof schemaDb>>;
 
@@ -47,6 +47,7 @@ describe("sites/summary", () => {
 		invalidateRegistry();
 		clearReportCache();
 		env = await schemaDb();
+		for (const site of ["default", "blog", "shop"]) storedSince(env.raw, "2020-01-01", site);
 		s = spy(env.db);
 		sites = sitesColl([
 			{ id: "blog", label: "Blog" },
@@ -110,7 +111,9 @@ describe("sites/summary", () => {
 		await env.kv.set(KV_WATERMARK, "2026-03-13");
 		const r = await summary({ ...RANGE, compare: "previous" });
 		expect(s.log.length).toBeLessThanOrEqual(5);
-		expect(s.log.every((l) => /site IN \(SELECT value FROM json_each\(\?\)\) AND dim = 'all' AND seg = '' AND day BETWEEN \? AND \?/.test(l.sql))).toBe(true);
+		const [first, ...reads] = s.log.filter((l) => /MIN\(s\.day\)/.test(l.sql)).concat(s.log.filter((l) => !/MIN\(s\.day\)/.test(l.sql)));
+		expect(first?.params).toEqual([JSON.stringify(["default", "blog", "shop"])]);
+		expect(reads.every((l) => /site IN \(SELECT value FROM json_each\(\?\)\) AND dim = 'all' AND seg = '' AND day BETWEEN \? AND \?/.test(l.sql))).toBe(true);
 		expect(r.compareRange).toEqual({ from: "2026-03-01", to: "2026-03-07" });
 		expect(r.watermark).toBe("2026-03-13");
 		const shop = r.rows.find((x: SummaryRow) => x.id === "shop");
@@ -119,6 +122,45 @@ describe("sites/summary", () => {
 		expect(r.rows.find((x: SummaryRow) => x.id === "blog").delta.pageviews).toBeNull();
 		expect(r.totals.previous).toMatchObject({ sessions: 80, pageviews: 225, visitors: null });
 		expect(r.totals.delta).toEqual({ sessions: 1.125, pageviews: 1.1333 });
+	});
+
+	it("cuts the comparison of today at the same clock time, per site", async () => {
+		const at = Date.parse("2026-03-14T12:00:00Z") / 1000;
+		const visit = env.raw.prepare("INSERT INTO ca_sessions (site, sid, vkey, day, hour, started, last_seen, window_s, pageviews, hits) VALUES (?, ?, ?, ?, 0, ?, ?, 1800, 1, jsonb('{\"p\":{\"t\":0,\"p\":\"/\"}}'))");
+		const order = env.raw.prepare("INSERT INTO ca_events (site, id, day, ts, name, val, cur) VALUES ('shop', ?, 20260313, ?, 'purchase', ?, 'USD')");
+		for (const site of ["default", "shop"])
+			for (const [day, base] of [["2026-03-14", at], ["2026-03-13", at - 86_400]] as const)
+				for (const offset of [-7200, -3600, 3600]) if (day < "2026-03-14" || offset < 0) visit.run(site, `${day}${offset}`, `v${offset}`, day, base + offset, base + offset);
+		order.run("before", at - 86_400, 5);
+		order.run("after", at - 86_399, 7);
+		await env.kv.set(KV_WATERMARK, "2026-03-12");
+		const r = await summary({ from: "2026-03-14", to: "2026-03-14", compare: "previous" }, { now: () => at });
+		expect(r.compareRange).toEqual({ from: "2026-03-13", to: "2026-03-13", until: "12:00" });
+		expect(r.notices).toEqual([]);
+		for (const id of ["default", "shop"]) expect(r.rows.find((x: SummaryRow) => x.id === id), id).toMatchObject({ sessions: 2, previous: { sessions: 2 }, delta: { sessions: 0, pageviews: 0 } });
+		expect(r.rows.find((x: SummaryRow) => x.id === "shop").previous.revenue).toEqual([{ currency: "USD", revenue: 5, orders: 1 }]);
+		expect(r.totals.delta).toEqual({ sessions: 0, pageviews: 0 });
+	});
+
+	it("counts today's bounces with the engaged threshold of the settings, on both sides of the comparison", async () => {
+		const at = Date.parse("2026-03-14T12:00:00Z") / 1000;
+		const visit = env.raw.prepare("INSERT INTO ca_sessions (site, sid, vkey, day, hour, started, last_seen, window_s, pageviews, engaged_ms, hits) VALUES ('default', ?, ?, ?, 0, ?, ?, 1800, 1, ?, jsonb('{\"p\":{\"t\":0,\"p\":\"/\"}}'))");
+		for (const [day, base] of [["2026-03-14", at - 3600], ["2026-03-13", at - 90_000]] as const)
+			for (const [sid, engaged] of [["read", 30_000], ["left", 2000]] as const) visit.run(`${sid}${day}`, sid, day, base, base, engaged);
+		await env.kv.set(KV_WATERMARK, "2026-03-12");
+		const withThreshold = async () => ({ siteId: "default", siteTimezone: "UTC", siteOrigin: "", engagedThresholdSeconds: 10 });
+		const r = await summary({ from: "2026-03-14", to: "2026-03-14", compare: "previous" }, { now: () => at, settings: withThreshold });
+		const own = r.rows.find((x: SummaryRow) => x.id === "default");
+		expect([own.sessions, own.bounce_rate, own.previous.bounce_rate]).toEqual([2, 0.5, 0.5]);
+	});
+
+	it("shows no change for a site that started inside the earlier period, and none in the totals", async () => {
+		env.raw.prepare("DELETE FROM ca_rollup WHERE site = 'shop' AND day = '2020-01-01'").run();
+		const r = await summary({ ...RANGE, compare: "previous" });
+		expect(r.rows.find((x: SummaryRow) => x.id === "shop").previous).toBeNull();
+		expect(r.rows.find((x: SummaryRow) => x.id === "default").delta).toMatchObject({ pageviews: 1 });
+		expect(r.totals).not.toHaveProperty("previous");
+		expect(r.notices).toEqual(["compare_new_sites"]);
 	});
 
 	it("uses the site, dim, day key and no table scan (SQLite plan)", async () => {

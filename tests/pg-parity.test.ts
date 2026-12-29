@@ -136,6 +136,13 @@ async function scenario(db: Db, kv: Kv): Promise<Result> {
 			const q = { report: r, query: QuerySchema.parse({ from: "2026-06-01", to: "2026-06-10", ...compare }), limit: 50, ...(REPORT_PARAMS[r] ? { params: REPORT_PARAMS[r] } : {}) };
 			await runOne(`${mode}:${r}`, mode === "raw" ? report : { ...report, rawFrom: "2030-01-01" }, q);
 		}
+	// A comparison with data on both sides, the current range including today: the last earlier day is cut at 14:30.
+	for (const mode of ["cut", "cut summary"] as const)
+		for (const r of REPORT_NAMES.filter((n) => !NO_COMPARE.has(n))) {
+			const q = { report: r, query: QuerySchema.parse({ from: "2026-06-07", to: "2026-06-10", compare: "previous" }), limit: 5, ...(REPORT_PARAMS[r] ? { params: REPORT_PARAMS[r] } : {}) };
+			const now = Date.parse("2026-06-10T14:30:00Z") / 1000;
+			await runOne(`${mode}:${r}`, mode === "cut" ? { ...report, now } : { ...report, now, rawFrom: "2026-06-08" }, q);
+		}
 	// Search Satisfaction as an impact target: the lean totals run and the score with its daily series.
 	await runOne("lean:satisfaction", report, { report: "satisfaction", query: QuerySchema.parse({ from: "2026-06-01", to: "2026-06-10" }), limit: 50, lean: true });
 	await runOne("impact:score", report, { report: "impact", query: QuerySchema.parse({ from: "2026-06-01", to: "2026-06-10" }), params: { report: "satisfaction", metric: "score", at: "2026-06-06", window: 7, scope: "none" } });
@@ -218,6 +225,8 @@ describe("SQLite and Postgres give the same results", () => {
 		expect((lite.counts as Record<string, number>).pageviews).toBeGreaterThan(500);
 		const ok = Object.values(lite.reports).filter((r) => !(typeof r === "string" && r.startsWith("ERR")));
 		expect(ok.length).toBeGreaterThan(90);
+		// The cut side really compares: figures on both sides, from the same clock time.
+		expect((lite.reports["cut:overview"] as { compareTotals: { sessions: number } }).compareTotals.sessions).toBeGreaterThan(0);
 		expect(lite.reports["lean:satisfaction"]).toMatchObject({ rows: [], min_measured: 30 });
 		expect(lite.reports["impact:score"]).toMatchObject({ delta_pct: null, min_measured: 30, marker: "2026-06-06", measured: { base: "measured" } });
 		expect((lite.reports["impact:score"] as { series: unknown[] }).series).toHaveLength(13);

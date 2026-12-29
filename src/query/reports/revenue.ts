@@ -19,7 +19,7 @@ import {
 	type Point,
 	type ReportCtx,
 	type ReportData,
-	revenueWhere,
+	revenueRows,
 	type Row,
 	type RunInput,
 	ratio,
@@ -135,7 +135,7 @@ function headerPlan(input: Pick<RunInput, "filters">, dim?: RevenueDim): Plan {
 
 async function currencyRows(rc: ReportCtx, input: RunInput, dim?: RevenueDim): Promise<Array<Record<string, unknown>>> {
 	if (input.summary) return planRevenue(rc, input, headerPlan(input, dim));
-	const w = revenueWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE);
+	const w = revenueRows(rc, input);
 	return rc.db.all(`SELECT h.cur AS cur, ${ORDER_SUMS} ${w.sql} GROUP BY h.cur`, w.params);
 }
 
@@ -201,7 +201,7 @@ export async function revenueSeries(rc: ReportCtx, input: RunInput): Promise<Rep
 	let rows: Array<Record<string, unknown>>;
 	if (rolled) rows = (await planRevenue(rc, input, revenuePlan(input), { byDay: true, cur })).map((r) => ({ ...r, hour: 0 }));
 	else {
-		const w = revenueWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE, { sql: "h.cur = ?", params: [cur] });
+		const w = revenueRows(rc, input, { sql: "h.cur = ?", params: [cur] });
 		// Hours by the order's own time: quarter hours (every zone offset is a multiple of 15 minutes), placed in the site zone here.
 		const tz = rc.settings.siteTimezone;
 		rows = (await rc.db.all(`SELECT h.day AS day, ${byHour ? "h.ts / 900" : "0"} AS q, ${ORDER_SUMS} ${w.sql} GROUP BY h.day${byHour ? ", h.ts / 900" : ""}`, w.params)).map(
@@ -252,13 +252,13 @@ export async function revenueByKey(rc: ReportCtx, input: RunInput, dim: RevenueD
 		const goals = eventGoals(rc.goals);
 		rows = goals.length
 			? await goalUnion(rc, input, goals, "event", (key, pred) => {
-					const w = revenueWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE, andFrags([{ sql: "h.cur = ?", params: [cur] }, pred]));
+					const w = revenueRows(rc, input, andFrags([{ sql: "h.cur = ?", params: [cur] }, pred]));
 					return { sql: `SELECT CAST(? AS TEXT) AS key, ${ORDER_SUMS} ${w.sql}`, params: [key, ...w.params] };
 				})
 			: [];
 	} else {
 		const k = REVENUE_KEYS[dim];
-		const w = revenueWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE, { sql: "h.cur = ?", params: [cur] });
+		const w = revenueRows(rc, input, { sql: "h.cur = ?", params: [cur] });
 		rows = await rc.db.all(`SELECT ${k} AS key, ${ORDER_SUMS} ${w.sql} GROUP BY ${k}`, w.params);
 	}
 	return new Map(
@@ -338,7 +338,7 @@ export async function revenueBreakdown(rc: ReportCtx, input: RunInput): Promise<
 export async function revenueOrders(rc: ReportCtx, input: RunInput): Promise<ReportData> {
 	const cur = currencyOf(rc, input);
 	const cap = Math.min(input.limit, RECENT_ORDERS_CAP);
-	const w = revenueWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE, { sql: "h.cur = ?", params: [cur] });
+	const w = revenueRows(rc, input, { sql: "h.cur = ?", params: [cur] });
 	const rows = await rc.db.all(
 		`SELECT h.id AS id, h.day AS day, h.val AS val, ${REVENUE_KEYS.channel} AS channel, ${REVENUE_KEYS.entry} AS entry, ${REVENUE_KEYS.country} AS country ${w.sql} ORDER BY h.ts DESC, h.id DESC LIMIT ?`,
 		[...w.params, cap + 1],

@@ -26,7 +26,7 @@ import type { ReportCtx, Row } from "../src/query/reports/base.js";
 import { clearReportCache, runReport } from "../src/query/reports/index.js";
 import { SATISFACTION_RAW_ONLY } from "../src/query/reports/satisfaction.js";
 import { ensureSchema, ownDatabase } from "../src/db/schema.js";
-import { MemoryKv, putHits, schemaDb } from "./helpers.js";
+import { MemoryKv, putHits, schemaDb, storedSince } from "./helpers.js";
 import { kyselyPg, pglite } from "./pg.helpers.js";
 
 const DAY = "2026-05-10";
@@ -66,6 +66,9 @@ const pick = (rows: Row[] | undefined, ...f: string[]) => (rows ?? []).map((r) =
 
 beforeAll(async () => {
 	env = await schemaDb();
+	storedSince(env.raw);
+	storedSince(env.raw, "2020-01-01", "rank");
+	storedSince(env.raw, "2020-01-01", "sample");
 	const sess = env.raw.prepare(
 		"INSERT INTO ca_sessions (site, sid, vkey, day, hour, started, last_seen, window_s, entry_path, exit_path, pageviews, events, interacted, visible_ms, reentries, channel, source, browser) VALUES ('default', ?, ?, ?, 10, ?, ?, 1800, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)",
 	);

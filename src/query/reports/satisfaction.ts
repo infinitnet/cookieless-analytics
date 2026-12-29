@@ -79,7 +79,7 @@ CASE WHEN s.visible_ms > 0 THEN 1 ELSE 0 END AS m,
 CASE WHEN s.pageviews = 1 AND s.events = 0 THEN 1 ELSE 0 END AS single,
 s.interacted AS inter, s.reentries AS re, s.engaged_ms AS eng,
 CASE WHEN s.pageviews = 1 THEN (SELECT MAX(${x.exit}) ${pvs}) END AS lexit,
-CASE WHEN s.reentries > 0 THEN (SELECT ${x.exit} ${pvs} ORDER BY ${x.ts}, ${x.id} LIMIT 1) END AS fexit
+CASE WHEN s.reentries > 0 THEN (SELECT ${x.exit} ${pvs} ORDER BY ${x.at}, ${x.id} LIMIT 1) END AS fexit
 FROM ca_sessions s WHERE ${where.sql}`;
 	const sql = `SELECT ${group.map((g) => `${g} AS ${g?.slice(2)}, `).join("")}COUNT(*) AS sessions, SUM(t.m) AS measured, SUM(t.dur) AS duration_ms,
 SUM(CASE WHEN t.m = 1 AND t.dur > ? THEN 1 ELSE 0 END) AS long_clicks,

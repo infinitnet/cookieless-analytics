@@ -1,6 +1,6 @@
 import { dayInt } from "../../db/dialect.js";
 import { andFrags, type Frag, TRUE } from "../compile.js";
-import { entryCols, hitJoin, keysIn, num, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round, sessionBreakdown, sessionWhere } from "./base.js";
+import { entryCols, hitJoin, keysIn, num, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round, searchTo, searchTrims, sessionBreakdown, sessionWhere } from "./base.js";
 
 /** Search metrics for page keys over the range: page grain rows of the selected source. */
 export async function searchForPages(rc: ReportCtx, input: RunInput, keys: readonly string[]) {
@@ -8,7 +8,8 @@ export async function searchForPages(rc: ReportCtx, input: RunInput, keys: reado
 	if (!keys.length) return out;
 	const src = input.params.source && input.params.source !== "all" ? { sql: "d.source = ?", params: [input.params.source] } : TRUE;
 	const where = andFrags([
-		{ sql: "d.site = ? AND d.day BETWEEN ? AND ? AND d.query = '' AND d.country = '' AND d.device = ''", params: [rc.site, input.from, input.to] },
+		{ sql: "d.site = ? AND d.day BETWEEN ? AND ? AND d.query = '' AND d.country = '' AND d.device = ''", params: [rc.site, input.from, searchTo(input)] },
+		searchTrims(input),
 		keysIn(rc, "d.page_key", keys),
 		src,
 	]);
@@ -55,7 +56,7 @@ SELECT ${h.path} AS key, s.day AS day, COUNT(*) AS pageviews, COUNT(DISTINCT s.v
 ) t GROUP BY t.key ORDER BY pageviews DESC, key LIMIT ? OFFSET ?`,
 		[...j.params, input.limit + 1, input.offset],
 	);
-	const page = rows.slice(0, input.limit);
+	const page = rows.slice(0, input.limit).filter((r) => !input.only || input.only.has(String(r.key)));
 	const keys = page.map((r) => String(r.key));
 
 	const exits = new Map<string, number>();
@@ -107,6 +108,7 @@ const capped = (v: number | null) => (v === null ? null : Math.min(1, v));
 /** Exit pages: exits and exit rate (exits / pageviews of the path). */
 export async function exitPages(rc: ReportCtx, input: RunInput): Promise<ReportData> {
 	const d = await sessionBreakdown(rc, input, "s.exit_path");
+	if (input.only) d.rows = d.rows?.filter((r) => input.only?.has(r.key));
 	const pv = await pageviewsFor(rc, input, (d.rows ?? []).map((r) => r.key));
 	d.rows = d.rows?.map((r) => ({ key: r.key, exits: r.sessions, visitors: r.visitors, exit_rate: capped(round(ratio(num(r.sessions), pv.get(r.key) ?? 0))) }));
 	return d;

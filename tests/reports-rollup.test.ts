@@ -15,7 +15,7 @@ import { summarySql } from "../src/query/reports/summary.js";
 import { KV_WATERMARK, runRollup } from "../src/query/rollup.js";
 import { normalizeSettings, type Settings } from "../src/settings.js";
 import { generateTraffic, recordTraffic } from "./capacity.helpers.js";
-import { schemaDb } from "./helpers.js";
+import { schemaDb, storedSince } from "./helpers.js";
 import { agentHarness } from "./agent.helpers.js";
 import { DAYS, RANGE, seed } from "./fixtures/seed.js";
 import { KV_CURSOR } from "../src/query/retention.js";
@@ -96,6 +96,7 @@ describe("the engine and notices per report and filter set (summaries before the
 	let rc: ReportCtx;
 	beforeAll(async () => {
 		env = await schemaDb();
+		storedSince(env.raw);
 		seedSummaries(env);
 		rc = { db: env.db, site: "default", settings: UTC, now: zonedToEpoch("2026-03-20", 12, "UTC"), goals: [], funnels: {}, annotations: [], defaultCurrency: "USD", rawFrom: "2026-03-02", summaryThrough: "2026-03-17" };
 	});

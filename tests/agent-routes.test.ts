@@ -134,6 +134,18 @@ describe("agent endpoints", () => {
 		expect(r.json.data.compare).toBe("previous");
 	});
 
+	it("summary names the time a comparison with today is cut at, and says when none is possible", async () => {
+		const h = await agentHarness(env, settings);
+		const token = await h.key(["read:analytics"]);
+		const day = { from: "2026-03-13", to: "2026-03-13" };
+		const r = await h.call("agent/v1/summary", { token, input: day });
+		const until = new Date(T0 * 1000).toISOString().slice(11, 16);
+		expect(r.json.data.compareRange).toEqual({ from: "2026-03-12", to: "2026-03-12", until });
+		// The first stored day is 2025-03-11.
+		const none = await h.call("agent/v1/summary", { token, input: { from: "2025-03-12", to: "2025-03-12" } });
+		expect(none.json.data).toMatchObject({ compare: "previous", compareRange: null, notices: ["compare_unavailable:data_start:2025-03-11"] });
+	});
+
 	it("summary defaults to the last 7 days with today", async () => {
 		const h = await agentHarness(env, settings);
 		const r = await h.call("agent/v1/summary", { token: await h.key(["read:analytics"]) });

@@ -38,11 +38,47 @@ export interface D1LimitOptions {
 	compoundLimit?: boolean;
 }
 
-/** The compound, LIKE pattern and statement length limits of D1 on one statement. */
+/** The text inside the parenthesis that opens at `open`, without its strings. */
+function inside(sql: string, open: number): string {
+	let depth = 0;
+	for (let i = open; i < sql.length; i++) {
+		if (sql[i] === "(") depth++;
+		else if (sql[i] === ")" && --depth === 0) return sql.slice(open + 1, i);
+	}
+	return sql.slice(open + 1);
+}
+
+/**
+ * D1's engine build of 2026-07-30 resolves no outer column in the ORDER BY of a subquery over `json_each`
+ * (`(SELECT ... FROM json_each(s.hits) AS x ORDER BY s.started + ...)` fails with `no such column: s.started`), while
+ * better-sqlite3 and later D1 builds do. Throws D1's error for such a statement.
+ */
+export function assertJsonEachOrder(sql: string): void {
+	const text = sql.replace(/'(?:[^']|'')*'/g, "''");
+	for (const m of text.matchAll(/\(\s*SELECT\b/gi)) {
+		let body = inside(text, m.index);
+		// Nested parentheses (expressions, deeper subqueries) keep their text only in the ORDER BY of this level.
+		let depth = 0;
+		let order = -1;
+		for (let i = 0; i < body.length; i++) {
+			if (body[i] === "(") depth++;
+			else if (body[i] === ")") depth--;
+			else if (!depth && /^ORDER BY\b/i.test(body.slice(i, i + 9))) order = i;
+		}
+		if (order < 0) continue;
+		const own = /\bFROM\s+json_each\([^()]*\)\s+AS\s+(\w+)\s+(?:WHERE|ORDER)\b/i.exec(body.slice(0, order + 6))?.[1];
+		if (!own) continue;
+		body = body.slice(order);
+		for (const c of body.matchAll(/\b([a-z_]\w*)\.(\w+)/gi)) if (c[1] !== own) throw new Error(`D1_ERROR: no such column: ${c[0]}: SQLITE_ERROR`);
+	}
+}
+
+/** The compound, LIKE pattern, statement length and `json_each` ORDER BY limits of D1 on one statement. */
 export function assertD1Limits(sql: string, params: readonly unknown[] = [], o: D1LimitOptions = {}): void {
 	if (utf8.encode(sql).length > MAX_SQL_BYTES) throw new Error("D1_ERROR: statement too long: SQLITE_TOOBIG");
 	if (o.compoundLimit !== false) assertCompound(sql);
 	assertLikePatterns(sql, params);
+	assertJsonEachOrder(sql);
 }
 
 /** Rows of a result with more columns than D1 allows are refused (D1 fails the statement). */

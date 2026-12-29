@@ -4,16 +4,20 @@
  * primary keys, which lead with `site`, serve them; the open days (today, and yesterday until it closes) are
  * computed per site with `computeDay` (cached 60 seconds), so today's figures are current. With site routing
  * (`rc.sitesDb`) the sites are grouped by database and each group is read from its own database with its own
- * watermark; no statement spans two databases.
+ * watermark; no statement spans two databases. The comparison of a range that includes today reads its last day from
+ * the detailed rows up to the same clock time (two statements per database).
  */
 import type { KvLike } from "../../core/crypto.js";
 import { roundMinor } from "../../core/currency.js";
 import type { Db } from "../../db/adapter.js";
 import { pluginFactsOrNull, stateKv } from "../../db/facts.js";
 import { MAX_SITES } from "../../multisite/registry.js";
+import { addDays } from "../../core/time.js";
+import { dayInt, visitDayKey } from "../../db/dialect.js";
 import { inList, QueryError } from "../compile.js";
 import { KV_WATERMARK } from "../rollup.js";
-import { bounceRate, num, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round, type SitesDb } from "./base.js";
+import { type CompareRange, comparePeriod, firstDays, mergeCompare } from "./compare.js";
+import { bounceRate, ENGAGED_SQL, entryCount, num, ORDER_SUMS, type ReportCtx, type ReportData, type Row, type RunInput, ratio, round, type SitesDb, startedBy } from "./base.js";
 import { openDay, splitRange } from "./summary.js";
 
 export interface RevenueEntry {
@@ -39,20 +43,25 @@ export function summaryTotals(list: ReadonlyArray<object>): { sessions: number; 
 	return { sessions: rows.reduce((n, r) => n + num(r.sessions), 0), pageviews: rows.reduce((n, r) => n + num(r.pageviews), 0), visitors: null, revenue: revenueList(m) };
 }
 
+/** The sites of `rc`, grouped by the database that holds them. */
+async function siteGroups(rc: ReportCtx): Promise<Array<{ rc: ReportCtx; sites: string[] }>> {
+	const groups = new Map<string, { rc: ReportCtx; sites: string[] }>();
+	for (const site of new Set(rc.sites ?? [rc.site])) {
+		const t = rc.sitesDb ? await rc.sitesDb(site) : { key: "", db: rc.db, summaryThrough: rc.summaryThrough, rawFrom: rc.rawFrom };
+		let g = groups.get(t.key);
+		if (!g) {
+			const { summaryThrough: _s, rawFrom: _r, ...base } = rc;
+			groups.set(t.key, (g = { rc: { ...base, db: t.db, ...(t.summaryThrough ? { summaryThrough: t.summaryThrough } : {}), ...(t.rawFrom ? { rawFrom: t.rawFrom } : {}) }, sites: [] }));
+		}
+		g.sites.push(site);
+	}
+	return [...groups.values()];
+}
+
 /** The summary runner: `rc.sites` lists the sites (the local site alone when absent); filters are refused. */
 export async function sitesSummary(rc: ReportCtx, input: RunInput): Promise<ReportData> {
 	if (input.filters.length) throw new QueryError("invalid_params", "sites_summary takes no filters.");
 	const sites = [...new Set(rc.sites ?? [rc.site])];
-	const groups = new Map<string, { rc: ReportCtx; sites: string[] }>();
-	for (const site of sites) {
-		const t = rc.sitesDb ? await rc.sitesDb(site) : { key: "", db: rc.db, summaryThrough: rc.summaryThrough };
-		let g = groups.get(t.key);
-		if (!g) {
-			const { summaryThrough: _, ...base } = rc;
-			groups.set(t.key, (g = { rc: { ...base, db: t.db, ...(t.summaryThrough ? { summaryThrough: t.summaryThrough } : {}) }, sites: [] }));
-		}
-		g.sites.push(site);
-	}
 	const bySite = new Map<string, Record<string, number>>();
 	const revenue = new Map<string, Map<string, { revenue: number; orders: number }>>();
 	const addTraffic = (site: string, r: Record<string, unknown>) => {
@@ -66,8 +75,18 @@ export async function sitesSummary(rc: ReportCtx, input: RunInput): Promise<Repo
 		const v = per.get(cur) ?? { revenue: 0, orders: 0 };
 		per.set(cur, { revenue: v.revenue + num(r.revenue), orders: v.orders + num(r.orders) });
 	};
-	for (const { rc: g, sites: gSites } of groups.values()) {
-		const { stored, open } = await splitRange(g, input.from, input.to);
+	for (const { rc: g, sites: gSites } of await siteGroups(rc)) {
+		let to = input.to;
+		if (input.until !== undefined) {
+			// The last day up to the cut, from the detailed rows; a day kept only as a summary cannot be cut.
+			if (g.rawFrom && to >= g.rawFrom) {
+				const cut = await cutDay(g, gSites, to, input.until);
+				for (const r of cut.traffic) addTraffic(String(r.site), r);
+				for (const r of cut.money) addMoney(String(r.site), String(r.cur), r);
+				to = addDays(to, -1);
+			} else input.fullDay = true;
+		}
+		const { stored, open } = to < input.from ? { stored: null, open: [] } : await splitRange(g, input.from, to);
 		if (stored) {
 			// One JSON parameter for up to MAX_SITES ids (the registry's cap), so the statement stays one.
 			const inSites = inList(g.db.dialect, "site", gSites, false, MAX_SITES);
@@ -114,16 +133,63 @@ export async function sitesSummary(rc: ReportCtx, input: RunInput): Promise<Repo
 	};
 }
 
+/** Visits and orders of one day up to `until`, per site: one key range per site of `ca_sessions` and of `ca_events`. */
+async function cutDay(g: ReportCtx, sites: readonly string[], day: string, until: number) {
+	const s = inList(g.db.dialect, "s.site", sites, false, MAX_SITES);
+	const h = inList(g.db.dialect, "h.site", sites, false, MAX_SITES);
+	const traffic = await g.db.all(
+		`SELECT s.site AS site, COUNT(*) AS sessions, SUM(${entryCount(g.db.dialect, "pageviews", until)}) AS pageviews, COUNT(DISTINCT s.vkey) AS visitors, ${ENGAGED_SQL} FROM ca_sessions s WHERE ${s.sql} AND s.day = ? AND s.pageviews > 0 AND ${startedBy(until)} GROUP BY s.site`,
+		[g.settings.engagedThresholdSeconds * 1000, ...s.params, visitDayKey(day)],
+	);
+	const money = await g.db.all(
+		`SELECT h.site AS site, h.cur AS cur, ${ORDER_SUMS} FROM ca_events h WHERE ${h.sql} AND h.day = ? AND h.val IS NOT NULL AND h.ts <= ${Math.trunc(until)} GROUP BY h.site, h.cur`,
+		[...h.params, dayInt(day)],
+	);
+	return { traffic, money };
+}
+
+export interface SitesCompared {
+	data: ReportData;
+	compareRange: CompareRange | null;
+	notices: string[];
+}
+
+/**
+ * Compare the sites with an earlier period. A site whose first stored day lies inside that period has no complete
+ * earlier period: its row shows no change, and the totals show none either, since they would compare different sites.
+ */
+export async function compareSites(rc: ReportCtx, input: RunInput, cur: ReportData, compare: "previous" | "year"): Promise<SitesCompared> {
+	const p = comparePeriod(input, compare, rc.now, rc.settings.siteTimezone);
+	const first = new Map<string, string>();
+	for (const g of await siteGroups(rc)) for (const [site, day] of await firstDays(g.rc, g.sites)) first.set(site, day);
+	const isNew = new Set([...first].filter(([, day]) => day >= p.range.from).map(([site]) => site));
+	if (first.size && isNew.size === first.size) return { data: cur, compareRange: null, notices: [`compare_unavailable:data_start:${[...first.values()].sort()[0]}`] };
+	const run: RunInput = { ...input, ...p.range, limit: MAX_SITES, offset: 0, isCompare: true, ...(p.until === undefined ? {} : { until: p.until }) };
+	const prev = await sitesSummary(rc, run);
+	const data = mergeCompare(cur, { ...prev, rows: prev.rows?.filter((r) => !isNew.has(r.key)) ?? [] });
+	delete data.compareComplete;
+	if (isNew.size) {
+		delete data.compareTotals;
+		delete data.delta;
+	}
+	return {
+		data,
+		compareRange: { ...p.range, ...(p.clock && !run.fullDay ? { until: p.clock } : {}) },
+		notices: [...(isNew.size ? ["compare_new_sites"] : []), ...(run.fullDay ? ["compare_full_day"] : [])],
+	};
+}
+
 /**
  * The `sitesDb` of a cross-site read under site routing (the `databases` option): each site's database, keyed by
- * its binding, with the watermark of that database. Null without routing: one database holds every site.
+ * its binding, with the watermark and the detailed window (`rawFrom`) of that database. Null without routing: one database holds every site.
  */
-export function routedSitesDb(db: (site?: string) => Promise<Db>, kv: Pick<KvLike, "get"> | undefined): SitesDb | undefined {
+export function routedSitesDb(db: (site?: string) => Promise<Db>, kv: KvLike | undefined, rawFrom: (kv: KvLike) => Promise<string>): SitesDb | undefined {
 	const facts = pluginFactsOrNull();
 	if (!facts || facts.targets().length < 2) return undefined;
 	return async (site) => ({
 		key: facts.binding(site) ?? "",
 		db: await db(site),
 		summaryThrough: (await (kv ? stateKv(kv, site).get<string>(KV_WATERMARK) : null)) ?? undefined,
+		rawFrom: kv ? await rawFrom(stateKv(kv, site)) : undefined,
 	});
 }

@@ -1,5 +1,6 @@
 /** Fixed caveat and notice texts, shared by the admin info markers and the shared page. No React. */
 import { SEO_TEXT } from "../query/reports/seo-copy.js";
+import { bucketText } from "./geometry.js";
 
 /** Notice texts of the SEO views and the impact view. */
 export const SEO_NOTICES: Record<string, string> = {
@@ -67,9 +68,24 @@ export const shownNotices = (notices: readonly string[], shown: readonly string[
 		return !key || shown.includes(key);
 	});
 
+const dayText = (day: string) => `${bucketText(day, "day", false)} ${day.slice(0, 4)}`;
+/** Why a report shows no change (`compare_unavailable:<reason>`), by reason. */
+const COMPARE_REASONS: Readonly<Record<string, (day: string) => string>> = {
+	data_start: (day) => `Data starts on ${dayText(day)}, so there is no complete earlier period to compare with.`,
+	search_start: (day) => `Search data starts on ${dayText(day)}, so there is no complete earlier period to compare with.`,
+	not_delivered: () => "Search data for this range has not arrived yet, so no change is shown.",
+	raw_only: () => "The comparison period starts before the detailed data this report needs, so no change is shown.",
+	narrow_range: () => "The comparison period holds more visits than one detailed report may read, so no change is shown. Choose a shorter range to compare.",
+	funnel_cap: () => "The comparison period holds more sessions than a funnel may read, so no change is shown. Choose a shorter range to compare.",
+	journey_cap: () => "The comparison period holds more sessions than the journey reports may read, so no change is shown. Choose a shorter range to compare.",
+};
+
 export const NOTICE_COPY: Record<string, ((args: readonly string[], c: NoticeCtx) => string) | null> = {
 	summary: () => CAVEATS.rollup,
 	compare_summary: () => "The comparison range is answered from daily summaries.",
+	compare_full_day: () => "Today is not over, but the last day of the comparison counts whole: it is kept as daily figures without times. Expect the change to read too low.",
+	compare_new_sites: () => "Some sites have no complete earlier period yet: they and the totals show no change.",
+	compare_unavailable: ([reason = "", day = ""]) => COMPARE_REASONS[reason]?.(day) ?? "The comparison period is not available, so no change is shown.",
 	detail_from: ([day]) => `Detailed data starts on ${day}. A range from that day applies every filter.`,
 	summary_other: ([dim = ""], c) => `Some ${dimName(c, dim)} values were summed into (other) on some days of this range, so the filter cannot match them there and these figures may be low.`,
 	summary_behind: ([from, to]) => `The daily summaries are not stored yet for ${from === to ? from : `${from} to ${to}`}, so ${from === to ? "that day is" : "those days are"} missing from these totals until the background runs catch up.`,

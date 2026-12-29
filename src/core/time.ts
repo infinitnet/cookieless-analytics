@@ -57,11 +57,23 @@ export function tzOffset(ts: number, tz: string): number {
 }
 
 /** Epoch seconds of a local wall time in `tz`. Times inside a DST gap resolve one offset away. */
-export function zonedToEpoch(day: string, hour: number, tz: string): number {
+export function zonedToEpoch(day: string, hour: number, tz: string, minute = 0, second = 0): number {
 	const [y, m, d] = day.split("-").map(Number) as [number, number, number];
-	const guess = Date.UTC(y, m - 1, d, hour) / 1000;
+	const guess = Date.UTC(y, m - 1, d, hour, minute, second) / 1000;
 	const first = guess - tzOffset(guess, tz);
 	return guess - tzOffset(first, tz);
+}
+
+/** The instant on the local day `day` that shows the same clock time as `ts`, also across a DST change. */
+export function sameClockOn(day: string, ts: number, tz: string): number {
+	const w = wallTime(ts, tz);
+	return zonedToEpoch(day, w.h, tz, w.mi, w.s);
+}
+
+/** Local clock time of `ts` as `HH:MM`. */
+export function clockText(ts: number, tz: string): string {
+	const w = wallTime(ts, tz);
+	return `${pad(w.h)}:${pad(w.mi)}`;
 }
 
 /** Calendar arithmetic on `YYYY-MM-DD`. */

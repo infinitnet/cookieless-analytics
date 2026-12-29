@@ -115,6 +115,13 @@ describe("data/query route", () => {
 		await expect(call({ report: "search_overview", query: { ...RANGE, compare: "segment", compareSegment: "organic" } })).rejects.toMatchObject({ code: "compare_not_supported" });
 	});
 
+	it("answers the current figures when the earlier period is not comparable", async () => {
+		const r = await call({ report: "overview", query: { from: "2025-03-12", to: "2025-03-12", compare: "previous" } });
+		expect(r.data.totals?.sessions).toBe(1);
+		expect(r.data).not.toHaveProperty("compareTotals");
+		expect([r.compareRange, r.notices]).toEqual([null, ["compare_unavailable:data_start:2025-03-11"]]);
+	});
+
 	it("applies a saved segment of this site before ad hoc filters", async () => {
 		const r = await call({ report: "overview", query: { ...RANGE, segment: "direct", filters: [{ dim: "page", op: "is", values: ["/pricing"] }] } });
 		// Direct sessions with /pricing: i = 1 and 3 on each of 3 days.

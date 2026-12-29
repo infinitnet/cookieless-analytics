@@ -11,10 +11,10 @@ import type { KvLike } from "../core/crypto.js";
 import { isCurrency } from "../core/currency.js";
 import { newProxySecret } from "../keys/proxy-secret.js";
 import { parseSiteSearchParams, SITE_SEARCH_MAX_PARAMS } from "../settings.js";
-import { dayInZone, previousPeriod, samePeriodLastYear } from "../core/time.js";
+import { dayInZone } from "../core/time.js";
 import { visitDayKey } from "../db/dialect.js";
 import type { Db } from "../db/adapter.js";
-import { factsTargets, pluginFactsOrNull } from "../db/facts.js";
+import { factsTargets, pluginFactsOrNull, stateKv } from "../db/facts.js";
 import { inList } from "../query/compile.js";
 import { SEEN_FRESH_MS } from "../fragments.js";
 import { MW_SEEN_KEY } from "../middleware-core.js";
@@ -40,11 +40,12 @@ import {
 	siteView,
 } from "../multisite/registry.js";
 import { purgeSite } from "../query/purge.js";
-import { clearReportCache, delta, mergeCompare } from "../query/reports/index.js";
-import type { ReportData, Row } from "../query/reports/base.js";
-import { type RevenueEntry, routedSitesDb, sitesSummary, summaryTotals } from "../query/reports/sites-summary.js";
+import { clearReportCache, delta } from "../query/reports/index.js";
+import type { ReportCtx, RunInput } from "../query/reports/base.js";
+import { compareSites, type RevenueEntry, routedSitesDb, type SitesCompared, sitesSummary, summaryTotals } from "../query/reports/sites-summary.js";
 import { KV_WATERMARK } from "../query/rollup.js";
-import type { Settings } from "../settings.js";
+import { DEFAULT_SETTINGS, type Settings } from "../settings.js";
+import { rawFromDay } from "../query/retention.js";
 import type { Http } from "../sources/types.js";
 
 export type SiteKindName = "local" | "client" | "remote";
@@ -80,7 +81,7 @@ export interface SnippetInfo {
 }
 
 export interface SitesEnv {
-	settings(): Promise<Pick<Settings, "siteId" | "siteTimezone" | "siteOrigin"> & Partial<Pick<Settings, "scriptPath" | "namespace" | "scriptDelivery" | "captureRegion">>>;
+	settings(): Promise<Pick<Settings, "siteId" | "siteTimezone" | "siteOrigin"> & Partial<Pick<Settings, "scriptPath" | "namespace" | "scriptDelivery" | "captureRegion" | "engagedThresholdSeconds" | "rawRetentionDays">>>;
 	/** The database of `site`'s analytics tables. */
 	db?(site?: string): Promise<Db>;
 	/** Remote satellite ids from the integration options. */
@@ -332,26 +333,23 @@ export function siteRoutes(env: SitesEnv) {
 					[s.siteId, { id: s.siteId, label: "This site", kind: "local" }],
 					...clients.map((c): [string, Pick<SummaryRow, "id" | "label" | "kind">] => [c.id, { id: c.id, label: c.label, kind: "client" }]),
 				]);
-				const sitesDb = routedSitesDb((site) => (env.db as NonNullable<typeof env.db>)(site), ctx.kv);
-				const rc = { db, site: s.siteId, sites: [...entries.keys()], ...(sitesDb ? { sitesDb } : {}), settings: { siteTimezone: s.siteTimezone, engagedThresholdSeconds: 0, realtimeWindowMinutes: 0 }, now: now(), goals: [], funnels: {}, annotations: [] };
-				const run = (from: string, to: string, isCompare: boolean) =>
-					sitesSummary(rc, { from, to, filters: [], granularity: "auto", params: {}, limit: MAX_SITES, offset: 0, isCompare });
+				const at = now();
+				const window = { siteTimezone: s.siteTimezone, rawRetentionDays: s.rawRetentionDays ?? DEFAULT_SETTINGS.rawRetentionDays };
+				const sitesDb = routedSitesDb((site) => (env.db as NonNullable<typeof env.db>)(site), ctx.kv, (k) => rawFromDay(k, window, at));
+				const rawFrom = ctx.kv ? await rawFromDay(stateKv(ctx.kv, s.siteId), window, at) : undefined;
+				const rc: ReportCtx = { db, site: s.siteId, ...(rawFrom ? { rawFrom } : {}), sites: [...entries.keys()], ...(sitesDb ? { sitesDb } : {}), settings: { siteTimezone: s.siteTimezone, engagedThresholdSeconds: s.engagedThresholdSeconds ?? DEFAULT_SETTINGS.engagedThresholdSeconds, realtimeWindowMinutes: 0 }, now: at, goals: [], funnels: {}, annotations: [] };
+				const run: RunInput = { from: body.from, to: body.to, filters: [], granularity: "auto", params: {}, limit: MAX_SITES, offset: 0, isCompare: false };
 				const compare = body.compare ?? "none";
-				const compareRange = compare === "previous" ? previousPeriod(body) : compare === "year" ? samePeriodLastYear(body) : null;
-				let data: ReportData = await run(body.from, body.to, false);
-				let prevRows: Row[] | null = null;
-				if (compareRange) {
-					const prev = await run(compareRange.from, compareRange.to, true);
-					prevRows = prev.rows ?? [];
-					data = mergeCompare(data, prev);
-				}
+				const current = await sitesSummary(rc, run);
+				const { data, compareRange, notices }: SitesCompared = compare === "none" ? { data: current, compareRange: null, notices: [] } : await compareSites(rc, run, current, compare);
 				const rows: SummaryRow[] = (data.rows ?? []).map(({ key, ...r }) => ({ ...(entries.get(key) as Pick<SummaryRow, "id" | "label" | "kind">), ...(r as Omit<SummaryRow, "id" | "label" | "kind">) }));
 				const remote = env.remoteRows ? await env.remoteRows(body, ctx, new Set(entries.keys())) : [];
 				rows.push(...remote);
 				rows.sort((a, b) => (b.pageviews ?? -1) - (a.pageviews ?? -1));
 				const totals = summaryTotals(rows);
-				// The previous period covers the same sites as the current one: remote rows bring their own.
-				const prevTotals = prevRows ? summaryTotals([...prevRows, ...remote.flatMap((r) => (r.previous ? [r.previous] : []))]) : null;
+				// Both totals cover the same sites: a site without a comparison of its own leaves the totals without one.
+				const prevTotals = compareRange && rows.every((r) => r.previous || r.error) ? summaryTotals(rows.flatMap((r) => (r.previous ? [r.previous] : []))) : null;
+				if (compareRange && !prevTotals && !notices.includes("compare_new_sites")) notices.push("compare_new_sites");
 				return {
 					from: body.from,
 					to: body.to,
@@ -360,6 +358,7 @@ export function siteRoutes(env: SitesEnv) {
 					// Rollup figures: complete up to this day.
 					// With several databases, the oldest of their watermarks.
 					watermark: ctx.kv ? await oldestWatermark(env.db, ctx.kv) : null,
+					notices,
 					rows,
 					totals: {
 						...totals,

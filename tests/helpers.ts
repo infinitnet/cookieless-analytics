@@ -297,6 +297,15 @@ export async function schemaDb(o: TestDbOptions = {}) {
 }
 
 /** Request to the neutral event path with a JSON body. */
+/**
+ * A stored day long before the fixture, for tests of a comparison: a comparison period that starts on or before the
+ * first stored day shows no change (`compare_unavailable:data_start`).
+ */
+export function storedSince(raw: Database.Database, day = "2020-01-01", site = "default"): void {
+	raw.prepare("INSERT INTO ca_rollup (site, day, dim, key, sessions, pageviews, visitors) VALUES (?, ?, 'all', '', 1, 1, 1)").run(site, day);
+	for (const source of ["google", "bing"]) raw.prepare("INSERT INTO ca_search_daily (site, source, day, page_key, query, country, device, clicks, impressions, pos_sum) VALUES (?, ?, ?, '', '', '', '', 1, 1, 1)").run(site, source, day);
+}
+
 export function eventRequest(body: unknown, headers: Record<string, string> = {}, url = "https://example.org/_/e"): Request {
 	const req = new Request(url, {
 		method: "POST",

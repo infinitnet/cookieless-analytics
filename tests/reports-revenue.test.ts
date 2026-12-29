@@ -7,7 +7,7 @@ import { clearReportCache, type Params, type ReportName, runReport } from "../sr
 import { REVENUE_BREAKDOWN_DIMS, WITH_REVENUE } from "../src/query/reports/revenue.js";
 import type { Settings } from "../src/settings.js";
 import { REV_GOALS, REV_RANGE, SID, seedRevenue } from "./fixtures/revenue.js";
-import { putHits, schemaDb } from "./helpers.js";
+import { putHits, schemaDb, storedSince } from "./helpers.js";
 
 const SETTINGS = { siteTimezone: "UTC", engagedThresholdSeconds: 10, realtimeWindowMinutes: 5 } as Settings;
 
@@ -31,6 +31,7 @@ describe("revenue reports", () => {
 	let spy: ReturnType<typeof counting>;
 	beforeAll(async () => {
 		env = await schemaDb();
+		storedSince(env.raw);
 		seedRevenue(env.raw);
 		// The twin: the same USD rows without the EUR and JPY hits.
 		seedRevenue(env.raw, "twin", "USD");
