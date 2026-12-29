@@ -7,7 +7,7 @@ interface Stmt {
 }
 type Dialect = "sqlite" | "postgres";
 /** The about 15 statement shapes this plugin needs, over any EmDash database. */
-interface Db {
+export interface Db {
   readonly dialect: Dialect;
   run(sql: string, params?: Param[]): Promise<{
     changes: number;
@@ -26,14 +26,14 @@ interface SizeInfo {
   tables?: Readonly<Record<string, number>>;
 }
 /** The D1 result meta fields this package reads. */
-interface DbMeta {
+export interface DbMeta {
   changes?: number;
   rows_read?: number;
   rows_written?: number;
   /** Size of the whole database file in bytes after the statement. */
   size_after?: number;
 }
-interface RemoteSite {
+export interface RemoteSite {
   id: string;
   label: string;
   /** `https://host[:port]`, no path. */
@@ -47,19 +47,19 @@ interface RemoteSite {
  */
 type Engine = "d1" | "postgres";
 /** Own database for the analytics tables: the name of a D1 or Hyperdrive binding of the host Worker. */
-interface DatabaseOption {
+export interface DatabaseOption {
   binding: string;
   engine?: Engine;
 }
 /** Site routing: each listed site's analytics tables in its own binding; the others in `default` (absent: the host database). */
-interface DatabasesOption {
+export interface DatabasesOption {
   default?: string;
   sites: Record<string, string>;
   engine?: Engine;
 }
-interface PluginOptions {
+export interface PluginOptions {
   sites?: RemoteSite[];
   database?: DatabaseOption;
   databases?: DatabasesOption;
 }
-export { Db as a, RemoteSite as i, DatabasesOption as n, DbMeta as o, PluginOptions as r, DatabaseOption as t };
+export {};

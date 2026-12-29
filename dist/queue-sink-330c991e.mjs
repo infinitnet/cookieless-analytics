@@ -1,4 +1,4 @@
-import { t as __exportAll } from "./rolldown-runtime-0adef0f9.mjs";
+import { __exportAll } from "./rolldown-runtime-b58cbfc3.mjs";
 import { DEFAULT_COLLECT_PATH, DEFAULT_NAMESPACE, DEFAULT_SCRIPT_PATH, DEFAULT_SHARE_PATH, FORBIDDEN_PUBLIC_WORDS, HIT_RE, LINK_EVENTS, RESERVED_EVENTS, SID_RE } from "./contract.mjs";
 import { PluginRouteError } from "emdash";
 import { z } from "zod";
@@ -173,11 +173,25 @@ function tzOffset(ts, tz) {
 	const w = wallTime(ts, tz);
 	return Date.UTC(w.y, w.m - 1, w.d, w.h, w.mi, w.s) / 1e3 - Math.floor(ts);
 }
-/** Epoch seconds of a local wall time in `tz`. Times inside a DST gap resolve one offset away. */
-function zonedToEpoch(day, hour, tz) {
+/**
+* Epoch seconds of a local wall time in `tz`. A time that a clock change skips resolves forward, by the offset before
+* the change: 02:30 becomes 03:30, and a midnight that does not exist the first instant of its day.
+*/
+function zonedToEpoch(day, hour, tz, minute = 0, second = 0) {
 	const [y, m, d] = day.split("-").map(Number);
-	const guess = Date.UTC(y, m - 1, d, hour) / 1e3;
-	return guess - tzOffset(guess - tzOffset(guess, tz), tz);
+	const guess = Date.UTC(y, m - 1, d, hour, minute, second) / 1e3;
+	const offset = tzOffset(guess - tzOffset(guess, tz), tz);
+	return guess - Math.min(offset, tzOffset(guess - offset, tz));
+}
+/** The instant on the local day `day` that shows the same clock time as `ts`, also across a DST change. */
+function sameClockOn(day, ts, tz) {
+	const w = wallTime(ts, tz);
+	return zonedToEpoch(day, w.h, tz, w.mi, w.s);
+}
+/** Local clock time of `ts` as `HH:MM`. */
+function clockText(ts, tz) {
+	const w = wallTime(ts, tz);
+	return `${pad(w.h)}:${pad(w.mi)}`;
 }
 /** Calendar arithmetic on `YYYY-MM-DD`. */
 function addDays(day, n) {
@@ -3862,12 +3876,17 @@ function propText(dialect, alias, key) {
 * Columns of a page view or event entry: alias `a` is a row of `docEach` over `s.hits` of the visit `s`.
 * A page view entry has `t` and no `n`; an event entry has `n`; an entry with neither is an engagement
 * update whose page view has not arrived and is no hit. Times are seconds since the visit started.
+* Order the entries of one visit by `at`, never by `ts`, in a subquery over `entriesOf`: D1's engine build of 2026-07-30
+* finds no column of the outer `s` in the ORDER BY of a subquery over `json_each` (`no such column: s.started`).
 */
 function entryCols(dialect, a = "h") {
 	const t = field(dialect, a, "t", "int");
 	const name = field(dialect, a, "n");
 	return {
 		id: `${a}.key`,
+		/** Seconds since the visit started. */
+		at: t,
+		/** Epoch seconds. */
 		ts: `(s.started + ${t})`,
 		path: field(dialect, a, "p"),
 		query: field(dialect, a, "qs"),
@@ -4252,6 +4271,54 @@ function sessionWhere(site, from, to, filters) {
 		filters
 	]);
 }
+/** An epoch second as an SQL integer literal: statements repeat it, and a literal keeps the parameter order as it is. */
+const instant = (ts) => String(Math.trunc(ts));
+/** Visits that started by `until`. */
+const startedBy = (until) => `s.started <= ${instant(until)}`;
+/** The cut of page view and event entries (alias `h`) of a compare run, by their own time. */
+const entryCut = (rc, input) => input.until === void 0 ? TRUE : {
+	sql: `${entryCols(rc.db.dialect).ts} <= ${instant(input.until)}`,
+	params: []
+};
+/**
+* Cut the detailed rows of a compare run at `input.until`: visits by their start, page view and event entries by their
+* own time. A visit that runs across the cut keeps its duration and its engagement (bounce rate, Search Satisfaction).
+*/
+function cutTraffic(rc, input) {
+	if (input.until === void 0 || !input.traffic) return;
+	const t = input.traffic;
+	const entry = entryCut(rc, input);
+	input.visits = t.session;
+	input.traffic = {
+		...t,
+		session: and([t.session, {
+			sql: startedBy(input.until),
+			params: []
+		}]),
+		pv: and([t.pv, entry]),
+		ev: and([t.ev, entry])
+	};
+}
+/** Page views or events of the visit `s`; with `until`, a visit that runs across it counts its entries up to then. */
+function entryCount(dialect, kind, until) {
+	if (until === void 0) return `s.${kind}`;
+	const x = entryCols(dialect, "x");
+	const own = kind === "pageviews" ? x.pv : `${x.ev} AND ${x.name} <> '${LINK_EVENTS.view}'`;
+	return `CASE WHEN s.last_seen > ${instant(until)} THEN (SELECT COUNT(*) FROM ${entriesOf(dialect, "x")} WHERE ${own} AND ${x.ts} <= ${instant(until)}) ELSE s.${kind} END`;
+}
+/** The exit page of the visit `s`; with `until`, the page a visit that runs across it was on then. */
+function exitPath(dialect, until) {
+	if (until === void 0) return "s.exit_path";
+	const x = entryCols(dialect, "x");
+	return `CASE WHEN s.last_seen > ${instant(until)} THEN COALESCE((SELECT ${x.path} FROM ${entriesOf(dialect, "x")} WHERE ${x.pv} AND ${x.ts} <= ${instant(until)} ORDER BY ${x.at} DESC, ${x.id} DESC LIMIT 1), s.entry_path) ELSE s.exit_path END`;
+}
+/** The visit filters for rows of `ca_events`, without the cut of `cutTraffic`. */
+const orderVisits = (input) => input.visits ?? input.traffic?.session ?? TRUE;
+/** The cut of `ca_events h` rows, by their own time. */
+const orderCut = (input) => input.until === void 0 || input.summary ? TRUE : {
+	sql: `h.ts <= ${instant(input.until)}`,
+	params: []
+};
 /**
 * Passive entries (link impressions, `isPassiveEvent`) of the visit document `s.hits`: stored entries that `events`
 * does not count. The write guard and the storage estimate add them (`src/query/storage.ts`).
@@ -4265,7 +4332,7 @@ function sessionAggSql(rc, input, keyExpr, extra = TRUE, passive = false) {
 	const where = and([sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE), extra]);
 	const k = keyExpr ? `${keyExpr} AS key, ` : "";
 	const g = keyExpr ? `${keyExpr}, ` : "";
-	const inner = `SELECT ${k}s.day AS day, COUNT(*) AS sessions, SUM(s.pageviews) AS pageviews, COUNT(DISTINCT s.vkey) AS visitors, SUM(s.events) AS events,
+	const inner = `SELECT ${k}s.day AS day, COUNT(*) AS sessions, SUM(${entryCount(rc.db.dialect, "pageviews", input.until)}) AS pageviews, COUNT(DISTINCT s.vkey) AS visitors, SUM(${entryCount(rc.db.dialect, "events", input.until)}) AS events,
 ${ENGAGED_SQL},
 SUM(${DURATION_MS}) AS duration_ms${passive ? `, SUM(${passiveEntries(rc.db.dialect)}) AS passive` : ""}
 FROM ca_sessions s WHERE ${where.sql} GROUP BY ${g}s.day`;
@@ -4362,6 +4429,8 @@ function revenueWhere(site, from, to, session, extra = TRUE) {
 		params: where.params
 	};
 }
+/** `revenueWhere` of a run: its range, its visit filters and, on a compare run, its cut. */
+const revenueRows = (rc, input, extra = TRUE) => revenueWhere(rc.site, input.from, input.to, orderVisits(input), input.until === void 0 ? extra : and([orderCut(input), extra]));
 /**
 * Goals per goal statement (`UNION ALL`), in the closed-day writer and the detailed Goals report: D1's limit of terms
 * in one compound SELECT. The statements are built by `unionAllChunked` (`db/compound.ts`), which also keeps each within
@@ -4376,6 +4445,16 @@ const GOALS_PER_STATEMENT = 5;
 const ORDER_SUMS = "SUM(CASE WHEN h.val >= 0 THEN 1 ELSE 0 END) AS orders, SUM(CASE WHEN h.val >= 0 THEN h.val ELSE 0 END) AS revenue, SUM(CASE WHEN h.val < 0 THEN -h.val ELSE 0 END) AS refunds, COUNT(DISTINCT CASE WHEN h.val >= 0 THEN h.sday || '|' || h.sid END) AS sessions";
 /** The `ca_revenue_daily` dim of the refund rows of `dim`: `revenue` holds the refunded amount, `orders` and `sessions` 0. */
 const refundDim = (dim) => `refund.${dim}`;
+/** Last Search day of a run: a compare run reads as many days as the sources delivered for the current range (`searchPeriod`). */
+const searchTo = (input) => input.searchEnd?.to ?? input.to;
+/** The sources of `ca_search_daily d` that end before `searchTo` on a compare run. */
+const searchTrims = (input) => and((input.searchEnd?.trims ?? []).map((t) => t.to === null ? {
+	sql: "d.source <> ?",
+	params: [t.source]
+} : {
+	sql: "NOT (d.source = ? AND d.day > ?)",
+	params: [t.source, t.to]
+}));
 /** `col IN (...)` over the keys of the current page of rows: one JSON parameter, so 10 000 export keys still fit. */
 const keysIn = (rc, col, keys) => inList(rc.db.dialect, col, keys, false, Number.MAX_SAFE_INTEGER);
 /** Annotations whose local day lies in the range. */
@@ -4804,19 +4883,51 @@ function weekStart(day) {
 	return addDays(day, -(((/* @__PURE__ */ new Date(`${day}T00:00:00Z`)).getUTCDay() + 6) % 7));
 }
 const hourKey = (day, h) => `${day} ${String(h).padStart(2, "0")}:00`;
-/** Session metrics per bucket, zero-filled, with annotations of the range (current run). */
+/** The columns `cutTotals` sums: the visits that started by `until`, next to the whole buckets of the same statement. */
+function cutColumns(rc, until) {
+	const by = startedBy(until);
+	const sum = (expr) => `SUM(CASE WHEN ${by} THEN ${expr} ELSE 0 END)`;
+	const count = (k) => entryCount(rc.db.dialect, k, until);
+	return `, ${sum("1")} AS cut_sessions, ${sum(count("pageviews"))} AS cut_pageviews, COUNT(DISTINCT CASE WHEN ${by} THEN s.vkey END) AS cut_visitors, ${sum("CASE WHEN s.engaged_ms >= ? OR s.pageviews > 1 OR s.events > 0 THEN 1 ELSE 0 END")} AS cut_engaged, ${sum(DURATION_MS)} AS cut_duration_ms`;
+}
+/** Totals up to the cut. Hour buckets give no visitors: one person counts in every hour of a visit's day. */
+function cutTotals(rows, byHour) {
+	return {
+		...sessionMetrics(Object.fromEntries([
+			"sessions",
+			"pageviews",
+			"visitors",
+			"engaged",
+			"duration_ms"
+		].map((k) => [k, rows.reduce((n, r) => n + num(r[`cut_${k}`]), 0)]))),
+		...byHour ? { visitors: null } : {}
+	};
+}
+/**
+* Session metrics per bucket, zero-filled, with annotations of the range (current run). The compare run of a range
+* that includes today keeps whole days in the series and adds `totals` up to the same clock time.
+*/
 async function timeseries(rc, input) {
 	const gran = resolveGranularity(input.granularity, input.from, input.to);
 	const where = sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE);
 	const byHour = gran === "hour";
 	const rows = await rc.db.all(`SELECT s.day AS day, ${byHour ? "s.hour" : "0"} AS hour, COUNT(*) AS sessions, SUM(s.pageviews) AS pageviews, COUNT(DISTINCT s.vkey) AS visitors,
 ${ENGAGED_SQL},
-SUM(${DURATION_MS}) AS duration_ms
-FROM ca_sessions s WHERE ${where.sql} GROUP BY s.day${byHour ? ", s.hour" : ""}`, [rc.settings.engagedThresholdSeconds * 1e3, ...where.params]);
+SUM(${DURATION_MS}) AS duration_ms${input.until === void 0 ? "" : cutColumns(rc, input.until)}
+FROM ca_sessions s WHERE ${where.sql} GROUP BY s.day${byHour ? ", s.hour" : ""}`, [
+		rc.settings.engagedThresholdSeconds * 1e3,
+		...input.until === void 0 ? [] : [rc.settings.engagedThresholdSeconds * 1e3],
+		...where.params
+	]);
 	const series = bucketSeries(input.from, input.to, gran, rows.map((r) => ({
 		...r,
 		bounces: Number(r.sessions) - Number(r.engaged)
 	})));
+	if (input.until !== void 0) return {
+		series,
+		granularity: gran,
+		totals: cutTotals(rows, byHour)
+	};
 	return input.isCompare ? {
 		series,
 		granularity: gran
@@ -4955,7 +5066,7 @@ function headerPlan(input, dim) {
 }
 async function currencyRows(rc, input, dim) {
 	if (input.summary) return planRevenue(rc, input, headerPlan(input, dim));
-	const w = revenueWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE);
+	const w = revenueRows(rc, input);
 	return rc.db.all(`SELECT h.cur AS cur, ${ORDER_SUMS} ${w.sql} GROUP BY h.cur`, w.params);
 }
 /** Visitors and sessions of the filtered set: the Overview figures (raw) or the `all` rollup rows. */
@@ -5039,7 +5150,7 @@ async function revenueSeries(rc, input) {
 		hour: 0
 	}));
 	else {
-		const w = revenueWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE, {
+		const w = revenueRows(rc, input, {
 			sql: "h.cur = ?",
 			params: [cur]
 		});
@@ -5121,7 +5232,7 @@ async function revenueByKey(rc, input, dim, cur) {
 	else if (dim === "goal") {
 		const goals = eventGoals(rc.goals);
 		rows = goals.length ? await goalUnion(rc, input, goals, "event", (key, pred) => {
-			const w = revenueWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE, and([{
+			const w = revenueRows(rc, input, and([{
 				sql: "h.cur = ?",
 				params: [cur]
 			}, pred]));
@@ -5132,7 +5243,7 @@ async function revenueByKey(rc, input, dim, cur) {
 		}) : [];
 	} else {
 		const k = REVENUE_KEYS[dim];
-		const w = revenueWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE, {
+		const w = revenueRows(rc, input, {
 			sql: "h.cur = ?",
 			params: [cur]
 		});
@@ -5233,7 +5344,7 @@ async function revenueBreakdown(rc, input) {
 async function revenueOrders(rc, input) {
 	const cur = currencyOf(rc, input);
 	const cap = Math.min(input.limit, 50);
-	const w = revenueWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE, {
+	const w = revenueRows(rc, input, {
 		sql: "h.cur = ?",
 		params: [cur]
 	});
@@ -5341,15 +5452,19 @@ async function journeyBase(rc, input) {
 	const [c] = await rc.db.all(`SELECT COUNT(*) AS n FROM ca_sessions s WHERE ${sessions.sql}`, sessions.params);
 	const n = num(c?.n);
 	if (n > 5e4) throw new QueryError("journey_cap", `Journeys read at most ${JOURNEY_SESSION_CAP} sessions; this range has ${n}. Narrow the range or add filters.`);
-	return journeySeq(rc, sessions);
+	return journeySeq(rc, sessions, entryCut(rc, input));
 }
-/** The windowed CTE `seq` over the page views of the visits `sessions` selects (no range or session cap). */
-function journeySeq(rc, sessions) {
+/** The windowed CTE `seq` over the page views (inside `cut`) of the visits `sessions` selects (no range or session cap). */
+function journeySeq(rc, sessions, cut = TRUE) {
 	const h = entryCols(rc.db.dialect);
-	const where = and([sessions, {
-		sql: h.pv,
-		params: []
-	}]);
+	const where = and([
+		sessions,
+		{
+			sql: h.pv,
+			params: []
+		},
+		cut
+	]);
 	return {
 		sql: `WITH v AS (SELECT s.day AS day, s.sid AS sid, ${h.path} AS path, ${h.ts} AS ts, ${h.id} AS id, LAG(${h.path}) OVER (PARTITION BY s.day, s.sid ORDER BY ${h.ts}, ${h.id}) AS prior
 FROM ca_sessions s CROSS JOIN ${entriesOf(rc.db.dialect)} WHERE ${where.sql}),
@@ -5532,7 +5647,7 @@ const VIEW_KEYS = Array.from({ length: 10 }, (_, i) => `'s${i}'`).join(", ");
 function entrySource(rc, input) {
 	const d = rc.db.dialect;
 	const h = entryCols(d);
-	const session = input.traffic?.session ?? TRUE;
+	const session = orderVisits(input);
 	return {
 		from(join, extra) {
 			const where = and([
@@ -5570,14 +5685,18 @@ function visitlessSource(rc, input) {
 	const d = rc.db.dialect;
 	return {
 		from(join, extra) {
-			const where = and([{
-				sql: "h.site = ? AND h.day BETWEEN ? AND ? AND h.sid IS NULL AND (h.val IS NULL OR h.val >= 0)",
-				params: [
-					rc.site,
-					dayInt(input.from),
-					dayInt(input.to)
-				]
-			}, extra]);
+			const where = and([
+				{
+					sql: "h.site = ? AND h.day BETWEEN ? AND ? AND h.sid IS NULL AND (h.val IS NULL OR h.val >= 0)",
+					params: [
+						rc.site,
+						dayInt(input.from),
+						dayInt(input.to)
+					]
+				},
+				orderCut(input),
+				extra
+			]);
 			return {
 				sql: `FROM ca_events h${join} WHERE ${where.sql}`,
 				params: where.params
@@ -5626,7 +5745,7 @@ async function links(rc, input) {
 		sql: `${expr} = ?`,
 		params: [slug]
 	} : TRUE;
-	const sources = (input.traffic?.session ?? TRUE).sql === TRUE.sql ? [entrySource(rc, input), visitlessSource(rc, input)] : [entrySource(rc, input)];
+	const sources = orderVisits(input).sql === TRUE.sql ? [entrySource(rc, input), visitlessSource(rc, input)] : [entrySource(rc, input)];
 	const cur = input.params.withRevenue ? currencyOf(rc, input) : null;
 	const clickRows = await overSources(rc, sources, (src) => {
 		const hk = keyOf(src, hitSlug(src), hitPlace(src));
@@ -5859,7 +5978,7 @@ async function linksFromSummary(rc, input) {
 	const applied = input.filters.filter((f) => f.dim === seg);
 	const notices = plan.unavailable.map((u) => `filter_unavailable:${u}`);
 	const dim = by === "link" ? "link" : "link_place";
-	const [{ readFamily }, { matchKey }] = await Promise.all([Promise.resolve().then(() => rollup_exports), import("./rollup-459d4c4f.mjs").then((n) => n.i)]);
+	const [{ readFamily }, { matchKey }] = await Promise.all([Promise.resolve().then(() => rollup_exports), import("./rollup-459d4c4f.mjs").then((n) => n.rollup_exports)]);
 	const pass = (r) => applied.every((f) => matchKey(f, String(r.segkey)));
 	const read = (table) => readFamily(rc, input.from, input.to, {
 		table,
@@ -9226,4 +9345,4 @@ async function consumeBatch(batch, db, kv) {
 	for (const [site, day, reason] of dropped) drops.add(site, day, reason);
 	if (dropped.length) await drops.flush(db).catch(() => {});
 }
-export { runChunk as $, randomId as $i, SyncRows as $n, setPluginFacts as $r, storedThrough as $t, MAX_VISIT_MINUTES as A, isoDay as Ai, FunnelStepsSchema as An, compileSafeRegex as Ar, revenue as At, normalizeUrl as B, dayInZone as Bi, REVENUE_VALUE_RE as Bn, REVENUE_MAX_VALUE as Br, CUBE_SEG as Bt, registry as C, workerEnv as Ci, entryProp as Cn, SATISFACTION_RAW_ONLY as Cr, journeysUnavailable as Ct, D1Sink as D, docObject as Di, DIM_NAMES as Dn, organicScope as Dr, currencyOf as Dt, drops as E, docJson as Ei, validateFilters as En, lowSampleLine as Er, currencyList as Et, classifyChannel as F, upsertChanged as Fi, OPS as Fn, isPath as Fr, withRevenue as Ft, dailyRowsApply as G, previousPeriod as Gi, chargeCopyRows as Gn, eachDatabase as Gr, clearScanCache as Gt, KV_WRITE_BUDGET as H, eachDay as Hi, TRAFFIC_DIMS as Hn, isCurrency as Hr, SEGMENTS$1 as Ht, CLICK_IDS as I, visitDayKey as Ii, PROP_KEY_RE as In, isReservedEvent as Ir, bucketSeries as It, KV_DELETE_ROWS as J, samePeriodLastYear as Ji, nextUtcMidnight as Jn, factsDb as Jr, planFilters as Jt, CHUNK_ROWS as K, saltBoundary as Ki, copiedToday as Kn, eachTarget as Kr, matchKey as Kt, UTM_KEYS as L, chunk as Li, QuerySchema as Ln, isSid as Lr, resolveGranularity as Lt, BUILTIN_CHANNEL_RULES as M, paramRows as Mi, LINK_BY as Mn, OID_RE as Mr, revenueOrders as Mt, DEFAULT_HOSTS as N, q as Ni, NEGATED as Nn, cleanProps as Nr, revenuePlan as Nt, MAX_DOC_BYTES as O, docPut as Oi, FUNNEL_MODES as On, parseLinkRules as Or, hasRevenue as Ot, buildChannelRules as P, textMatch as Pi, NUM_OPS as Pn, isEventName as Pr, revenueSeries as Pt, rawFromDay as Q, ipInCidr as Qi, SYNC_BUDGET as Qn, pluginFactsOrNull as Qr, storedSessions as Qt, cleanHost as R, ident as Ri, REVENUE_BREAKDOWN_DIMS as Rn, validateIngest as Rr, timeseries as Rt, proxyHashOf as S, isD1 as Si, entryCols as Sn, SATISFACTION_CAVEAT as Sr, journeysFromSummary as St, siteView as T, dayInt as Ti, inList as Tn, conflictsWithScope as Tr, WITH_REVENUE as Tt, budgetState as U, hourInZone as Ui, unionAllChunked as Un, normalizeCurrency as Ur, behindNotice as Ut, parseReferrer as V, daysBetween as Vi, SEARCH_DIMS as Vn, formatAmount as Vr, FILTER_DIMS as Vt, budgetTargetOf as W, lastClosedDay as Wi, COPY_DAY_ROWS as Wn, roundMinor as Wr, clearOpenDays as Wt, clearEstimateDay as X, base64url as Xi, PROVIDER_DAYS as Xn, missingDb as Xr, readSummary as Xt, cleanSalts as Y, zonedToEpoch as Yi, KV_SYNC_ROWS as Yn, factsTargets as Yr, planRows as Yt, effectiveRawDays as Z, getOrCreateSalt as Zi, RowsPaused as Zn, pluginFacts as Zr, splitRange as Zt, linkedHosts as _, isOwnDatabase as _i, TRUE as _n, parseSiteSearchParams as _r, linksPlan as _t, queueBinding as a, fromPg as ai, keysIn as an, SOURCE_IDS as ar, KV_WATERMARK as at, markHostSeen as b, selfCheck as bi, compileTraffic as bn, POGO_DEFINITION as br, journeyPaths as bt, ClientSiteSchema as c, pgScope as ci, ratio as cn, DEFAULT_SETTINGS as cr, SUMMARY_DIMS as ct, SITE_ID_RE as d, usePgDriver as di, sessionBreakdown as dn, budgetMb as dr, rollupDay as dt, sha256 as ea, stateKv as ei, DURATION_MS as en, backfillRange as er, runRetention as et, SITE_KEY_RE as f, SCHEMA_VERSION as fi, sessionMetrics as fn, budgetRange as fr, runRevenue as ft, invalidateRegistry as g, ensureSchemaOnce as gi, QueryError as gn, normalizeSettings as gr, linksFromSummary as gt, hostnameOf as h, ensureSchema as hi, visitDays as hn, d1CapMb as hr, links as ht, ingestStatus as i, INGEST_STATEMENT_MS as ii, hitJoin as in, MAPPING_FIELD as ir, KV_ROLLUP_CURSOR as it, isActive as j, likeEscape as ji, GoalSchema as jn, validateSafeRegex as jr, revenueBreakdown as jt, readVisits as k, docRead as ki, FilterSchema as kn, publicNames as kr, metaOf as kt, HOST_SEEN_PREFIX as l, pgStatementLimit as li, refundDim as ln, HOST_FORM_POINTER as lr, counted as lt, bindSite as m, TABLES as mi, sessionWhere as mn, cachedSettings as mr, sitesOfDay as mt, QUEUE_BINDING as n, truncateIp as na, CACHE_ON_MESSAGE as ni, annotationsIn as nn, utcDay as nr, CUBE_CAP as nt, routedSink as o, isHyperdrive as oi, liveVisits as on, SourceError as or, OTHER as ot, SiteField as p, SCHEMA_VERSION_KEY as pi, sessionTotals as pn, budgetWarning as pr, runRollup as pt, KV_CURSOR as q, saltDay as qi, copyRowsLeft as qn, ensureHostSchema as qr, openDay as qt, consumeBatch as r, vkey as ra, queryCacheOn as ri, bounceRate as rn, BudgetExhausted as rr, KV_REVENUE_CURSOR as rt, visitorGroups as s, pgOwnScope as si, num as sn, ThrottledError as sr, SEGS as st, ORPHAN_ATTEMPTS as t, timingSafeEqual as ta, statePrefix as ti, ORDER_SUMS as tn, nextUtcDay as tr, sitesInTables as tt, LINKED_HOSTS_KEY as u, redact as ui, round as un, PROFILES as ur, dayStatements as ut, linkedHostsOf as v, schemaVersion as vi, and as vn, settingsSchema as vr, JOURNEY_SESSION_CAP as vt, siteProblem as w, LIKE_ESCAPE as wi, goalPredicate as wn, SATISFACTION_REPORTS as wr, REVENUE_REPORTS as wt, newSiteKey as x, fromD1 as xi, entriesOf as xn, SATISFACTION_BY as xr, journeyPrev as xt, loadSites as y, fromKysely as yi, compileSearch as yn, LOW_SAMPLE as yr, journeyNext as yt, hostInList as z, addDays as zi, REVENUE_DIMS$1 as zn, validateRevenue as zr, weekStart as zt };
+export { BUILTIN_CHANNEL_RULES, BudgetExhausted, CACHE_ON_MESSAGE, CHUNK_ROWS, CLICK_IDS, COPY_DAY_ROWS, CUBE_CAP, CUBE_SEG, ClientSiteSchema, D1Sink, DEFAULT_HOSTS, DEFAULT_SETTINGS, DIM_NAMES, DURATION_MS, ENGAGED_SQL, FILTER_DIMS, FUNNEL_MODES, FilterSchema, FunnelStepsSchema, GoalSchema, HOST_FORM_POINTER, HOST_SEEN_PREFIX, INGEST_STATEMENT_MS, JOURNEY_SESSION_CAP, KV_CURSOR, KV_DELETE_ROWS, KV_REVENUE_CURSOR, KV_ROLLUP_CURSOR, KV_SYNC_ROWS, KV_WATERMARK, KV_WRITE_BUDGET, LIKE_ESCAPE, LINKED_HOSTS_KEY, LINK_BY, LOW_SAMPLE, MAPPING_FIELD, MAX_DOC_BYTES, MAX_VISIT_MINUTES, NEGATED, NUM_OPS, OID_RE, OPS, ORDER_SUMS, ORPHAN_ATTEMPTS, OTHER, POGO_DEFINITION, PROFILES, PROP_KEY_RE, PROVIDER_DAYS, QUEUE_BINDING, QueryError, QuerySchema, REVENUE_BREAKDOWN_DIMS, REVENUE_DIMS$1 as REVENUE_DIMS, REVENUE_MAX_VALUE, REVENUE_REPORTS, REVENUE_VALUE_RE, RowsPaused, SATISFACTION_BY, SATISFACTION_CAVEAT, SATISFACTION_RAW_ONLY, SATISFACTION_REPORTS, SCHEMA_VERSION, SCHEMA_VERSION_KEY, SEARCH_DIMS, SEGMENTS$1 as SEGMENTS, SEGS, SITE_ID_RE, SITE_KEY_RE, SOURCE_IDS, SUMMARY_DIMS, SYNC_BUDGET, SiteField, SourceError, SyncRows, TABLES, TRAFFIC_DIMS, TRUE, ThrottledError, UTM_KEYS, WITH_REVENUE, addDays, and, annotationsIn, backfillRange, base64url, behindNotice, bindSite, bounceRate, bucketSeries, budgetMb, budgetRange, budgetState, budgetTargetOf, budgetWarning, buildChannelRules, cachedSettings, chargeCopyRows, chunk, classifyChannel, cleanHost, cleanProps, cleanSalts, clearEstimateDay, clearOpenDays, clearScanCache, clockText, compileSafeRegex, compileSearch, compileTraffic, conflictsWithScope, consumeBatch, copiedToday, copyRowsLeft, counted, currencyList, currencyOf, cutTraffic, d1CapMb, dailyRowsApply, dayInZone, dayInt, dayStatements, daysBetween, docJson, docObject, docPut, docRead, drops, eachDatabase, eachDay, eachTarget, effectiveRawDays, ensureHostSchema, ensureSchema, ensureSchemaOnce, entriesOf, entryCols, entryCount, entryCut, entryProp, exitPath, factsDb, factsTargets, formatAmount, fromD1, fromKysely, fromPg, getOrCreateSalt, goalPredicate, hasRevenue, hitJoin, hostInList, hostnameOf, hourInZone, ident, inList, ingestStatus, invalidateRegistry, ipInCidr, isActive, isCurrency, isD1, isEventName, isHyperdrive, isOwnDatabase, isPath, isReservedEvent, isSid, isoDay, journeyNext, journeyPaths, journeyPrev, journeysFromSummary, journeysUnavailable, keysIn, lastClosedDay, likeEscape, linkedHosts, linkedHostsOf, links, linksFromSummary, linksPlan, liveVisits, loadSites, lowSampleLine, markHostSeen, matchKey, metaOf, missingDb, newSiteKey, nextUtcDay, nextUtcMidnight, normalizeCurrency, normalizeSettings, normalizeUrl, num, openDay, orderCut, organicScope, paramRows, parseLinkRules, parseReferrer, parseSiteSearchParams, pgOwnScope, pgScope, pgStatementLimit, planFilters, planRows, pluginFacts, pluginFactsOrNull, previousPeriod, proxyHashOf, publicNames, q, queryCacheOn, queueBinding, randomId, ratio, rawFromDay, readSummary, readVisits, redact, refundDim, registry, resolveGranularity, revenue, revenueBreakdown, revenueOrders, revenuePlan, revenueSeries, rollupDay, round, roundMinor, routedSink, runChunk, runRetention, runRevenue, runRollup, saltBoundary, saltDay, sameClockOn, samePeriodLastYear, schemaVersion, searchTo, searchTrims, selfCheck, sessionAggSql, sessionBreakdown, sessionMetrics, sessionTotals, sessionWhere, setPluginFacts, settingsSchema, sha256, siteProblem, siteView, sitesInTables, sitesOfDay, splitRange, startedBy, stateKv, statePrefix, storedSessions, storedThrough, textMatch, timeseries, timingSafeEqual, truncateIp, unionAllChunked, upsertChanged, usePgDriver, utcDay, validateFilters, validateIngest, validateRevenue, validateSafeRegex, visitDayKey, visitDays, visitorGroups, vkey, weekStart, withRevenue, workerEnv, zonedToEpoch };

@@ -1,5 +1,5 @@
-import { t as __exportAll } from "./rolldown-runtime-0adef0f9.mjs";
-import { Bi as dayInZone, Cr as SATISFACTION_RAW_ONLY, Ht as SEGMENTS, It as bucketSeries, Jt as planFilters, Kt as matchKey, Lt as resolveGranularity, Sn as entryCols, Ti as dayInt, Vt as FILTER_DIMS, Xt as readSummary, Yt as planRows, _n as TRUE, an as keysIn, bn as compileTraffic, cn as ratio, dn as sessionBreakdown, fn as sessionMetrics, gn as QueryError, in as hitJoin, mn as sessionWhere, nn as annotationsIn, on as liveVisits, ot as OTHER, pn as sessionTotals, sn as num, un as round, vn as and, zi as addDays } from "./queue-sink-330c991e.mjs";
+import { __exportAll } from "./rolldown-runtime-b58cbfc3.mjs";
+import { FILTER_DIMS, OTHER, QueryError, SATISFACTION_RAW_ONLY, SEGMENTS, TRUE, addDays, and, annotationsIn, bucketSeries, compileTraffic, cutTraffic, dayInZone, dayInt, entryCols, exitPath, hitJoin, keysIn, liveVisits, matchKey, num, planFilters, planRows, ratio, readSummary, resolveGranularity, round, searchTo, searchTrims, sessionAggSql, sessionBreakdown, sessionMetrics, sessionTotals, sessionWhere } from "./queue-sink-330c991e.mjs";
 // src/query/reports/overview.ts
 /** KPI strip: totals plus realtime sessions (current run only). */
 async function overview(rc, input) {
@@ -37,9 +37,10 @@ async function searchForPages(rc, input, keys) {
 			params: [
 				rc.site,
 				input.from,
-				input.to
+				searchTo(input)
 			]
 		},
+		searchTrims(input),
 		keysIn(rc, "d.page_key", keys),
 		src
 	]);
@@ -86,13 +87,14 @@ SELECT ${h.path} AS key, s.day AS day, COUNT(*) AS pageviews, COUNT(DISTINCT s.v
 		input.limit + 1,
 		input.offset
 	]);
-	const page = rows.slice(0, input.limit);
+	const page = rows.slice(0, input.limit).filter((r) => !input.only || input.only.has(String(r.key)));
 	const keys = page.map((r) => String(r.key));
 	const exits = /* @__PURE__ */ new Map();
 	const scroll = /* @__PURE__ */ new Map();
 	if (keys.length) {
-		const w = and([sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE), keysIn(rc, "s.exit_path", keys)]);
-		for (const r of await rc.db.all(`SELECT s.exit_path AS key, COUNT(*) AS n FROM ca_sessions s WHERE ${w.sql} GROUP BY s.exit_path`, w.params)) exits.set(String(r.key), num(r.n));
+		const w = sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE);
+		const of = keysIn(rc, "t.key", keys);
+		for (const r of await rc.db.all(`SELECT t.key AS key, COUNT(*) AS n FROM (SELECT ${exitPath(rc.db.dialect, input.until)} AS key FROM ca_sessions s WHERE ${w.sql}) t WHERE ${of.sql} GROUP BY t.key`, [...w.params, ...of.params])) exits.set(String(r.key), num(r.n));
 		const sj = hitJoin(rc, input, "pv", and([keysIn(rc, h.path, keys), {
 			sql: `${h.scroll} IS NOT NULL`,
 			params: []
@@ -143,7 +145,8 @@ async function entryPages(rc, input) {
 const capped = (v) => v === null ? null : Math.min(1, v);
 /** Exit pages: exits and exit rate (exits / pageviews of the path). */
 async function exitPages(rc, input) {
-	const d = await sessionBreakdown(rc, input, "s.exit_path");
+	const d = await sessionBreakdown(rc, input, exitPath(rc.db.dialect, input.until));
+	if (input.only) d.rows = d.rows?.filter((r) => input.only?.has(r.key));
 	const pv = await pageviewsFor(rc, input, (d.rows ?? []).map((r) => r.key));
 	d.rows = d.rows?.map((r) => ({
 		key: r.key,
@@ -207,7 +210,12 @@ const sessionRow = (r) => sessionMetrics({
 	...r,
 	duration_ms: r.engaged_ms
 });
+/** The page of a list. A compare run answers the asked keys from the whole list, which is complete unless keys were folded into `(other)`. */
 function paginate(rows, input) {
+	if (input.only) return {
+		rows: rows.filter((r) => input.only?.has(r.key)),
+		truncated: rows.some((r) => r.key === OTHER)
+	};
 	return {
 		rows: rows.slice(input.offset, input.offset + input.limit),
 		truncated: rows.length > input.offset + input.limit
@@ -217,6 +225,61 @@ const byKey = (rows) => new Map(rows.map((r) => [r.key, r]));
 /** Totals of the filtered sessions. */
 async function totals(rc, input, plan) {
 	return (await planRows(rc, input, plan, null))[0] ?? {};
+}
+/**
+* Sums of the last day of a compare run up to `input.until`, from its detailed visits under the filters the summary
+* applies: the daily summaries hold no times. Null without a cut, before the detailed window, or when a filter does
+* not compile; `fullDay` then says that the day counts whole.
+*/
+async function cutDay(rc, input, plan) {
+	if (input.until === void 0) return null;
+	const { until, limit, offset, params, granularity } = input;
+	const day = dayInZone(until, rc.settings.siteTimezone);
+	try {
+		if (!rc.rawFrom || day < rc.rawFrom) throw new QueryError("raw_only", "");
+		const traffic = await compileTraffic({
+			db: rc.db,
+			site: rc.site,
+			from: day,
+			to: day,
+			goals: rc.goals,
+			...rc.defaultCurrency ? { currency: rc.defaultCurrency } : {}
+		}, plan.applied);
+		const one = {
+			from: day,
+			to: day,
+			filters: plan.applied,
+			granularity,
+			params,
+			limit,
+			offset,
+			isCompare: true,
+			until,
+			traffic
+		};
+		cutTraffic(rc, one);
+		const q = sessionAggSql(rc, one, null);
+		const [r] = await rc.db.all(q.sql, q.params);
+		return {
+			...r,
+			engaged_ms: r?.duration_ms
+		};
+	} catch (e) {
+		if (!(e instanceof QueryError)) throw e;
+		input.fullDay = true;
+		return null;
+	}
+}
+/** `rows` (per day) before the cut day plus the cut day itself, as one row of sums. */
+function sumDays(rows, last) {
+	const all = [...rows, last];
+	return Object.fromEntries([
+		"sessions",
+		"pageviews",
+		"visitors",
+		"engaged",
+		"engaged_ms"
+	].map((k) => [k, all.reduce((n, r) => n + num(r[k]), 0)]));
 }
 /** Denominator of event and goal rates: every session under the segment filters the report applied. */
 const segmentPlan = (plan) => planFilters(plan.applied.filter((f) => SEGMENTS.includes(FILTER_DIMS[f.dim] ?? "")), null);
@@ -304,7 +367,11 @@ function breakdown(dim, rename) {
 /** Summary executors by report name; the tuple's dim is the report's own breakdown dim (null for totals). */
 const ROLLUP_REPORTS = {
 	overview: [null, async (rc, input, plan) => {
-		const t = sessionRow(await totals(rc, input, plan));
+		const cut = await cutDay(rc, input, plan);
+		const t = sessionRow(cut ? sumDays(input.from < input.to ? await planRows(rc, {
+			from: input.from,
+			to: addDays(input.to, -1)
+		}, plan, null) : [], cut) : await totals(rc, input, plan));
 		if (input.isCompare || input.lean) return { totals: t };
 		return {
 			totals: t,
@@ -321,6 +388,12 @@ const ROLLUP_REPORTS = {
 			duration_ms: r.engaged_ms
 		})));
 		const notices = asked === "hour" ? ["granularity_day"] : [];
+		const cut = await cutDay(rc, input, plan);
+		if (cut) return {
+			series,
+			granularity: gran,
+			totals: sessionRow(sumDays(rows.filter((r) => r.day < dayInZone(input.until, rc.settings.siteTimezone)), cut))
+		};
 		return input.isCompare ? {
 			series,
 			granularity: gran
@@ -333,7 +406,7 @@ const ROLLUP_REPORTS = {
 	}],
 	pages: ["page", async (rc, input, plan) => {
 		const all = (await planRows(rc, input, plan, "page")).filter((r) => num(r.pageviews) > 0).sort((a, b) => num(b.pageviews) - num(a.pageviews) || (a.key < b.key ? -1 : 1));
-		const page = all.slice(input.offset, input.offset + input.limit);
+		const page = input.only ? all.filter((r) => input.only?.has(r.key)) : all.slice(input.offset, input.offset + input.limit);
 		const keys = page.map((r) => r.key);
 		const exits = plan.src.seg === "" ? await exitRates(rc, input, keys) : null;
 		const search = input.params.withSearch ? await searchForPages(rc, input, keys) : null;
@@ -362,7 +435,7 @@ const ROLLUP_REPORTS = {
 		const notices = [...exits?.partial ? ["exit_rate_partial"] : [], ...exits ? [] : ["exit_rate_segment"]];
 		return {
 			rows,
-			truncated: all.length > input.offset + input.limit,
+			truncated: input.only ? all.some((r) => r.key === OTHER) : all.length > input.offset + input.limit,
 			notices
 		};
 	}],
@@ -454,4 +527,4 @@ async function runRollupReport(report, rc, input) {
 		]
 	};
 }
-export { runRollupReport as a, notFound as c, rollup_exports as i, pages as l, ROLLUP_REPORTS as n, entryPages as o, rawOnly as r, exitPages as s, RAW_ONLY as t, overview as u };
+export { RAW_ONLY, ROLLUP_REPORTS, entryPages, exitPages, notFound, overview, pages, rawOnly, rollup_exports, runRollupReport };

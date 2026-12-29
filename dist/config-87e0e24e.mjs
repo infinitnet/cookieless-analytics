@@ -1,4 +1,4 @@
-import { d as SITE_ID_RE } from "./queue-sink-330c991e.mjs";
+import { SITE_ID_RE } from "./queue-sink-330c991e.mjs";
 // src/multisite/config.ts
 /**
 * Remote satellites: the integration option `sites`, validated when the plugin is created. Each
@@ -117,4 +117,4 @@ function parseSites(raw, siteId) {
 function allowedHostsFor(base, sites) {
 	return [.../* @__PURE__ */ new Set([...base, ...sites.map((s) => new URL(s.origin).hostname)])];
 }
-export { parseOptions as i, allowedHostsFor as n, engineOf as r, BINDING_RE as t };
+export { BINDING_RE, allowedHostsFor, engineOf, parseOptions };

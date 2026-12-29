@@ -2,10 +2,10 @@ import { PluginRouteError, after, definePlugin, getPluginSettings, pluginRespons
 import { getDb } from "emdash/runtime";
 import { z } from "zod";
 import { LINK_EVENTS, PLUGIN_ID, PRODUCT_NAME, ROUTES, SID_RE, VERSION, isPassiveEvent } from "./contract.mjs";
-import { $ as runChunk, $i as randomId, $n as SyncRows, $r as setPluginFacts, $t as storedThrough, Ai as isoDay, An as FunnelStepsSchema, Ar as compileSafeRegex, At as revenue, B as normalizeUrl, Bi as dayInZone, Bn as REVENUE_VALUE_RE, Bt as CUBE_SEG, C as registry, Ci as workerEnv, Cn as entryProp, Ct as journeysUnavailable, Di as docObject, Dn as DIM_NAMES, Dr as organicScope, Dt as currencyOf, E as drops, Ei as docJson, En as validateFilters, Er as lowSampleLine, Et as currencyList, F as classifyChannel, Fi as upsertChanged, Fn as OPS, Fr as isPath, Ft as withRevenue, G as dailyRowsApply, Gi as previousPeriod, Gn as chargeCopyRows, Gr as eachDatabase, Gt as clearScanCache, H as KV_WRITE_BUDGET, Hi as eachDay, Hn as TRAFFIC_DIMS, Hr as isCurrency, I as CLICK_IDS, Ii as visitDayKey, In as PROP_KEY_RE, Ir as isReservedEvent, It as bucketSeries$1, J as KV_DELETE_ROWS, Ji as samePeriodLastYear, Jn as nextUtcMidnight, Jr as factsDb, Jt as planFilters, Ki as saltBoundary, Kn as copiedToday, Kr as eachTarget, L as UTM_KEYS, Li as chunk, Ln as QuerySchema, Lr as isSid, Lt as resolveGranularity, M as BUILTIN_CHANNEL_RULES, Mi as paramRows, Mn as LINK_BY, Mr as OID_RE, Mt as revenueOrders, Ni as q, Nn as NEGATED, Nr as cleanProps, Nt as revenuePlan, O as MAX_DOC_BYTES, Oi as docPut, On as FUNNEL_MODES, Or as parseLinkRules, Ot as hasRevenue, P as buildChannelRules, Pi as textMatch, Pn as NUM_OPS, Pr as isEventName, Pt as revenueSeries, Q as rawFromDay, Qn as SYNC_BUDGET, Qr as pluginFactsOrNull, Qt as storedSessions, R as cleanHost, Ri as ident, Rn as REVENUE_BREAKDOWN_DIMS, Rr as validateIngest, Rt as timeseries, S as proxyHashOf, Si as isD1, Sn as entryCols, Sr as SATISFACTION_CAVEAT, St as journeysFromSummary, T as siteView, Ti as dayInt, Tn as inList, Tr as conflictsWithScope, Tt as WITH_REVENUE, U as budgetState, Ui as hourInZone, Un as unionAllChunked, Ur as normalizeCurrency, Ut as behindNotice, Vi as daysBetween, Vn as SEARCH_DIMS, Vr as formatAmount, W as budgetTargetOf, Wi as lastClosedDay, Wn as COPY_DAY_ROWS, Wr as roundMinor, Wt as clearOpenDays, X as clearEstimateDay, Xi as base64url, Xn as PROVIDER_DAYS, Xr as missingDb, Xt as readSummary, Y as cleanSalts, Yi as zonedToEpoch, Yn as KV_SYNC_ROWS, Yr as factsTargets, Z as effectiveRawDays, Zi as getOrCreateSalt, Zn as RowsPaused, Zt as splitRange, _ as linkedHosts, _i as isOwnDatabase, _n as TRUE, _r as parseSiteSearchParams, _t as linksPlan, ai as fromPg, an as keysIn, ar as SOURCE_IDS, at as KV_WATERMARK, b as markHostSeen, bi as selfCheck, bn as compileTraffic, br as POGO_DEFINITION, bt as journeyPaths, c as ClientSiteSchema, ci as pgScope, cn as ratio, cr as DEFAULT_SETTINGS, ct as SUMMARY_DIMS, d as SITE_ID_RE, dn as sessionBreakdown, dr as budgetMb, dt as rollupDay, ea as sha256, ei as stateKv, en as DURATION_MS, er as backfillRange, et as runRetention, f as SITE_KEY_RE, fi as SCHEMA_VERSION, fr as budgetRange, ft as runRevenue, g as invalidateRegistry, gi as ensureSchemaOnce, gn as QueryError, gr as normalizeSettings, gt as linksFromSummary, h as hostnameOf, hi as ensureSchema, hn as visitDays, hr as d1CapMb, ht as links, i as ingestStatus, ii as INGEST_STATEMENT_MS, in as hitJoin, ir as MAPPING_FIELD, it as KV_ROLLUP_CURSOR, j as isActive$1, ji as likeEscape, jn as GoalSchema, jr as validateSafeRegex, jt as revenueBreakdown, k as readVisits, ki as docRead, kn as FilterSchema, kr as publicNames, kt as metaOf, l as HOST_SEEN_PREFIX, li as pgStatementLimit, ln as refundDim, lr as HOST_FORM_POINTER, lt as counted$1, m as bindSite, mi as TABLES$1, mn as sessionWhere, mr as cachedSettings, mt as sitesOfDay, na as truncateIp, nn as annotationsIn, nr as utcDay, nt as CUBE_CAP, o as routedSink, oi as isHyperdrive, or as SourceError, ot as OTHER, p as SiteField$1, pi as SCHEMA_VERSION_KEY, pn as sessionTotals, pr as budgetWarning, pt as runRollup, q as KV_CURSOR, qi as saltDay, qn as copyRowsLeft, qr as ensureHostSchema, qt as openDay, ra as vkey, ri as queryCacheOn, rn as bounceRate, rr as BudgetExhausted, rt as KV_REVENUE_CURSOR, si as pgOwnScope, sn as num$4, sr as ThrottledError, st as SEGS, ta as timingSafeEqual, ti as statePrefix, tn as ORDER_SUMS, tr as nextUtcDay, tt as sitesInTables, u as LINKED_HOSTS_KEY, ui as redact, un as round, ur as PROFILES, ut as dayStatements, v as linkedHostsOf, vi as schemaVersion, vn as and, vr as settingsSchema, vt as JOURNEY_SESSION_CAP, w as siteProblem, wi as LIKE_ESCAPE, wn as goalPredicate, wr as SATISFACTION_REPORTS, wt as REVENUE_REPORTS, x as newSiteKey, xi as fromD1, xn as entriesOf, xr as SATISFACTION_BY, xt as journeyPrev, y as loadSites, yi as fromKysely, yn as compileSearch, yr as LOW_SAMPLE, yt as journeyNext, zi as addDays, zn as REVENUE_DIMS, zr as validateRevenue, zt as weekStart } from "./queue-sink-330c991e.mjs";
-import { A as AGENT_CATEGORIES, C as proxySecretOk, D as classifyUa, E as parseToken, O as createClassifier, S as newProxySecret, T as hashSecret, _ as sinkOf, a as scriptBody, b as siteSetting, d as bump, f as forwardedFacts, g as requestInfo, i as middlewareLiveAt, j as compileUserRules, k as AGENTS, m as recordClientEvent, o as AGENT_RULES_KEY, p as orderHitId, r as currentAudience, s as resetStoredAgentRules, t as MW_SEEN_KEY, u as MAX_RECORD_BYTES, v as parseUa, w as generateToken, x as PROXY_KEY_HEADER, y as uaNorm } from "./middleware-core-85c0d2b3.mjs";
-import { a as runRollupReport, c as notFound$1, l as pages, n as ROLLUP_REPORTS, o as entryPages, r as rawOnly, s as exitPages, t as RAW_ONLY, u as overview } from "./rollup-459d4c4f.mjs";
-import { i as parseOptions, n as allowedHostsFor, r as engineOf, t as BINDING_RE } from "./config-87e0e24e.mjs";
+import { BUILTIN_CHANNEL_RULES, BudgetExhausted, CLICK_IDS, COPY_DAY_ROWS, CUBE_CAP, CUBE_SEG, ClientSiteSchema, DEFAULT_SETTINGS, DIM_NAMES, DURATION_MS, ENGAGED_SQL, FUNNEL_MODES, FilterSchema, FunnelStepsSchema, GoalSchema, HOST_FORM_POINTER, HOST_SEEN_PREFIX, INGEST_STATEMENT_MS, JOURNEY_SESSION_CAP, KV_CURSOR, KV_DELETE_ROWS, KV_REVENUE_CURSOR, KV_ROLLUP_CURSOR, KV_SYNC_ROWS, KV_WATERMARK, KV_WRITE_BUDGET, LIKE_ESCAPE, LINKED_HOSTS_KEY, LINK_BY, LOW_SAMPLE, MAPPING_FIELD, MAX_DOC_BYTES, NEGATED, NUM_OPS, OID_RE, OPS, ORDER_SUMS, OTHER, POGO_DEFINITION, PROFILES, PROP_KEY_RE, PROVIDER_DAYS, QueryError, QuerySchema, REVENUE_BREAKDOWN_DIMS, REVENUE_DIMS, REVENUE_REPORTS, REVENUE_VALUE_RE, RowsPaused, SATISFACTION_BY, SATISFACTION_CAVEAT, SATISFACTION_REPORTS, SCHEMA_VERSION, SCHEMA_VERSION_KEY, SEARCH_DIMS, SEGS, SITE_ID_RE, SITE_KEY_RE, SOURCE_IDS, SUMMARY_DIMS, SYNC_BUDGET, SiteField as SiteField$1, SourceError, SyncRows, TABLES as TABLES$1, TRAFFIC_DIMS, TRUE, ThrottledError, UTM_KEYS, WITH_REVENUE, addDays, and, annotationsIn, backfillRange, base64url, behindNotice, bindSite, bounceRate, bucketSeries as bucketSeries$1, budgetMb, budgetRange, budgetState, budgetTargetOf, budgetWarning, buildChannelRules, cachedSettings, chargeCopyRows, chunk, classifyChannel, cleanHost, cleanProps, cleanSalts, clearEstimateDay, clearOpenDays, clearScanCache, clockText, compileSafeRegex, compileSearch, compileTraffic, conflictsWithScope, copiedToday, copyRowsLeft, counted as counted$1, currencyList, currencyOf, cutTraffic, d1CapMb, dailyRowsApply, dayInZone, dayInt, dayStatements, daysBetween, docJson, docObject, docPut, docRead, drops, eachDatabase, eachDay, eachTarget, effectiveRawDays, ensureHostSchema, ensureSchema, ensureSchemaOnce, entriesOf, entryCols, entryCount, entryCut, entryProp, factsDb, factsTargets, formatAmount, fromD1, fromKysely, fromPg, getOrCreateSalt, goalPredicate, hasRevenue, hitJoin, hostnameOf, hourInZone, ident, inList, ingestStatus, invalidateRegistry, isActive as isActive$1, isCurrency, isD1, isEventName, isHyperdrive, isOwnDatabase, isPath, isReservedEvent, isSid, isoDay, journeyNext, journeyPaths, journeyPrev, journeysFromSummary, journeysUnavailable, keysIn, lastClosedDay, likeEscape, linkedHosts, linkedHostsOf, links, linksFromSummary, linksPlan, loadSites, lowSampleLine, markHostSeen, metaOf, missingDb, newSiteKey, nextUtcDay, nextUtcMidnight, normalizeCurrency, normalizeSettings, normalizeUrl, num as num$4, openDay, orderCut, organicScope, paramRows, parseLinkRules, parseSiteSearchParams, pgOwnScope, pgScope, pgStatementLimit, planFilters, pluginFactsOrNull, previousPeriod, proxyHashOf, publicNames, q, queryCacheOn, randomId, ratio, rawFromDay, readSummary, readVisits, redact, refundDim, registry, resolveGranularity, revenue, revenueBreakdown, revenueOrders, revenuePlan, revenueSeries, rollupDay, round, roundMinor, routedSink, runChunk, runRetention, runRevenue, runRollup, saltBoundary, saltDay, sameClockOn, samePeriodLastYear, schemaVersion, searchTo, searchTrims, selfCheck, sessionBreakdown, sessionTotals, sessionWhere, setPluginFacts, settingsSchema, sha256, siteProblem, siteView, sitesInTables, sitesOfDay, splitRange, startedBy, stateKv, statePrefix, storedSessions, storedThrough, textMatch, timeseries, timingSafeEqual, truncateIp, unionAllChunked, upsertChanged, utcDay, validateFilters, validateIngest, validateRevenue, validateSafeRegex, visitDayKey, visitDays, vkey, weekStart, withRevenue, workerEnv, zonedToEpoch } from "./queue-sink-330c991e.mjs";
+import { AGENTS, AGENT_CATEGORIES, AGENT_RULES_KEY, MAX_RECORD_BYTES, MW_SEEN_KEY, PROXY_KEY_HEADER, bump, classifyUa, compileUserRules, createClassifier, currentAudience, forwardedFacts, generateToken, hashSecret, middlewareLiveAt, newProxySecret, orderHitId, parseToken, parseUa, proxySecretOk, recordClientEvent, requestInfo, resetStoredAgentRules, scriptBody, sinkOf, siteSetting, uaNorm } from "./middleware-core-85c0d2b3.mjs";
+import { RAW_ONLY, ROLLUP_REPORTS, entryPages, exitPages, notFound as notFound$1, overview, pages, rawOnly, runRollupReport } from "./rollup-459d4c4f.mjs";
+import { BINDING_RE, allowedHostsFor, engineOf, parseOptions } from "./config-87e0e24e.mjs";
 /** Accepted clock skew of a `ts` in the future. */
 const FUTURE_SKEW_S = 60;
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -618,7 +618,7 @@ const BING_AUTH_URL = "https://www.bing.com/webmasters/oauth/authorize";
 const BING_TOKEN_URL = "https://www.bing.com/webmasters/oauth/token";
 const BING_SCOPE = "webmaster.read";
 const BING_OAUTH_KV = "search:oauth:bing";
-const TTL_MS = 6e5;
+const TTL_MS$1 = 6e5;
 const EARLY_MS = 6e4;
 /** The switch is on and the selected mode has its credentials. */
 const bingConfigured = (s) => s.bingEnabled && (s.bingAuth === "oauth" ? !!(s.bingClientId && s.bingClientSecret && s.bingRefreshToken) : !!s.bingApiKey);
@@ -660,7 +660,7 @@ async function startBingOAuth(ctx, redirectUri) {
 	const state = randomId(32);
 	await ctx.kv.set(BING_OAUTH_KV, {
 		state,
-		expires: (ctx.now?.() ?? Date.now()) + TTL_MS,
+		expires: (ctx.now?.() ?? Date.now()) + TTL_MS$1,
 		redirectUri
 	});
 	const q = new URLSearchParams({
@@ -1282,7 +1282,7 @@ async function changedDays(db, site, source, days, provisional, onRead = () => {
 	};
 }
 // src/sources/sync.ts
-const SOURCES = {
+const SOURCES$1 = {
 	google,
 	bing
 };
@@ -1330,7 +1330,7 @@ function mappedPairs(s, clients, requestUrl) {
 	const sites = [[s.siteId, void 0], ...[...clients].sort((a, b) => a.id < b.id ? -1 : 1).map((c) => [c.id, c])];
 	const out = [];
 	for (const [site, client] of sites) for (const source of SOURCE_IDS) {
-		if (!SOURCES[source].configured(s) || !mappingOf(s, client, source)) continue;
+		if (!SOURCES$1[source].configured(s) || !mappingOf(s, client, source)) continue;
 		out.push({
 			id: `${site}:${source}`,
 			site,
@@ -1611,7 +1611,7 @@ async function runWindowPair(ctx, p, src, budget, rows, today, force) {
 	const bkey = backfillKey(p.site, p.source);
 	const st = await ctx.kv.get(key) ?? {};
 	const bf = await ctx.kv.get(bkey);
-	const pending = bf && !bf.done ? bf : null;
+	const pending = bf && !bf.done && !bf.canceled ? bf : null;
 	const wait = waiting(ctx, st);
 	if (!(force || (wait ? ctx.now() >= wait : !!st.cursorDay || !!pending || !st.lastRun || ctx.now() - Date.parse(st.lastRun) >= ctx.settings.searchSyncHours * 36e5))) return wait || null;
 	const nowIso = new Date(ctx.now()).toISOString();
@@ -1679,7 +1679,7 @@ async function runWindowPair(ctx, p, src, budget, rows, today, force) {
 /** One pair: the sync window when due (or forced, or unfinished), then an active backfill. Rethrows only `BudgetExhausted`; returns when the pair wants the next tick (ms), or null. */
 async function runPair(ctx, p, budget, rows, today, force) {
 	budget.need(2);
-	const src = SOURCES[p.source];
+	const src = SOURCES$1[p.source];
 	if (src.fetchWindow) return runWindowPair(ctx, p, src, budget, rows, today, force);
 	const key = stateKey(p.site, p.source);
 	const st = await ctx.kv.get(key) ?? {};
@@ -1719,7 +1719,7 @@ async function runPair(ctx, p, budget, rows, today, force) {
 	}
 	const bkey = backfillKey(p.site, p.source);
 	const bf = await ctx.kv.get(bkey);
-	if (!bf || bf.done) return wake;
+	if (!bf || bf.done || bf.canceled) return wake;
 	if (bf.retryAt && ctx.now() < bf.retryAt && !force) return bf.retryAt;
 	const pos = {
 		cursor: bf.cursor,
@@ -1838,6 +1838,13 @@ async function runSearchTick(outer, opts = {}) {
 		...paused !== null ? { pausedUntil: paused } : {}
 	};
 }
+// src/charts/markers.ts
+/** Bucket key of an annotation on a series chart, shared by the admin chart kit and the shared page renderer. */
+/** The series bucket (`YYYY-MM-DD`, `YYYY-MM-DD HH:00` or a week start) holding `ts` in the site timezone. */
+function annotationBucket(ts, gran, tz) {
+	const day = dayInZone(ts, tz);
+	return gran === "hour" ? `${day} ${String(hourInZone(ts, tz)).padStart(2, "0")}:00` : gran === "week" ? weekStart(day) : day;
+}
 // src/query/reports/audience.ts
 const by = (col) => (rc, input) => sessionBreakdown(rc, input, `COALESCE(s.${col}, '(not set)')`);
 const countries = by("country");
@@ -1851,6 +1858,8 @@ const languages = by("lang");
 const FUNNEL_SESSION_CAP = 5e4;
 const EV_KEYS_MAX = 10;
 const EV_VALUES_MAX = 50;
+/** Property and value pairs read before both caps. */
+const EV_ROWS_MAX = 5e3;
 const compileCtx = (rc, input) => ({
 	db: rc.db,
 	site: rc.site,
@@ -1902,7 +1911,7 @@ async function eventProps(rc, input) {
 	};
 	const head = `FROM ca_sessions s CROSS JOIN ${entriesOf(rc.db.dialect)}`;
 	const sql = j.sql.replace(head, `${head}${each.from}`);
-	const rows = await rc.db.all(`SELECT ${each.key} AS prop, ${each.value} AS value, COUNT(*) AS n ${sql} GROUP BY ${each.key}, ${each.value} ORDER BY n DESC, prop, value LIMIT 5000`, j.params);
+	const rows = await rc.db.all(`SELECT ${each.key} AS prop, ${each.value} AS value, COUNT(*) AS n ${sql} GROUP BY ${each.key}, ${each.value} ORDER BY n DESC, prop, value LIMIT ${EV_ROWS_MAX}`, j.params);
 	const perKey = /* @__PURE__ */ new Map();
 	for (const r of rows) {
 		const k = String(r.prop);
@@ -1917,14 +1926,18 @@ async function eventProps(rc, input) {
 		});
 		perKey.set(k, e);
 	}
+	const keys = [...perKey].sort((a, b) => b[1].total - a[1].total || (a[0] < b[0] ? -1 : 1)).slice(0, EV_KEYS_MAX);
+	const out = keys.flatMap(([prop, e]) => e.values.map((v) => ({
+		key: `${prop}=${v.value}`,
+		prop,
+		value: v.value,
+		count: v.count
+	})));
+	const partial = input.isCompare && (rows.length >= EV_ROWS_MAX || keys.some(([, e]) => e.total > e.values.reduce((n, v) => n + v.count, 0)));
 	return {
-		rows: [...perKey].sort((a, b) => b[1].total - a[1].total || (a[0] < b[0] ? -1 : 1)).slice(0, EV_KEYS_MAX).flatMap(([prop, e]) => e.values.map((v) => ({
-			key: `${prop}=${v.value}`,
-			prop,
-			value: v.value,
-			count: v.count
-		}))),
-		truncated: perKey.size > EV_KEYS_MAX
+		rows: out,
+		truncated: perKey.size > EV_KEYS_MAX,
+		...partial ? { partial } : {}
 	};
 }
 /** Goals: completions, converting sessions, conversion rate over the filtered session count. */
@@ -1934,7 +1947,11 @@ async function goals(rc, input) {
 	const active = rc.goals.filter((x) => x.active !== false);
 	const parts = [];
 	for (const [i, g] of active.entries()) {
-		const where = and([sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE), await goalPredicate(cc, g, "h")]);
+		const where = and([
+			sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE),
+			await goalPredicate(cc, g, "h"),
+			entryCut(rc, input)
+		]);
 		parts.push({
 			sql: `SELECT ${i} AS g, COUNT(*) AS completions, COUNT(DISTINCT s.sid) AS converting FROM ca_sessions s CROSS JOIN ${entriesOf(rc.db.dialect)} WHERE ${where.sql}`,
 			params: where.params
@@ -2023,7 +2040,7 @@ async function funnelRevenue(rc, input, cur, depth, data) {
 	const steps = Array.from({ length: n }, () => /* @__PURE__ */ new Map());
 	for (const part of funnelSidStatements([...depth.keys()])) {
 		const keys = inList(rc.db.dialect, "(h.sday || '|' || h.sid)", part, false, FUNNEL_SIDS_PER_PARAM);
-		const found = await rc.db.all(`SELECT h.sday || '|' || h.sid AS sid, h.cur AS cur, ${ORDER_SUMS} FROM ca_events h WHERE h.site = ? AND h.day BETWEEN ? AND ? AND h.val IS NOT NULL AND (${keys.sql}) GROUP BY h.sday, h.sid, h.cur`, [
+		const found = await rc.db.all(`SELECT h.sday || '|' || h.sid AS sid, h.cur AS cur, ${ORDER_SUMS} FROM ca_events h WHERE h.site = ? AND h.day BETWEEN ? AND ? AND h.val IS NOT NULL AND ${orderCut(input).sql} AND (${keys.sql}) GROUP BY h.sday, h.sid, h.cur`, [
 			rc.site,
 			dayInt(input.from),
 			dayInt(input.to),
@@ -2086,7 +2103,11 @@ async function stepHits(rc, input, preds, extra) {
 		sql: `CASE WHEN ${p.sql} THEN 1 ELSE 0 END AS m${i}`,
 		params: p.params
 	}));
-	const where = and([sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE), extra]);
+	const where = and([
+		sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE),
+		entryCut(rc, input),
+		extra
+	]);
 	return rc.db.all(`SELECT s.day || '|' || s.sid AS sid, ${h.ts} AS ts, ${cases.map((c) => c.sql).join(", ")} FROM ca_sessions s CROSS JOIN ${entriesOf(rc.db.dialect)} WHERE ${where.sql} ORDER BY s.day, s.sid, ts, ${h.id}`, [...cases.flatMap((c) => c.params), ...where.params]);
 }
 const anyStep = (preds) => ({
@@ -2172,7 +2193,11 @@ async function funnelFlexible(rc, input, preds, depth) {
 		sql: `MAX(CASE WHEN ${p.sql} THEN 1 ELSE 0 END) AS f${i}`,
 		params: p.params
 	}));
-	const where = and([sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE), anyStep(preds)]);
+	const where = and([
+		sessionWhere(rc.site, input.from, input.to, input.traffic?.session ?? TRUE),
+		entryCut(rc, input),
+		anyStep(preds)
+	]);
 	const params = [...flags.flatMap((f) => f.params), ...where.params];
 	if (depth) {
 		const rows = await rc.db.all(`SELECT s.day || '|' || s.sid AS sid, ${flags.map((f) => f.sql).join(", ")} FROM ca_sessions s CROSS JOIN ${entriesOf(rc.db.dialect)} WHERE ${where.sql} GROUP BY s.day, s.sid`, params);
@@ -2238,6 +2263,209 @@ async function scroll(rc, input) {
 		share: round(ratio(counts.get(b) ?? 0, total))
 	})) };
 }
+// src/query/reports/compare.ts
+/**
+* The comparison period of a report: how much of the earlier range is comparable with the current one, and the merge
+* of the two answers.
+*
+* Today is not over: when the range includes today, the comparison ends on today's counterpart day at the same local
+* clock time. Search data arrives days late: each source is compared over as many days as it delivered for the
+* current range. A range that starts on or before the first stored day has no complete earlier period: no change.
+*/
+/** Rows the comparison side reads, so a row that ranked lower then still finds its earlier figures. */
+const COMPARE_ROWS = 1e3;
+/** The comparison period of `r`; a range that includes today is cut at the same local clock time. */
+function comparePeriod(r, compare, now, tz) {
+	const shift = (x) => {
+		if (compare === "year") return samePeriodLastYear(x);
+		const days = daysBetween(r.from, r.to);
+		return {
+			from: addDays(x.from, -days),
+			to: addDays(x.to, -days)
+		};
+	};
+	const full = compare === "year" ? samePeriodLastYear(r) : previousPeriod(r);
+	const today = dayInZone(now, tz);
+	if (today < r.from || today > r.to) return {
+		range: full,
+		full
+	};
+	const to = shift({
+		from: today,
+		to: today
+	}).to;
+	return {
+		range: {
+			from: full.from,
+			to
+		},
+		full,
+		until: sameClockOn(to, now, tz),
+		clock: clockText(now, tz)
+	};
+}
+const TTL_MS = 6e4;
+const MAX_CACHED = 100;
+const bounds = /* @__PURE__ */ new Map();
+function clearCompareBounds() {
+	bounds.clear();
+}
+/** One lookup per key and minute in this isolate: the tiles of a dashboard share it. */
+function cached$1(key, load) {
+	const now = Date.now();
+	const hit = bounds.get(key);
+	if (hit && now - hit.at < TTL_MS) return hit.value;
+	const value = load();
+	bounds.delete(key);
+	if (bounds.size >= MAX_CACHED) bounds.delete(bounds.keys().next().value);
+	bounds.set(key, {
+		at: now,
+		value
+	});
+	value.catch(() => bounds.get(key)?.value === value && bounds.delete(key));
+	return value;
+}
+const earliest = (r) => [r?.a, r?.b].filter((d) => d != null).map(isoDay).sort()[0] ?? null;
+/** First day with stored visits, detailed or summarized; null without any. One statement, one row per table. */
+const firstDay = (rc) => cached$1(JSON.stringify(["first", rc.site]), async () => {
+	const rows = await rc.db.all("SELECT (SELECT MIN(day) FROM ca_sessions WHERE site = ?) AS a, (SELECT MIN(day) FROM ca_rollup WHERE site = ? AND dim = 'all' AND seg = '') AS b", [rc.site, rc.site]);
+	return earliest(rows[0]);
+});
+const siteList = (d) => d === "postgres" ? "jsonb_array_elements_text(CAST(? AS jsonb)) AS v(value)" : "json_each(?) AS v";
+/** `firstDay` of several sites of one database, in one statement. */
+async function firstDays(rc, sites) {
+	const rows = await rc.db.all(`SELECT v.value AS site, (SELECT MIN(s.day) FROM ca_sessions s WHERE s.site = v.value) AS a, (SELECT MIN(r.day) FROM ca_rollup r WHERE r.site = v.value AND r.dim = 'all' AND r.seg = '') AS b FROM ${siteList(rc.db.dialect)}`, [JSON.stringify(sites)]);
+	const out = /* @__PURE__ */ new Map();
+	for (const r of rows) {
+		const d = earliest(r);
+		if (d) out.set(String(r.site), d);
+	}
+	return out;
+}
+const SOURCES = ["google", "bing"];
+/** First and newest stored day per Search source: one statement of four key lookups. */
+const searchCoverage = (rc) => cached$1(JSON.stringify(["search", rc.site]), async () => {
+	const cols = SOURCES.flatMap((s) => ["MIN", "MAX"].map((f) => `(SELECT ${f}(day) FROM ca_search_daily WHERE site = ? AND source = '${s}') AS ${s}_${f.toLowerCase()}`));
+	const [r] = await rc.db.all(`SELECT ${cols.join(", ")}`, cols.map(() => rc.site));
+	return SOURCES.flatMap((source) => r?.[`${source}_min`] == null ? [] : [{
+		source,
+		first: isoDay(r[`${source}_min`]),
+		last: isoDay(r[`${source}_max`])
+	}]);
+});
+/**
+* Search days a backfill has not stored (`searchHoles`), up to the first stored day after them: the daily pull keeps the
+* newest days while a backfill walks up from the oldest. One key lookup per range that is not stored, none otherwise. A gap
+* check over the rows alone would take days without an impression for missing ones.
+*/
+const searchGaps = (rc) => cached$1(JSON.stringify(["gaps", rc.site]), async () => {
+	const out = [];
+	for (const h of await rc.searchHoles?.() ?? []) {
+		const [r] = await rc.db.all("SELECT MIN(day) AS day FROM ca_search_daily WHERE site = ? AND source = ? AND day >= ?", [
+			rc.site,
+			h.source,
+			h.from
+		]);
+		const stored = r?.day == null ? null : isoDay(r.day);
+		const to = stored && stored <= h.to ? addDays(stored, -1) : h.to;
+		if (h.from <= to) out.push({
+			...h,
+			to
+		});
+	}
+	return out;
+});
+const ofSource = (list, source) => list.filter((c) => !source || source === "all" || c.source === source);
+/** Whether an unfinished backfill leaves days of one of `ranges` out. */
+async function searchDaysMissing(rc, ranges, source) {
+	return ofSource(await searchGaps(rc), source).some((g) => ranges.some((r) => g.from <= r.to && g.to >= r.from));
+}
+/**
+* The comparable Search days of `full` for the current range `r`: per source as many days as it delivered for `r`,
+* counted from the start, so weekdays keep their place. `reason` when nothing is comparable.
+*/
+async function searchPeriod(rc, r, full, compare, source) {
+	const all = ofSource(await searchCoverage(rc), source);
+	const ends = /* @__PURE__ */ new Map();
+	for (const c of all) {
+		const last = c.last < r.to ? c.last : r.to;
+		if (last < r.from) continue;
+		const to = compare === "year" ? samePeriodLastYear({
+			from: last,
+			to: last
+		}).to : addDays(full.from, daysBetween(r.from, last) - 1);
+		if (await searchDaysMissing(rc, [{
+			from: r.from,
+			to: last
+		}, {
+			from: full.from,
+			to
+		}], c.source)) return { reason: "search_loading" };
+		if (c.first >= full.from) return { reason: `search_start:${c.first}` };
+		ends.set(c.source, to);
+	}
+	const to = [...ends.values()].sort().at(-1);
+	if (!to) return { reason: "not_delivered" };
+	return { end: {
+		to,
+		trims: all.filter((c) => ends.get(c.source) !== to).map((c) => ({
+			source: c.source,
+			to: ends.get(c.source) ?? null
+		}))
+	} };
+}
+const DELTA_SKIP = /* @__PURE__ */ new Set(["key"]);
+/** Relative change, null when the previous value is 0 or missing. */
+function delta(cur, prev) {
+	if (typeof cur !== "number" || typeof prev !== "number" || prev === 0) return null;
+	return Math.round((cur - prev) / prev * 1e4) / 1e4;
+}
+function deltas(cur, prev) {
+	const out = {};
+	for (const [k, v] of Object.entries(cur)) if (typeof v === "number" && !DELTA_SKIP.has(k)) out[k] = prev ? delta(v, prev[k]) : null;
+	return out;
+}
+const rowId = (r) => r.ref === void 0 ? r.key : `${r.key}\u0000${String(r.ref)}`;
+/** Notices of a list that leaves rows out without saying so in `truncated`. */
+const PARTIAL_LISTS = /* @__PURE__ */ new Set(["top_paths_per_day", "site_search_capped"]);
+/** Whether `d.rows` holds every row of its range: then a key it lacks had no figures at all. */
+function completeRows(d) {
+	if (d.truncated !== false || d.partial || d.hidden_sessions || d.hidden_terms) return false;
+	return !d.rows?.some((r) => r.key === "(other)") && !d.notices?.some((n) => PARTIAL_LISTS.has(n));
+}
+/**
+* Attach compare values: totals get `compareTotals` and `delta`, rows get `previous` and `delta`, series get
+* `compareSeries`. `compareComplete`: the comparison list was read whole, so a row with `previous` null is new; false
+* when it was cut, and such a row may have ranked below the rows read.
+*/
+function mergeCompare(cur, prev) {
+	const out = { ...cur };
+	if (cur.totals) {
+		out.compareTotals = prev.totals ?? null;
+		out.delta = deltas(cur.totals, prev.totals);
+	} else if (prev.totals) out.compareTotals = prev.totals;
+	if (cur.rows) {
+		const byKey = new Map((prev.rows ?? []).map((r) => [rowId(r), r]));
+		out.rows = cur.rows.map((r) => {
+			const p = byKey.get(rowId(r));
+			const { key: _k, ...prevMetrics } = p ?? { key: "" };
+			return {
+				...r,
+				previous: p ? prevMetrics : null,
+				delta: deltas(r, p)
+			};
+		});
+		out.compareComplete = completeRows(prev);
+	}
+	if (cur.series) out.compareSeries = prev.series ?? [];
+	return out;
+}
+/** A merged answer without its comparison. */
+function withoutCompare(d) {
+	const { compareTotals: _t, delta: _d, compareSeries: _s, compareComplete: _c, ...out } = d;
+	if (out.rows) out.rows = out.rows.map(({ previous: _p, delta: _r, ...r }) => r);
+	return out;
+}
 // src/query/reports/satisfaction.ts
 /**
 * Satisfaction reports: long and short clicks, bad experience, estimated pogo-sticking, returns to
@@ -2302,7 +2530,7 @@ CASE WHEN s.visible_ms > 0 THEN 1 ELSE 0 END AS m,
 CASE WHEN s.pageviews = 1 AND s.events = 0 THEN 1 ELSE 0 END AS single,
 s.interacted AS inter, s.reentries AS re, s.engaged_ms AS eng,
 CASE WHEN s.pageviews = 1 THEN (SELECT MAX(${x.exit}) ${pvs}) END AS lexit,
-CASE WHEN s.reentries > 0 THEN (SELECT ${x.exit} ${pvs} ORDER BY ${x.ts}, ${x.id} LIMIT 1) END AS fexit
+CASE WHEN s.reentries > 0 THEN (SELECT ${x.exit} ${pvs} ORDER BY ${x.at}, ${x.id} LIMIT 1) END AS fexit
 FROM ca_sessions s WHERE ${where.sql}`;
 	return {
 		sql: `SELECT ${group.map((g) => `${g} AS ${g?.slice(2)}, `).join("")}COUNT(*) AS sessions, SUM(t.m) AS measured, SUM(t.dur) AS duration_ms,
@@ -2524,9 +2752,10 @@ function searchWhere(rc, input, group, extra = TRUE) {
 			params: [
 				rc.site,
 				input.from,
-				input.to
+				searchTo(input)
 			]
 		},
+		searchTrims(input),
 		grainPredicate(needs),
 		source,
 		s?.pred ?? TRUE,
@@ -2647,7 +2876,9 @@ async function searchPageQueries(rc, input) {
 		if (source === "bing") throw new QueryError("source_error", e instanceof Error ? e.message : "Bing Webmaster did not answer.");
 		live = [];
 	}
-	for (const r of live) if (r.day >= input.from && r.day <= input.to) add(r.query, r);
+	const trim = input.searchEnd?.trims.find((t) => t.source === "bing");
+	const last = trim ? trim.to ?? "" : searchTo(input);
+	for (const r of live) if (r.day >= input.from && r.day <= last) add(r.query, r);
 	const rows = [...sums].map(([key, r]) => ({
 		key,
 		...searchMetrics(r)
@@ -2896,7 +3127,8 @@ async function lastFinal(rc, source) {
 /**
 * The period rule: `n` days per period, the current period ends at the newest final day
 * (search) or yesterday (traffic, whose newest day is incomplete), the previous and oldest periods
-* follow back to back. `provisional_excluded` when the requested end was moved.
+* follow back to back. `provisional_excluded` when the requested end was moved; `search_days_missing` when a backfill
+* has not stored days of these periods.
 */
 async function periods(rc, input, target, count) {
 	const n = seoRange(input);
@@ -2921,9 +3153,13 @@ async function periods(rc, input, target, count) {
 		from: addDays(previous.from, -n),
 		to: addDays(previous.from, -1)
 	};
+	const missing = target !== "traffic" && await searchDaysMissing(rc, [{
+		from: (p.oldest ?? previous).from,
+		to: end
+	}], target);
 	return {
 		periods: p,
-		notices: end < input.to ? ["provisional_excluded"] : []
+		notices: [...end < input.to ? ["provisional_excluded"] : [], ...missing ? ["search_days_missing"] : []]
 	};
 }
 /** `lower(d.query) NOT LIKE ?` per brand term; patterns stay under D1's 50 byte limit (settings drop longer terms). */
@@ -3445,6 +3681,7 @@ async function searchStrikingDistance(rc, input) {
 			};
 		}),
 		truncated: rows.length > input.limit,
+		...input.isCompare ? { partial: true } : {},
 		totals: {
 			ctr_1_3: round(ctr13),
 			impressions_1_3: topImp
@@ -3778,6 +4015,8 @@ function rangeText(from, to) {
 	const b = bucketText(to, "day", false);
 	return from.slice(0, 4) === to.slice(0, 4) ? `${a} to ${b}` : `${a} ${from.slice(0, 4)} to ${b} ${to.slice(0, 4)}`;
 }
+/** The days a report was compared with; `until` (`HH:MM`, site time): the last day counts up to then. */
+const compareRangeText = (r) => `${rangeText(r.from, r.to)}${r.until ? `, until ${r.until}` : ""}`;
 /** Marker shape per series slot, so a line is told apart by more than its color: circle, square, triangle, diamond. */
 function shapePath(slot, cx, cy, r) {
 	const p = (x, y) => `${r1$1(cx + x)} ${r1$1(cy + y)}`;
@@ -3908,6 +4147,7 @@ const annotationCount = (n) => `${n} annotation${n === 1 ? "" : "s"}`;
 *
 * Judgment: the arrow shows the raw direction; better, worse or neutral comes from `LOWER_IS_BETTER` and
 * `NO_JUDGMENT` below. Every other metric is higher-is-better (traffic volume, engagement, revenue, orders).
+* A change under `TINY_PERCENT` or `TINY_POINTS`, as printed, is neutral: the arrow and the figure, no word or color.
 */
 /** Metrics where a fall is good news. */
 const LOWER_IS_BETTER = /* @__PURE__ */ new Set([
@@ -3929,7 +4169,15 @@ const LOWER_IS_BETTER = /* @__PURE__ */ new Set([
 * of Satisfaction (how much of the traffic the rates rest on, a coverage figure, not an outcome).
 */
 const NO_JUDGMENT = /* @__PURE__ */ new Set(["realtime", "measured_rate"]);
+/** The same for a rate (percentage points) and a score (points). A position keeps its judgment: its label is that word. */
+const TINY_POINTS = .5;
 const SMALL_NOTE = `Small numbers: the comparison rests on under 30 for a count or under 100 sessions for a rate or average, so a large change can be chance.`;
+/** The report could not cut the last compared day at the current time (notice `compare_full_day`). */
+const FULL_DAY_NOTE = "Today is not over, but the last day of the comparison counts whole, so the change reads too low.";
+/** Whether a report's notices say that its comparison counts a whole day against today so far: its changes show muted. */
+const isFullDay = (notices) => !!notices?.includes("compare_full_day");
+/** Why a chart point that holds now shows its earlier value, which covers the whole bucket, without a change. */
+const openBucketNote = (granularity) => granularity === "hour" || granularity === "week" ? `this ${granularity} is not over` : "today is not over";
 const ARROW = {
 	up: "↑",
 	down: "↓",
@@ -3977,6 +4225,7 @@ function describeChange(metric, current, previous, opts) {
 		label: "No comparison",
 		detail: "",
 		muted: true,
+		why: null,
 		note: opts.reason ?? "One of the two periods has no figure for this metric (no data, days not loaded yet, or a source not connected).",
 		words: "no comparison"
 	};
@@ -3985,24 +4234,28 @@ function describeChange(metric, current, previous, opts) {
 	const shown = unit === "pp" ? abs * 100 : unit === "points" ? Math.round(abs * 100) : unit === "positions" ? abs : prev === 0 ? abs : abs / Math.abs(prev) * 100;
 	const direction = Math.abs(shown) < .05 ? "flat" : abs > 0 ? "up" : "down";
 	const lower = opts.lowerIsBetter ?? LOWER_IS_BETTER.has(metric);
-	const judgment = direction === "flat" || NO_JUDGMENT.has(metric) ? "neutral" : direction === "up" !== lower ? "better" : "worse";
+	const limit = unit === "pp" || unit === "points" ? TINY_POINTS : unit === "positions" || prev === 0 ? 0 : 1;
+	const judgment = direction === "flat" || NO_JUDGMENT.has(metric) || Number(Math.abs(shown).toFixed(1)) < limit ? "neutral" : direction === "up" !== lower ? "better" : "worse";
 	const small = unit === "count" ? Math.abs(prev) < 30 : opts.base != null && opts.base < 100;
 	const from = `from ${fmt(prev, f)}`;
+	const why = opts.fullDay ? "today is not over" : small ? "small numbers" : null;
 	const base = {
 		direction,
 		judgment,
 		abs,
 		unit,
-		muted: small,
-		note: small ? SMALL_NOTE : null
+		muted: why !== null,
+		why,
+		note: opts.fullDay ? FULL_DAY_NOTE : small ? SMALL_NOTE : null
 	};
 	const judged = judgment === "neutral" ? "" : `, ${judgment}`;
-	const quiet = small ? ", small numbers" : "";
+	const quiet = why ? `, ${why}` : "";
 	if (direction === "flat") return {
 		...base,
 		kind: "change",
 		rel: unit === "pp" || unit === "points" || unit === "positions" ? null : 0,
 		muted: false,
+		why: null,
 		note: null,
 		label: "No change",
 		detail: from,
@@ -4046,6 +4299,7 @@ function describeChange(metric, current, previous, opts) {
 		kind: "new",
 		rel: null,
 		muted: true,
+		why: null,
 		note: null,
 		label: "New",
 		detail: `${signed(abs, unit, f)}, ${from}`,
@@ -4066,14 +4320,14 @@ function describeChange(metric, current, previous, opts) {
 		rel,
 		label: pct(rel),
 		detail: `${signed(abs, unit, f)}, ${from}`,
-		words: `${direction} ${one$2.format(Math.abs(rel * 100))} percent${judged}`
+		words: `${direction} ${one$2.format(Math.abs(rel * 100))} percent${judged}${quiet}`
 	};
 }
 /** The change as one plain line (email, share page, tooltip): `↑ +12.0% better, +231, from 1,925`; `short` leaves out the detail. */
 function changeText(c, short = false) {
 	if (c.kind === "none") return short ? c.label : `${c.label}: ${c.note ?? "One of the two periods has no figure for this metric (no data, days not loaded yet, or a source not connected)."}`;
 	const word = c.kind === "change" && c.unit !== "positions" && c.judgment !== "neutral" ? ` ${c.judgment}` : "";
-	return `${c.direction ? `${ARROW[c.direction]} ` : ""}${c.label}${word}${!short && c.detail ? `, ${c.detail}` : ""}${c.kind === "change" && c.muted ? " (small numbers)" : ""}`;
+	return `${c.direction ? `${ARROW[c.direction]} ` : ""}${c.label}${word}${!short && c.detail ? `, ${c.detail}` : ""}${c.why ? ` (${c.why})` : ""}`;
 }
 /** Sessions, else impressions, else orders of a previous totals record: what a rate or average rests on. */
 function rateBase(prev) {
@@ -4701,8 +4955,9 @@ async function measure(rc, filters0, day, m, days) {
 		if (!key || totalsOnly) return d.totals;
 		return d.rows?.find((r) => r.key === key);
 	};
-	const pb = pick(b?.data);
-	const pa = pick(a?.data);
+	const whole = (x) => x?.notices.includes("search_days_missing") ? void 0 : x?.data;
+	const pb = pick(whole(b));
+	const pa = pick(whole(a));
 	for (const x of [...b?.notices ?? [], ...a?.notices ?? []]) if (!notices.includes(x)) notices.push(x);
 	const vb = num$2(pb?.[metric]);
 	const va = num$2(pa?.[metric]);
@@ -5324,31 +5579,37 @@ function summaryTotals(list) {
 		revenue: revenueList(m)
 	};
 }
-/** The summary runner: `rc.sites` lists the sites (the local site alone when absent); filters are refused. */
-async function sitesSummary(rc, input) {
-	if (input.filters.length) throw new QueryError("invalid_params", "sites_summary takes no filters.");
-	const sites = [...new Set(rc.sites ?? [rc.site])];
+/** The sites of `rc`, grouped by the database that holds them. */
+async function siteGroups(rc) {
 	const groups = /* @__PURE__ */ new Map();
-	for (const site of sites) {
+	for (const site of new Set(rc.sites ?? [rc.site])) {
 		const t = rc.sitesDb ? await rc.sitesDb(site) : {
 			key: "",
 			db: rc.db,
-			summaryThrough: rc.summaryThrough
+			summaryThrough: rc.summaryThrough,
+			rawFrom: rc.rawFrom
 		};
 		let g = groups.get(t.key);
 		if (!g) {
-			const { summaryThrough: _, ...base } = rc;
+			const { summaryThrough: _s, rawFrom: _r, ...base } = rc;
 			groups.set(t.key, g = {
 				rc: {
 					...base,
 					db: t.db,
-					...t.summaryThrough ? { summaryThrough: t.summaryThrough } : {}
+					...t.summaryThrough ? { summaryThrough: t.summaryThrough } : {},
+					...t.rawFrom ? { rawFrom: t.rawFrom } : {}
 				},
 				sites: []
 			});
 		}
 		g.sites.push(site);
 	}
+	return [...groups.values()];
+}
+/** The summary runner: `rc.sites` lists the sites (the local site alone when absent); filters are refused. */
+async function sitesSummary(rc, input) {
+	if (input.filters.length) throw new QueryError("invalid_params", "sites_summary takes no filters.");
+	const sites = [...new Set(rc.sites ?? [rc.site])];
 	const bySite = /* @__PURE__ */ new Map();
 	const revenue = /* @__PURE__ */ new Map();
 	const addTraffic = (site, r) => {
@@ -5374,8 +5635,20 @@ async function sitesSummary(rc, input) {
 			orders: v.orders + num$4(r.orders)
 		});
 	};
-	for (const { rc: g, sites: gSites } of groups.values()) {
-		const { stored, open } = await splitRange(g, input.from, input.to);
+	for (const { rc: g, sites: gSites } of await siteGroups(rc)) {
+		let to = input.to;
+		if (input.until !== void 0) {
+			if (g.rawFrom && to >= g.rawFrom) {
+				const cut = await cutDay(g, gSites, to, input.until);
+				for (const r of cut.traffic) addTraffic(String(r.site), r);
+				for (const r of cut.money) addMoney(String(r.site), String(r.cur), r);
+				to = addDays(to, -1);
+			} else input.fullDay = true;
+		}
+		const { stored, open } = to < input.from ? {
+			stored: null,
+			open: []
+		} : await splitRange(g, input.from, to);
 		if (stored) {
 			const inSites = inList(g.db.dialect, "site", gSites, false, 500);
 			const where = `${inSites.sql} AND dim = 'all' AND seg = '' AND day BETWEEN ? AND ?`;
@@ -5417,17 +5690,72 @@ async function sitesSummary(rc, input) {
 		truncated: all.length > input.offset + input.limit
 	};
 }
+/** Visits and orders of one day up to `until`, per site: one key range per site of `ca_sessions` and of `ca_events`. */
+async function cutDay(g, sites, day, until) {
+	const s = inList(g.db.dialect, "s.site", sites, false, 500);
+	const h = inList(g.db.dialect, "h.site", sites, false, 500);
+	return {
+		traffic: await g.db.all(`SELECT s.site AS site, COUNT(*) AS sessions, SUM(${entryCount(g.db.dialect, "pageviews", until)}) AS pageviews, COUNT(DISTINCT s.vkey) AS visitors, ${ENGAGED_SQL} FROM ca_sessions s WHERE ${s.sql} AND s.day = ? AND s.pageviews > 0 AND ${startedBy(until)} GROUP BY s.site`, [
+			g.settings.engagedThresholdSeconds * 1e3,
+			...s.params,
+			visitDayKey(day)
+		]),
+		money: await g.db.all(`SELECT h.site AS site, h.cur AS cur, ${ORDER_SUMS} FROM ca_events h WHERE ${h.sql} AND h.day = ? AND h.val IS NOT NULL AND h.ts <= ${Math.trunc(until)} GROUP BY h.site, h.cur`, [...h.params, dayInt(day)])
+	};
+}
+/**
+* Compare the sites with an earlier period. A site whose first stored day lies inside that period has no complete
+* earlier period: its row shows no change, and the totals show none either, since they would compare different sites.
+*/
+async function compareSites(rc, input, cur, compare) {
+	const p = comparePeriod(input, compare, rc.now, rc.settings.siteTimezone);
+	const first = /* @__PURE__ */ new Map();
+	for (const g of await siteGroups(rc)) for (const [site, day] of await firstDays(g.rc, g.sites)) first.set(site, day);
+	const isNew = new Set([...first].filter(([, day]) => day >= p.range.from).map(([site]) => site));
+	if (first.size && isNew.size === first.size) return {
+		data: cur,
+		compareRange: null,
+		notices: [`compare_unavailable:data_start:${[...first.values()].sort()[0]}`]
+	};
+	const run = {
+		...input,
+		...p.range,
+		limit: 500,
+		offset: 0,
+		isCompare: true,
+		...p.until === void 0 ? {} : { until: p.until }
+	};
+	const prev = await sitesSummary(rc, run);
+	const data = mergeCompare(cur, {
+		...prev,
+		rows: prev.rows?.filter((r) => !isNew.has(r.key)) ?? []
+	});
+	delete data.compareComplete;
+	if (isNew.size) {
+		delete data.compareTotals;
+		delete data.delta;
+	}
+	return {
+		data,
+		compareRange: {
+			...p.range,
+			...p.clock && !run.fullDay ? { until: p.clock } : {}
+		},
+		notices: [...isNew.size ? ["compare_new_sites"] : [], ...run.fullDay ? ["compare_full_day"] : []]
+	};
+}
 /**
 * The `sitesDb` of a cross-site read under site routing (the `databases` option): each site's database, keyed by
-* its binding, with the watermark of that database. Null without routing: one database holds every site.
+* its binding, with the watermark and the detailed window (`rawFrom`) of that database. Null without routing: one database holds every site.
 */
-function routedSitesDb(db, kv) {
+function routedSitesDb(db, kv, rawFrom) {
 	const facts = pluginFactsOrNull();
 	if (!facts || facts.targets().length < 2) return void 0;
 	return async (site) => ({
 		key: facts.binding(site) ?? "",
 		db: await db(site),
-		summaryThrough: await (kv ? stateKv(kv, site).get("rollup:watermark") : null) ?? void 0
+		summaryThrough: await (kv ? stateKv(kv, site).get("rollup:watermark") : null) ?? void 0,
+		rawFrom: kv ? await rawFrom(stateKv(kv, site)) : void 0
 	});
 }
 // src/query/reports/index.ts
@@ -5606,45 +5934,12 @@ const MAX_LIMIT = 1e3;
 const SEGMENT_COMPARE_NOT_SUPPORTED = "Segment comparison is not available for search reports, the SEO views and the impact view.";
 /** Row cap of `data/export`. */
 const EXPORT_LIMIT = 1e4;
-const DELTA_SKIP = /* @__PURE__ */ new Set(["key"]);
-/** Relative change, null when the previous value is 0 or missing. */
-function delta(cur, prev) {
-	if (typeof cur !== "number" || typeof prev !== "number" || prev === 0) return null;
-	return Math.round((cur - prev) / prev * 1e4) / 1e4;
-}
-function deltas(cur, prev) {
-	const out = {};
-	for (const [k, v] of Object.entries(cur)) if (typeof v === "number" && !DELTA_SKIP.has(k)) out[k] = prev ? delta(v, prev[k]) : null;
-	return out;
-}
-const rowId = (r) => r.ref === void 0 ? r.key : `${r.key}\u0000${String(r.ref)}`;
-/** Attach compare values: totals get `compareTotals` and `delta`, rows get `previous` and `delta`, series get `compareSeries`. */
-function mergeCompare(cur, prev) {
-	const out = { ...cur };
-	if (cur.totals) {
-		out.compareTotals = prev.totals ?? null;
-		out.delta = deltas(cur.totals, prev.totals);
-	}
-	if (cur.rows) {
-		const byKey = new Map((prev.rows ?? []).map((r) => [rowId(r), r]));
-		out.rows = cur.rows.map((r) => {
-			const p = byKey.get(rowId(r));
-			const { key: _k, ...prevMetrics } = p ?? { key: "" };
-			return {
-				...r,
-				previous: p ? prevMetrics : null,
-				delta: deltas(r, p)
-			};
-		});
-	}
-	if (cur.series) out.compareSeries = prev.series ?? [];
-	return out;
-}
 const CACHE_TTL_MS = 3e4;
 const CACHE_MAX$2 = 200;
 const cache$1 = /* @__PURE__ */ new Map();
 function clearReportCache() {
 	cache$1.clear();
+	clearCompareBounds();
 	clearOpenDays();
 	clearScanCache();
 }
@@ -5738,7 +6033,7 @@ async function route(rc, report, from, to, filters, params, lean = false) {
 	const start = fits ? fits.day < to ? addDays(fits.day, 1) : to : from;
 	throw new QueryError("narrow_range", `This range holds about ${total.toLocaleString("en-US")} visits, more than one detailed report may read with these filters. Choose ${start} to ${to}, or filters the daily summaries can answer.`);
 }
-async function runOnce(rc, req, kind, run, from, to, filters, isCompare) {
+async function runOnce(rc, req, kind, run, from, to, filters, side) {
 	const cc = {
 		db: rc.db,
 		site: rc.site,
@@ -5753,9 +6048,10 @@ async function runOnce(rc, req, kind, run, from, to, filters, isCompare) {
 		filters,
 		granularity: req.query.granularity,
 		params: req.params ?? {},
-		limit: Math.max(1, Math.min(req.limit ?? 100, EXPORT_LIMIT)),
-		offset: Math.max(0, req.offset ?? 0),
-		isCompare,
+		limit: Math.max(side ? COMPARE_ROWS : 1, Math.min(req.limit ?? 100, EXPORT_LIMIT)),
+		offset: side ? 0 : Math.max(0, req.offset ?? 0),
+		isCompare: !!side,
+		...side,
 		...req.lean ? { lean: true } : {}
 	};
 	if (UNCOMPILED.has(req.report)) return {
@@ -5803,7 +6099,10 @@ async function runOnce(rc, req, kind, run, from, to, filters, isCompare) {
 		};
 	}
 	if (kind === "search") input.search = await compileSearch(cc, filters);
-	else input.traffic = await compileTraffic(cc, filters);
+	else {
+		input.traffic = await compileTraffic(cc, filters);
+		if (req.report !== "timeseries") cutTraffic(rc, input);
+	}
 	return {
 		data: await revenueCols(await run(rc, input)),
 		input,
@@ -5820,6 +6119,104 @@ function guardDb(db) {
 		run: (sql, params) => (check(params), db.run(sql, params)),
 		all: (sql, params) => (check(params), db.all(sql, params)),
 		batch: (stmts) => (stmts.forEach((s) => check(s.params)), db.batch(stmts))
+	};
+}
+/** Reports whose answer is drawn as a chart: the comparison series keeps whole days. */
+const CHARTS = /* @__PURE__ */ new Set([
+	"timeseries",
+	"satisfaction_series",
+	"revenue_series"
+]);
+/** Reports over daily counters, which hold no times: their last day cannot be cut. */
+const DAILY_COUNTERS = /* @__PURE__ */ new Set(["not_found", "collections"]);
+/** Summary answers that read the cut day from the detailed visits (`cutDay` in `rollup.ts`). */
+const CUT_SUMMARIES = /* @__PURE__ */ new Set(["overview", "timeseries"]);
+/** Limits the comparison side can meet when the current side does not: the report then answers without a change. */
+const COMPARE_LIMITS = /* @__PURE__ */ new Set([
+	"raw_only",
+	"narrow_range",
+	"funnel_cap",
+	"journey_cap"
+]);
+/** Run the comparison side and merge it into the current answer; what is not comparable leaves the answer as it is, with the reason. */
+async function compared(rc, req, kind, run, filters, cur) {
+	const { from, to, compare } = req.query;
+	const none = (reason) => ({
+		data: cur.data,
+		compareRange: null,
+		notices: [`compare_unavailable:${reason}`]
+	});
+	if (compare === "none") return {
+		data: cur.data,
+		compareRange: null,
+		notices: []
+	};
+	if (req.report === "sites_summary" && compare !== "segment") return compareSites(rc, cur.input, cur.data, compare);
+	let period = {
+		range: {
+			from,
+			to
+		},
+		full: {
+			from,
+			to
+		}
+	};
+	const side = { only: new Set((cur.data.rows ?? []).map((r) => r.key)) };
+	if (compare !== "segment") {
+		period = comparePeriod({
+			from,
+			to
+		}, compare, rc.now, rc.settings.siteTimezone);
+		if (kind === "search") {
+			const s = await searchPeriod(rc, {
+				from,
+				to
+			}, period.full, compare, req.params?.source);
+			if ("reason" in s) return none(s.reason);
+			side.searchEnd = s.end;
+			period = {
+				range: {
+					from: period.full.from,
+					to: s.end.to
+				},
+				full: period.full
+			};
+		} else {
+			const first = await firstDay(rc);
+			if (first && first >= period.range.from) return none(`data_start:${first}`);
+			if (req.report === "pages" && req.params?.withSearch) {
+				const s = await searchPeriod(rc, {
+					from,
+					to
+				}, period.full, compare, req.params.source);
+				side.searchEnd = "end" in s ? s.end : {
+					to: "",
+					trims: []
+				};
+			}
+		}
+	}
+	const chart = CHARTS.has(req.report);
+	const cuts = period.until !== void 0 && !DAILY_COUNTERS.has(req.report) && (!chart || req.report === "timeseries");
+	if (cuts && period.until !== void 0) side.until = period.until;
+	const span = chart ? period.full : period.range;
+	let prev;
+	try {
+		prev = await runOnce(rc, req, kind, run, span.from, span.to, filters, side);
+	} catch (e) {
+		if (e instanceof QueryError && COMPARE_LIMITS.has(e.code)) return none(e.code);
+		throw e;
+	}
+	const summary = !!prev.input.summary;
+	const fullDay = cuts ? !!prev.input.fullDay || summary && !CUT_SUMMARIES.has(req.report) : period.until !== void 0 && !chart;
+	return {
+		data: mergeCompare(cur.data, prev.data),
+		compareRange: {
+			...chart && !cuts ? span : period.range,
+			...cuts && !fullDay && period.clock ? { until: period.clock } : {}
+		},
+		notices: [...prev.notices.filter((n) => !n.startsWith("detail_from:")).map((n) => n === "summary" ? "compare_summary" : n), ...fullDay ? ["compare_full_day"] : []]
 	};
 }
 async function execute(ctx, req) {
@@ -5839,27 +6236,24 @@ async function execute(ctx, req) {
 	const scoped = SATISFACTION_REPORTS.has(req.report);
 	const channelOff = scoped && [...filters, ...req.compareFilters ?? []].some(conflictsWithScope);
 	const scope = (f) => scoped ? organicScope(f) : f;
-	const cur = await runOnce(rc, req, kind, run, from, to, scope(filters), false);
+	const cur = await runOnce(rc, req, kind, run, from, to, scope(filters));
 	const notices = new Set(kind === "search" ? (cur.input.search?.ignored ?? []).map((d) => `ignored_dim:${d}`) : cur.notices);
 	if (kind === "traffic") for (const d of cur.input.traffic?.ignoredTraffic ?? []) notices.add(`ignored_dim:${d}`);
 	if (channelOff) notices.add("ignored_dim:channel");
-	let data = cur.data;
-	let compareRange = null;
-	if (compare !== "none" && req.report !== "dimension_values" && !SELF_COMPARED.has(req.report)) {
-		compareRange = compare === "segment" ? {
-			from,
-			to
-		} : compare === "previous" ? previousPeriod({
-			from,
-			to
-		}) : samePeriodLastYear({
-			from,
-			to
-		});
-		const prev = await runOnce(rc, req, kind, run, compareRange.from, compareRange.to, scope(compare === "segment" ? req.compareFilters ?? [] : filters), true);
-		for (const n of prev.notices) if (!n.startsWith("detail_from:")) notices.add(n === "summary" ? "compare_summary" : n);
-		data = mergeCompare(cur.data, prev.data);
-	}
+	const skip = req.report === "dimension_values" || SELF_COMPARED.has(req.report);
+	const { data, compareRange, notices: more } = skip ? {
+		data: cur.data,
+		compareRange: null,
+		notices: []
+	} : await compared(rc, req, kind, run, scope(compare === "segment" ? req.compareFilters ?? [] : filters), cur);
+	for (const n of more) notices.add(n);
+	if (req.lean && kind === "search" && await searchDaysMissing(rc, [{
+		from,
+		to
+	}], req.params?.source)) notices.add("search_days_missing");
+	const tz = rc.settings.siteTimezone;
+	const today = dayInZone(rc.now, tz);
+	const openBucket = !skip && data.series && today >= from && today <= to ? annotationBucket(rc.now, data.granularity ?? "day", tz) : void 0;
 	return {
 		report: req.report,
 		range: {
@@ -5868,6 +6262,7 @@ async function execute(ctx, req) {
 		},
 		compare,
 		compareRange,
+		...openBucket ? { openBucket } : {},
 		...compare === "segment" && req.compareSegment ? { compareSegment: req.compareSegment } : {},
 		data,
 		notices: [...notices]
@@ -5920,6 +6315,284 @@ function exportBody(result, format) {
 		contentType: "application/json; charset=utf-8",
 		filename
 	};
+}
+const CACHE_MAX$1 = 200;
+const AGENT_BASE = `/_emdash/api/plugins/${PLUGIN_ID}/agent/v1`;
+const processEnv = () => typeof process !== "undefined" && process.env ? process.env : {};
+function createRemote(sites, deps = {}) {
+	const byId = new Map(sites.map((s) => [s.id, s]));
+	const env = deps.env ?? processEnv;
+	const nowMs = deps.nowMs ?? Date.now;
+	const timeoutMs = deps.timeoutMs ?? 8e3;
+	const cache = /* @__PURE__ */ new Map();
+	const err = (status, reason) => ({
+		ok: false,
+		error: "remote_error",
+		status,
+		reason
+	});
+	async function call(http, id, path, init) {
+		const site = byId.get(id);
+		if (!site) return err(0, "not_configured");
+		const key = env()[site.keyEnv];
+		if (!key) return err(0, "key_missing");
+		if (!http) return err(0, "no_http");
+		const cacheKey = `${id}\n${init.method} ${path}\n${init.body ?? ""}`;
+		const hit = cache.get(cacheKey);
+		if (hit && nowMs() - hit.at < 6e4) return hit.value;
+		const ac = new AbortController();
+		let timer;
+		const timeout = new Promise((resolve) => {
+			timer = setTimeout(() => {
+				ac.abort();
+				resolve("timeout");
+			}, timeoutMs);
+		});
+		let res;
+		try {
+			res = await Promise.race([http.fetch(`${site.origin}${AGENT_BASE}/${path}`, {
+				method: init.method,
+				redirect: "error",
+				headers: {
+					"x-api-key": key,
+					"x-emdash-request": "1",
+					accept: "application/json",
+					...init.body ? { "content-type": "application/json" } : {}
+				},
+				...init.body ? { body: init.body } : {},
+				signal: ac.signal
+			}), timeout]);
+		} catch {
+			return ac.signal.aborted ? err(504, "timeout") : err(502, "network");
+		} finally {
+			clearTimeout(timer);
+		}
+		if (res === "timeout") return err(504, "timeout");
+		if (res.status < 200 || res.status > 299) return err(res.status, "http");
+		if (Number(res.headers.get("content-length") ?? 0) > 1048576) return err(res.status, "too_large");
+		const buf = await res.arrayBuffer().catch(() => null);
+		if (!buf) return err(502, "network");
+		if (buf.byteLength > 1048576) return err(res.status, "too_large");
+		let json;
+		try {
+			json = JSON.parse(new TextDecoder().decode(buf));
+		} catch {
+			return err(res.status, "invalid");
+		}
+		if (!json || json.ok !== true || json.data === null || typeof json.data !== "object") return err(res.status, "invalid");
+		const value = {
+			ok: true,
+			data: json.data
+		};
+		if (cache.size >= CACHE_MAX$1) cache.delete(cache.keys().next().value);
+		cache.set(cacheKey, {
+			at: nowMs(),
+			value
+		});
+		return value;
+	}
+	return {
+		sites,
+		find: (id) => id ? byId.get(id) : void 0,
+		ids: () => sites.map((s) => s.id),
+		/** Whether the key env var of a satellite is set; never its value. */
+		keyPresent: (id) => {
+			const s = byId.get(id);
+			return !!s && !!env()[s.keyEnv];
+		},
+		/** `agent/v1/query` with the body; `query.site` is left out so the satellite answers its own site. */
+		query(http, id, body) {
+			const { site: _s, ...query } = body.query;
+			return call(http, id, "query", {
+				method: "POST",
+				body: JSON.stringify({
+					...body,
+					query
+				})
+			});
+		},
+		/** `agent/v1/summary` for a range and compare option. */
+		summary(http, id, p) {
+			return call(http, id, `summary?${new URLSearchParams({
+				from: p.from,
+				to: p.to,
+				...p.compare ? { compare: p.compare } : {}
+			})}`, { method: "GET" });
+		},
+		clearCache: () => cache.clear()
+	};
+}
+/**
+* Whether the period comparison of a satellite covers equal periods. Its answer says so (`equalPeriods`); a satellite on
+* a version that does not compares days in progress (today, Search days not delivered yet) with whole days, so its
+* comparison holds only for a range that is over. Its timezone is unknown here: a day counts as over once it is over
+* everywhere.
+*/
+function equalPeriods(marked, to, search, now) {
+	const running = dayInZone(now, "Etc/GMT+12");
+	return marked === true || to < (search ? addDays(running, -10) : running);
+}
+/** A satellite's report as the admin shows it: without its period comparison when that sets unequal periods side by side. */
+function remoteAnswer(r, q, search, now) {
+	if (q.compare !== "previous" && q.compare !== "year" || !r.compareRange || equalPeriods(r.equalPeriods, q.to, search, now)) return r;
+	const notices = (r.notices ?? []).filter((n) => !n.startsWith("compare_"));
+	return {
+		...r,
+		data: withoutCompare(r.data),
+		compareRange: null,
+		notices: [...notices, "compare_unavailable:older_version"]
+	};
+}
+const SUMMARY_CONCURRENCY = 3;
+const ROW_METRICS = [
+	"sessions",
+	"pageviews",
+	"visitors",
+	"bounce_rate",
+	"engaged_rate"
+];
+const pick = (o) => {
+	const r = o && typeof o === "object" ? o : {};
+	const m = Object.fromEntries(ROW_METRICS.map((k) => [k, typeof r[k] === "number" ? r[k] : null]));
+	if (m.engaged_rate !== null) m.bounce_rate = bounceRate(m.engaged_rate);
+	return m;
+};
+const revenueOf = (v) => (Array.isArray(v) ? v : []).flatMap((e) => e && typeof e.currency === "string" && typeof e.revenue === "number" && typeof e.orders === "number" ? [{
+	currency: e.currency,
+	revenue: e.revenue,
+	orders: e.orders
+}] : []);
+/**
+* One row per satellite from its `agent/v1/summary`: a failed fetch is a row with `error` and null figures,
+* never a failed page. `skip` holds ids that resolve to a site of this database.
+*/
+async function remoteSummaryRows(remote, http, body, skip = /* @__PURE__ */ new Set(), now = Math.floor(Date.now() / 1e3)) {
+	const list = remote.sites.filter((s) => !skip.has(s.id)).slice(0, 10);
+	const out = [];
+	let next = 0;
+	const worker = async () => {
+		while (next < list.length) {
+			const i = next++;
+			const s = list[i];
+			const base = {
+				id: s.id,
+				label: s.label,
+				kind: "remote"
+			};
+			const r = await remote.summary(http, s.id, {
+				from: body.from,
+				to: body.to,
+				...body.compare ? { compare: body.compare } : {}
+			});
+			if (!r.ok) {
+				out[i] = {
+					...base,
+					...pick(null),
+					revenue: [],
+					error: r.reason === "http" ? `http_${r.status}` : r.reason
+				};
+				continue;
+			}
+			const answer = r.data;
+			const d = answer.data ?? {};
+			const asked = !!body.compare && body.compare !== "none" && !!d.compareTotals;
+			const compared = asked && equalPeriods(answer.equalPeriods, body.to, false, now);
+			const wholeDay = Array.isArray(answer.notices) && answer.notices.includes("compare_full_day");
+			const delta = d.delta && typeof d.delta === "object" ? d.delta : {};
+			out[i] = {
+				...base,
+				...pick(d.totals),
+				revenue: revenueOf(d.revenue),
+				...compared ? {
+					previous: pick(d.compareTotals),
+					delta: Object.fromEntries(ROW_METRICS.map((k) => [k, typeof delta[k] === "number" ? delta[k] : null])),
+					...wholeDay ? { fullDay: true } : {}
+				} : asked ? { olderVersion: true } : {}
+			};
+		}
+	};
+	await Promise.all(Array.from({ length: Math.min(SUMMARY_CONCURRENCY, list.length) }, worker));
+	return out;
+}
+// src/sources/backfill.ts
+/**
+* Search backfill: `kv search:backfill:<site>:<source>` holds `{ from, to, cursor, done, error }`.
+* The sync tick advances it in adaptive windows of days inside the shared request budget; the cursor moves
+* only after a window is stored, so a crash resumes from it. Cancel marks the record, which then still names the
+* days that are not stored: comparisons leave them out (`searchHoles`).
+*/
+function progress(b, now = Date.now()) {
+	if (!b) return null;
+	const days = daysBetween(b.from, b.to);
+	const completed = b.done ? days : Math.max(0, Math.min(days, daysBetween(b.from, b.cursor) - 1));
+	const etaMinutes = b.done ? 0 : b.started && completed > 0 ? Math.ceil((now - b.started) / completed * (days - completed) / 6e4) : null;
+	return {
+		from: b.from,
+		to: b.to,
+		cursor: b.cursor,
+		done: b.done,
+		error: b.error ?? null,
+		days,
+		completed,
+		rows: b.rows ?? 0,
+		window: b.window ?? null,
+		etaMinutes,
+		nextAt: b.done ? null : b.nextAt ?? null
+	};
+}
+/** Days a backfill record names that are not stored: its own remaining ones and those of canceled backfills before it. */
+const left = (b) => b ? [...b.missed ?? [], ...!b.done && b.cursor <= b.to ? [{
+	from: b.cursor,
+	to: b.to
+}] : []] : [];
+async function startBackfill(kv, site, source, from, to, today, now = Date.now()) {
+	if (from > to) throw new PluginRouteError("invalid_range", "from must not be after to.", 400);
+	if (to >= today) throw new PluginRouteError("invalid_range", "A backfill ends yesterday at the latest.", 400);
+	if (from < addDays(today, -PROVIDER_DAYS[source])) throw new PluginRouteError("invalid_range", `A ${source} backfill reaches back at most ${PROVIDER_DAYS[source]} days.`, 400);
+	const key = backfillKey(site, source);
+	const missed = left(await kv.get(key)).flatMap((h) => [{
+		from: h.from,
+		to: h.to < from ? h.to : addDays(from, -1)
+	}, {
+		from: h.from > to ? h.from : addDays(to, 1),
+		to: h.to
+	}]).filter((h) => h.from <= h.to).slice(-10);
+	const b = {
+		from,
+		to,
+		cursor: from,
+		done: false,
+		error: null,
+		started: now,
+		...missed.length ? { missed } : {}
+	};
+	await kv.set(key, b);
+	return progress(b, now);
+}
+/** Stop a backfill. The record stays, marked, while it says which days were left out. */
+async function cancelBackfill(kv, site, source) {
+	const key = backfillKey(site, source);
+	const b = await kv.get(key);
+	if (b?.canceled) return { canceled: false };
+	if (!b || b.done && !b.missed) return { canceled: await kv.delete(key) };
+	await kv.set(key, {
+		...b,
+		canceled: true
+	});
+	return { canceled: true };
+}
+async function backfillStatus(kv, site, source, now = Date.now()) {
+	const b = await kv.get(backfillKey(site, source));
+	return progress(b?.canceled ? null : b, now);
+}
+/** Days the backfills of each source of `site` have not reached: running, stopped on an error or canceled. */
+async function searchHoles(kv, site) {
+	const out = [];
+	for (const source of SOURCE_IDS) for (const h of left(await kv.get(backfillKey(site, source)))) out.push({
+		source,
+		...h
+	});
+	return out;
 }
 // src/keys/scopes.ts
 /**
@@ -7039,6 +7712,20 @@ const BEHAVIOR_CATALOG = {
 		]
 	}
 };
+/** Catalog of the period comparison (`query.compare` previous or year). */
+const COMPARE_CATALOG = {
+	rule: "compareRange names the days compared with. When the range includes today, the comparison ends on today's counterpart day at the same local clock time (compareRange.until, HH:MM in the site timezone): sessions count by their start, page views, events and orders by their own time (also in funnels, journeys and exit pages), and a session that runs across that time keeps its full duration, its bounce and its Search Satisfaction figures. openBucket names the series bucket that holds now: its earlier value covers the whole bucket. timeseries, satisfaction_series and revenue_series keep whole days in compareSeries; timeseries adds compareTotals up to the same time (visitors null for hour buckets). Search reports compare as many days per source as that source has delivered for the range, counted from the start of the period.",
+	rows: "previous and delta are matched by key in the first 1,000 rows of the earlier list. data.compareComplete true: that list was read whole, so a row with previous null had no figures then. False: the list was cut or leaves rows out by a rule of its period (search_striking_distance, a cap per event property), and the row may have had figures.",
+	notices: {
+		"compare_unavailable:data_start:<day>": "The earlier period starts on or before the first stored day, which is named: no compareTotals, previous or delta, and compareRange is null.",
+		"compare_unavailable:search_start:<day>": "The same for the first stored Search day of a source.",
+		"compare_unavailable:not_delivered": "No Search source has delivered a day of this range yet.",
+		"compare_unavailable:search_loading": "A Search backfill has not stored days of the range or of the earlier period.",
+		"compare_unavailable:<raw_only|narrow_range|funnel_cap|journey_cap>": "The earlier period alone meets this limit; the figures of the range are complete. The same limit on the range itself is an error.",
+		compare_full_day: "The last compared day could not be cut at the current time (kept as daily figures without times) and counts whole, so the change reads too low.",
+		compare_new_sites: "All sites: some sites have no complete earlier period; they and the totals carry no change."
+	}
+};
 /** Catalog of the per-collection and site search reports. */
 const CONTENT_CATALOG = {
 	collections: {
@@ -7289,6 +7976,7 @@ function buildCatalog() {
 		seo: SEO_CATALOG,
 		revenue: REVENUE_CATALOG,
 		behavior: BEHAVIOR_CATALOG,
+		compare: COMPARE_CATALOG,
 		content: CONTENT_CATALOG,
 		links: LINKS_CATALOG,
 		satisfaction: SATISFACTION_CATALOG,
@@ -7324,8 +8012,8 @@ function buildCatalog() {
 // src/routes/data.ts
 /** Private admin routes `data/query` and `data/export`: one report per call, `plugins:read`. */
 /** `sitesDb` of a cross-site read when sites live in several databases. */
-function sitesDbOf(env, kv) {
-	const sitesDb = routedSitesDb((site) => env.db(site), kv);
+function sitesDbOf(env, kv, s, now) {
+	const sitesDb = routedSitesDb((site) => env.db(site), kv, (k) => rawFromDay(k, s, now));
 	return sitesDb ? { sitesDb } : {};
 }
 /** The last stored summary day for the report context (absent before the first closed day). */
@@ -7504,6 +8192,7 @@ async function answer$1(env, ctx, body, preloaded) {
 			rawFrom: await rawFromDay(stateKv(kv, site), s, now),
 			...await watermark(stateKv(kv, site))
 		})) : {},
+		...kv ? { searchHoles: () => searchHoles(kv, site) } : {},
 		...body.report === "search_page_queries" ? bingDrawer(ctx, s, bound.client?.bingSiteUrl ?? s.bingSiteUrl) : {},
 		...body.report === "search_cannibalization_query" ? bingQueryDrawer(ctx, s, bound.client?.bingSiteUrl ?? s.bingSiteUrl) : {},
 		...body.report === "site_search" ? {
@@ -7515,7 +8204,7 @@ async function answer$1(env, ctx, body, preloaded) {
 		...body.report === "annotation_impacts" ? { goalNames: await goalNames$1(ctx.storage.goals, site) } : {},
 		...body.report === "sites_summary" ? {
 			sites: await summarySites(ctx, s.siteId, body.allowedSites),
-			...sitesDbOf(env, ctx.kv)
+			...sitesDbOf(env, ctx.kv, s, now)
 		} : {}
 	};
 	let params = body.params;
@@ -7625,12 +8314,12 @@ async function remoteOf(env, ctx, site) {
 	return site;
 }
 /** Forward the body to the satellite's `agent/v1/query`; failures are a typed `remote_error` without the remote body. */
-async function proxied(remote, ctx, site, body) {
+async function proxied(remote, ctx, site, body, now) {
 	const r = await remote.query(ctx.http, site, body.limit && body.limit > 1e3 ? {
 		...body,
 		limit: MAX_LIMIT
 	} : body);
-	if (r.ok) return r.data;
+	if (r.ok) return remoteAnswer(r.data, body.query, REPORTS[body.report][0] === "search" || !!body.params?.withSearch, now);
 	const text = r.reason === "key_missing" ? "The key of this connected site is not set on this install (key_missing)." : `The connected site did not answer (${r.reason}${r.status ? ` ${r.status}` : ""}).`;
 	throw new PluginRouteError("remote_error", text, 502, {
 		status: r.status,
@@ -7640,7 +8329,7 @@ async function proxied(remote, ctx, site, body) {
 /** `answer`, or the satellite's answer when `query.site` names a remote satellite. */
 async function answerAny(env, ctx, body) {
 	const site = await remoteOf(env, ctx, body.query.site);
-	return site && env.remote ? proxied(env.remote, ctx, site, body) : answer$1(env, ctx, body);
+	return site && env.remote ? proxied(env.remote, ctx, site, body, env.now?.() ?? Math.floor(Date.now() / 1e3)) : answer$1(env, ctx, body);
 }
 function dataQueryRoute(env) {
 	return {
@@ -10201,7 +10890,10 @@ const reportOut = (r) => {
 		...typeof r.data.currency === "string" ? { currency: r.data.currency } : {}
 	};
 	return {
-		data: r,
+		data: r.compare === "previous" || r.compare === "year" ? {
+			...r,
+			equalPeriods: true
+		} : r,
 		from: r.range.from,
 		to: r.range.to,
 		truncated: !!r.data.truncated,
@@ -11244,7 +11936,7 @@ const PreviewBody = z.object({
 	days: z.number().int().min(1).max(90).optional()
 }).strict();
 /** Search data exists only with a connected source. */
-const searchConfigured = (s) => SOURCES.google.configured(s) || SOURCES.bing.configured(s);
+const searchConfigured = (s) => SOURCES$1.google.configured(s) || SOURCES$1.bing.configured(s);
 /** Rows `{ k, v, w }`: one `n` row with the counts, then the samples keyed by `k`. */
 function parts(rows, keys) {
 	const n = rows.find((r) => r.k === "n") ?? {};
@@ -11371,7 +12063,7 @@ function editorRoutes(env) {
 			const sources = await db.all(`SELECT COALESCE(s.source, '(not set)') AS key, COUNT(DISTINCT s.sid) AS sessions ${pvOf}
 GROUP BY COALESCE(s.source, '(not set)') ORDER BY sessions DESC, key LIMIT ${TOP_SOURCES}`, visitRange);
 			let search = null;
-			if (SOURCES.google.configured(s) || SOURCES.bing.configured(s)) {
+			if (SOURCES$1.google.configured(s) || SOURCES$1.bing.configured(s)) {
 				const [r] = await db.all("SELECT SUM(d.clicks) AS clicks, SUM(d.impressions) AS impressions, SUM(d.pos_sum) AS pos_sum FROM ca_search_daily d WHERE d.site = ? AND d.day BETWEEN ? AND ? AND d.page_key = ? AND d.query = '' AND d.country = '' AND d.device = ''", [...range, path]);
 				const impressions = num$4(r?.impressions);
 				search = {
@@ -11553,9 +12245,28 @@ const shownNotices = (notices, shown) => notices.filter((n) => {
 	const key = COLUMN_NOTICES[n.split(":")[0] ?? ""];
 	return !key || shown.includes(key);
 });
+const dayText = (day) => `${bucketText(day, "day", false)} ${day.slice(0, 4)}`;
+/** Why a report shows no change (`compare_unavailable:<reason>`), by reason. */
+const COMPARE_REASONS = {
+	data_start: (day) => `Data starts on ${dayText(day)}, so there is no complete earlier period to compare with.`,
+	search_start: (day) => `Search data starts on ${dayText(day)}, so there is no complete earlier period to compare with.`,
+	not_delivered: () => "Search data for this range has not arrived yet, so no change is shown.",
+	raw_only: () => "The comparison period starts before the detailed data this report needs, so no change is shown.",
+	search_loading: () => "Search data of these periods is not complete: the import of older days has not reached all of them, so no change is shown.",
+	narrow_range: () => "The comparison holds more visits than one detailed report may read, so no change is shown. Choose a shorter range to compare.",
+	funnel_cap: () => "The comparison holds more sessions than a funnel may read, so no change is shown. Choose a shorter range to compare.",
+	journey_cap: () => "The comparison holds more sessions than the journey reports may read, so no change is shown. Choose a shorter range to compare.",
+	older_version: () => "This connected site runs an older plugin version, whose comparison can set days that are not complete against whole days, so no change is shown. Update the plugin there."
+};
 const NOTICE_COPY = {
 	summary: () => CAVEATS.rollup,
 	compare_summary: () => "The comparison range is answered from daily summaries.",
+	compare_full_day: () => "Today is not over, but the last day of the comparison counts whole: it is kept as daily figures without times. Expect the change to read too low.",
+	compare_new_sites: () => "Some sites have no complete earlier period yet: they and the totals show no change.",
+	compare_older_sites: () => "Some connected sites run an older plugin version, which compares today so far with whole days: they and the totals show no change. Update the plugin there.",
+	compare_mixed_days: () => "Some sites count the last day of the comparison whole, because it is kept as daily figures without times: their changes are muted, and the totals show none.",
+	search_days_missing: () => "The import of older Search days has not reached every day of these periods, so changes can come from missing days.",
+	compare_unavailable: ([reason = "", day = ""]) => COMPARE_REASONS[reason]?.(day) ?? "The comparison period is not available, so no change is shown.",
 	detail_from: ([day]) => `Detailed data starts on ${day}. A range from that day applies every filter.`,
 	summary_other: ([dim = ""], c) => `Some ${dimName(c, dim)} values were summed into (other) on some days of this range, so the filter cannot match them there and these figures may be low.`,
 	summary_behind: ([from, to]) => `The daily summaries are not stored yet for ${from === to ? from : `${from} to ${to}`}, so ${from === to ? "that day is" : "those days are"} missing from these totals until the background runs catch up.`,
@@ -11598,13 +12309,6 @@ function noticeText(notices, c = {}) {
 		if (t && !out.includes(t)) out.push(t);
 	}
 	return out;
-}
-// src/charts/markers.ts
-/** Bucket key of an annotation on a series chart, shared by the admin chart kit and the shared page renderer. */
-/** The series bucket (`YYYY-MM-DD`, `YYYY-MM-DD HH:00` or a week start) holding `ts` in the site timezone. */
-function annotationBucket(ts, gran, tz) {
-	const day = dayInZone(ts, tz);
-	return gran === "hour" ? `${day} ${String(hourInZone(ts, tz)).padStart(2, "0")}:00` : gran === "week" ? weekStart(day) : day;
 }
 // src/dashboards/tiles.ts
 /** A Search Satisfaction row whose score rests on fewer measured sessions than the sample minimum (table tiles print the flag as "yes"). */
@@ -11733,7 +12437,8 @@ function tileChange(d) {
 	});
 	return describeChange(d.metric, d.value, d.compare?.[d.metric], {
 		format: valueFormat(d.metric, d.currency),
-		base: rateBase(d.compare)
+		base: rateBase(d.compare),
+		fullDay: isFullDay(d.notices)
 	});
 }
 /** The tile's own title, else a display title (stored tiles are not changed): "Sessions over time", "Visitors", "Top pages". */
@@ -11751,12 +12456,19 @@ const n = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
 * tile) and its lines. `columns` of a bars or donut tile holds every key of the rows, most of them not shown.
 */
 const displayedKeys = (d) => d.kind === "table" ? [...d.columns] : [...d.metric ? [d.metric] : [], ...d.lines.map((l) => l.key)];
-/** `goalName` is the name of `params.goal` (the goals report has one row per goal name). Notices about a figure the tile does not display are left out. */
+/** Notices that only explain a change (or why there is none). */
+const ABOUT_CHANGE = /^compare_(unavailable:|full_day$|summary$)/;
+/**
+* `goalName` is the name of `params.goal` (the goals report has one row per goal name); `changes` false: the surface
+* marks no change in tables (shared page, email). Notices about a figure the tile does not display are left out, and
+* those about the comparison where no change is shown.
+*/
 function tileData(tile, result, opts = {}) {
 	const out = tileFigures(tile, result, opts);
+	const quiet = tile.kind === "bars" || tile.kind === "donut" || tile.kind === "stacked" || tile.kind === "table" && opts.changes === false;
 	return {
 		...out,
-		notices: shownNotices(out.notices, displayedKeys(out))
+		notices: shownNotices(out.notices, displayedKeys(out)).filter((x) => !quiet || !ABOUT_CHANGE.test(x))
 	};
 }
 function tileFigures(tile, result, opts) {
@@ -11857,9 +12569,10 @@ function tileFigures(tile, result, opts) {
 			compare: cmp ? cmp.map((p) => n(p[k])) : null
 		}));
 		if (cmp && result.compare === "segment" && result.compareSegment) out.compareLabel = result.compareSegment.name;
-		else if (cmp && result.compareRange) out.compareLabel = rangeText(result.compareRange.from, result.compareRange.to);
+		else if (cmp && result.compareRange) out.compareLabel = compareRangeText(result.compareRange);
 		if (Array.isArray(d.annotations) && d.annotations.length) out.annotations = d.annotations;
 		if (d.granularity === "hour" || d.granularity === "week" || d.granularity === "day") out.granularity = d.granularity;
+		if (result.openBucket && result.compare !== "segment") out.openBucket = result.openBucket;
 		return out;
 	}
 	const limited = rows.slice(0, tile.limit ?? 10);
@@ -12482,7 +13195,9 @@ function seriesItems(d) {
 	return d.lines.map((l) => {
 		const { latest, previous } = lastTwo(l);
 		const c = describeChange(l.key, latest, previous, { format: valueFormat(l.key, d.currency) });
-		const text = `${d.lines.length > 1 ? `${valueLabel(l.key, d.currency)}, latest` : "Latest"}: ${formatValue(l.key, latest, d.currency)}, previous: ${formatValue(l.key, previous, d.currency)}${c.kind !== "none" ? `, change: ${changeText(c, true)}` : ""}`;
+		const lead = d.lines.length > 1 ? `${valueLabel(l.key, d.currency)}, latest` : "Latest";
+		const change = d.openBucket !== void 0 && d.buckets.at(-1) === d.openBucket ? ` (${openBucketNote(d.granularity)})` : c.kind !== "none" ? `, change: ${changeText(c, true)}` : "";
+		const text = `${lead}: ${formatValue(l.key, latest, d.currency)}, previous: ${formatValue(l.key, previous, d.currency)}${change}`;
 		return {
 			key: l.key,
 			text,
@@ -12807,7 +13522,10 @@ async function composeEmail(c, d, email) {
 		else if (!r?.result) tiles.push({ data: null });
 		else {
 			const goalName = t.params?.goal && c.goalName && counting.used() < 36 ? (counting.take(1), await c.goalName(d.site, t.params.goal)) : void 0;
-			const data = tileData(t, r.result, { goalName });
+			const data = tileData(t, r.result, {
+				goalName,
+				changes: false
+			});
 			const hidden = r.result.data.hidden_terms;
 			tiles.push({
 				data: {
@@ -15690,7 +16408,10 @@ async function evaluateGroup(r, env, site, when, now) {
 		const periods = windowsOf(c, end);
 		if (end > through) through = end;
 		const goalName = c.signal.params?.goal ? names.goals?.get(c.signal.params.goal) : void 0;
-		const read = async (period) => figuresOf(c, (await r.dispatch(signalBody(c, site, period))).data, goalName);
+		const read = async (period) => {
+			const res = await r.dispatch(signalBody(c, site, period));
+			return res.notices.includes("search_days_missing") ? null : figuresOf(c, res.data, goalName);
+		};
 		let outcome;
 		if (last === null) outcome = {
 			...evaluateCondition(c, { current: null }, env),
@@ -16958,41 +17679,46 @@ function siteRoutes(env) {
 					label: c.label,
 					kind: "client"
 				}])]);
-				const sitesDb = routedSitesDb((site) => env.db(site), ctx.kv);
+				const at = now();
+				const window = {
+					siteTimezone: s.siteTimezone,
+					rawRetentionDays: s.rawRetentionDays ?? DEFAULT_SETTINGS.rawRetentionDays
+				};
+				const sitesDb = routedSitesDb((site) => env.db(site), ctx.kv, (k) => rawFromDay(k, window, at));
+				const rawFrom = ctx.kv ? await rawFromDay(stateKv(ctx.kv, s.siteId), window, at) : void 0;
 				const rc = {
 					db,
 					site: s.siteId,
+					...rawFrom ? { rawFrom } : {},
 					sites: [...entries.keys()],
 					...sitesDb ? { sitesDb } : {},
 					settings: {
 						siteTimezone: s.siteTimezone,
-						engagedThresholdSeconds: 0,
+						engagedThresholdSeconds: s.engagedThresholdSeconds ?? DEFAULT_SETTINGS.engagedThresholdSeconds,
 						realtimeWindowMinutes: 0
 					},
-					now: now(),
+					now: at,
 					goals: [],
 					funnels: {},
 					annotations: []
 				};
-				const run = (from, to, isCompare) => sitesSummary(rc, {
-					from,
-					to,
+				const run = {
+					from: body.from,
+					to: body.to,
 					filters: [],
 					granularity: "auto",
 					params: {},
 					limit: 500,
 					offset: 0,
-					isCompare
-				});
+					isCompare: false
+				};
 				const compare = body.compare ?? "none";
-				const compareRange = compare === "previous" ? previousPeriod(body) : compare === "year" ? samePeriodLastYear(body) : null;
-				let data = await run(body.from, body.to, false);
-				let prevRows = null;
-				if (compareRange) {
-					const prev = await run(compareRange.from, compareRange.to, true);
-					prevRows = prev.rows ?? [];
-					data = mergeCompare(data, prev);
-				}
+				const current = await sitesSummary(rc, run);
+				const { data, compareRange, notices } = compare === "none" ? {
+					data: current,
+					compareRange: null,
+					notices: []
+				} : await compareSites(rc, run, current, compare);
 				const rows = (data.rows ?? []).map(({ key, ...r }) => ({
 					...entries.get(key),
 					...r
@@ -17001,13 +17727,19 @@ function siteRoutes(env) {
 				rows.push(...remote);
 				rows.sort((a, b) => (b.pageviews ?? -1) - (a.pageviews ?? -1));
 				const totals = summaryTotals(rows);
-				const prevTotals = prevRows ? summaryTotals([...prevRows, ...remote.flatMap((r) => r.previous ? [r.previous] : [])]) : null;
+				const all = compareRange && rows.every((r) => r.previous || r.error);
+				const mixed = !!compareRange && remote.some((r) => r.previous && !!r.fullDay !== notices.includes("compare_full_day"));
+				const prevTotals = all && !mixed ? summaryTotals(rows.flatMap((r) => r.previous ? [r.previous] : [])) : null;
+				if (rows.some((r) => r.olderVersion)) notices.push("compare_older_sites");
+				if (mixed) notices.push("compare_mixed_days");
+				if (compareRange && rows.some((r) => !r.previous && !r.error && !r.olderVersion) && !notices.includes("compare_new_sites")) notices.push("compare_new_sites");
 				return {
 					from: body.from,
 					to: body.to,
 					compare,
 					compareRange,
 					watermark: ctx.kv ? await oldestWatermark(env.db, ctx.kv) : null,
+					notices,
 					rows,
 					totals: {
 						...totals,
@@ -17384,7 +18116,10 @@ function shareViewRoute(env) {
 				tiles: dash.tiles.map((t, i) => {
 					const res = run.tiles[i]?.result;
 					if (!res) return null;
-					const d = tileData(t, res, { goalName: t.params?.goal ? goalNames.get(t.params.goal) : void 0 });
+					const d = tileData(t, res, {
+						goalName: t.params?.goal ? goalNames.get(t.params.goal) : void 0,
+						changes: false
+					});
 					return {
 						...d,
 						notices: [...d.notices, ...run.tiles[i]?.notices ?? []]
@@ -17880,8 +18615,8 @@ function settingsRoutes(env) {
 						level: budgetWarning(s, target, otherMb ?? void 0)
 					},
 					search: {
-						google: SOURCES.google.configured(s) && !!s.gscProperty,
-						bing: SOURCES.bing.configured(s) && !!s.bingSiteUrl
+						google: SOURCES$1.google.configured(s) && !!s.gscProperty,
+						bing: SOURCES$1.bing.configured(s) && !!s.bingSiteUrl
 					}
 				};
 			}
@@ -17916,52 +18651,6 @@ function settingsRoutes(env) {
 			}
 		}
 	};
-}
-// src/sources/backfill.ts
-/**
-* Search backfill: `kv search:backfill:<site>:<source>` holds `{ from, to, cursor, done, error }`.
-* The sync tick advances it in adaptive windows of days inside the shared request budget; the cursor moves
-* only after a window is stored, so a crash resumes from it. Cancel deletes the record.
-*/
-function progress(b, now = Date.now()) {
-	if (!b) return null;
-	const days = daysBetween(b.from, b.to);
-	const completed = b.done ? days : Math.max(0, Math.min(days, daysBetween(b.from, b.cursor) - 1));
-	const etaMinutes = b.done ? 0 : b.started && completed > 0 ? Math.ceil((now - b.started) / completed * (days - completed) / 6e4) : null;
-	return {
-		from: b.from,
-		to: b.to,
-		cursor: b.cursor,
-		done: b.done,
-		error: b.error ?? null,
-		days,
-		completed,
-		rows: b.rows ?? 0,
-		window: b.window ?? null,
-		etaMinutes,
-		nextAt: b.done ? null : b.nextAt ?? null
-	};
-}
-async function startBackfill(kv, site, source, from, to, today, now = Date.now()) {
-	if (from > to) throw new PluginRouteError("invalid_range", "from must not be after to.", 400);
-	if (to >= today) throw new PluginRouteError("invalid_range", "A backfill ends yesterday at the latest.", 400);
-	if (from < addDays(today, -PROVIDER_DAYS[source])) throw new PluginRouteError("invalid_range", `A ${source} backfill reaches back at most ${PROVIDER_DAYS[source]} days.`, 400);
-	const b = {
-		from,
-		to,
-		cursor: from,
-		done: false,
-		error: null,
-		started: now
-	};
-	await kv.set(backfillKey(site, source), b);
-	return progress(b, now);
-}
-async function cancelBackfill(kv, site, source) {
-	return { canceled: await kv.delete(backfillKey(site, source)) };
-}
-async function backfillStatus(kv, site, source, now = Date.now()) {
-	return progress(await kv.get(backfillKey(site, source)), now);
 }
 // src/sources/bing-csv.ts
 /**
@@ -18339,7 +19028,7 @@ function searchService(env) {
 		};
 	}
 	function usable(s, b, source) {
-		if (!SOURCES[source].configured(s)) throw new PluginRouteError("not_configured", `The ${source} source is not connected.`, 400);
+		if (!SOURCES$1[source].configured(s)) throw new PluginRouteError("not_configured", `The ${source} source is not connected.`, 400);
 		if (!mappingOf(s, b.client, source)) throw new PluginRouteError("not_mapped", "No property mapped for this site.", 400);
 	}
 	/**
@@ -18444,7 +19133,7 @@ function searchService(env) {
 				const r = rows.get(id);
 				sources.push({
 					id,
-					configured: SOURCES[id].configured(s),
+					configured: SOURCES$1[id].configured(s),
 					auth: id === "bing" ? s.bingAuth : s.gscAuth,
 					property: mappingOf(s, b.client, id),
 					lastRun: st.lastRun ?? null,
@@ -18502,7 +19191,7 @@ function searchRoutes(env) {
 				const body = TestBody.parse(ctx.input ?? {});
 				const b = await svc.bound(ctx, body.site);
 				const s = await env.settings();
-				const src = SOURCES[body.source];
+				const src = SOURCES$1[body.source];
 				try {
 					const target = targetOf(s, b.id, b.client, body.source, ctx.request?.url);
 					return {
@@ -18623,7 +19312,7 @@ function searchRoutes(env) {
 				const body = PropertiesBody.parse(ctx.input ?? {});
 				const b = await svc.bound(ctx, body.site);
 				const s = await env.settings();
-				if (!SOURCES[body.source].configured(s)) throw new PluginRouteError("not_configured", `The ${body.source} source is not connected.`, 400);
+				if (!SOURCES$1[body.source].configured(s)) throw new PluginRouteError("not_configured", `The ${body.source} source is not connected.`, 400);
 				const items = body.source === "google" ? await listProperties({
 					http: http(ctx),
 					settings: s,
@@ -18673,7 +19362,7 @@ function searchRoutes(env) {
 					env.settingsChanged?.();
 				}
 				const s = await env.settings();
-				const backfill = !before && !!body.property && s.capacityProfile !== "small" && SOURCES[body.source].configured(s) && !await backfillStatus(ctx.kv, b.id, body.source, now()) ? (await svc.start(ctx, b, body.source, s, {})).backfill : null;
+				const backfill = !before && !!body.property && s.capacityProfile !== "small" && SOURCES$1[body.source].configured(s) && !await backfillStatus(ctx.kv, b.id, body.source, now()) ? (await svc.start(ctx, b, body.source, s, {})).backfill : null;
 				return {
 					site: b.id,
 					source: body.source,
@@ -18709,8 +19398,8 @@ function searchRoutes(env) {
 				}
 				const s = await env.settings();
 				return {
-					google: SOURCES.google.configured(s),
-					bing: SOURCES.bing.configured(s)
+					google: SOURCES$1.google.configured(s),
+					bing: SOURCES$1.bing.configured(s)
 				};
 			}
 		}
@@ -18958,7 +19647,7 @@ function toolRoutes(env) {
 				const changed = /* @__PURE__ */ new Set();
 				for (let b = 0; b < RECLASSIFY_BATCHES && !done; b++) {
 					const rows = await db.all(`SELECT s.sid AS sid, s.day AS day, s.channel AS channel, s.source AS source, s.ref_host AS ref_host, ${UTM_KEYS.map((k) => `s.${k} AS ${k}`).join(", ")},
-(SELECT ${x.query} FROM ${entriesOf(db.dialect, "x")} WHERE ${x.pv} ORDER BY ${x.ts}, ${x.id} LIMIT 1) AS q
+(SELECT ${x.query} FROM ${entriesOf(db.dialect, "x")} WHERE ${x.pv} ORDER BY ${x.at}, ${x.id} LIMIT 1) AS q
 FROM ca_sessions s WHERE s.site = ? AND s.day >= ? AND s.sid > ? ORDER BY s.sid LIMIT 500`, [
 						site,
 						visitDayKey(from),
@@ -19368,179 +20057,6 @@ function moveRoutes(env) {
 			}
 		}
 	};
-}
-const CACHE_MAX = 200;
-const AGENT_BASE = `/_emdash/api/plugins/${PLUGIN_ID}/agent/v1`;
-const processEnv = () => typeof process !== "undefined" && process.env ? process.env : {};
-function createRemote(sites, deps = {}) {
-	const byId = new Map(sites.map((s) => [s.id, s]));
-	const env = deps.env ?? processEnv;
-	const nowMs = deps.nowMs ?? Date.now;
-	const timeoutMs = deps.timeoutMs ?? 8e3;
-	const cache = /* @__PURE__ */ new Map();
-	const err = (status, reason) => ({
-		ok: false,
-		error: "remote_error",
-		status,
-		reason
-	});
-	async function call(http, id, path, init) {
-		const site = byId.get(id);
-		if (!site) return err(0, "not_configured");
-		const key = env()[site.keyEnv];
-		if (!key) return err(0, "key_missing");
-		if (!http) return err(0, "no_http");
-		const cacheKey = `${id}\n${init.method} ${path}\n${init.body ?? ""}`;
-		const hit = cache.get(cacheKey);
-		if (hit && nowMs() - hit.at < 6e4) return hit.value;
-		const ac = new AbortController();
-		let timer;
-		const timeout = new Promise((resolve) => {
-			timer = setTimeout(() => {
-				ac.abort();
-				resolve("timeout");
-			}, timeoutMs);
-		});
-		let res;
-		try {
-			res = await Promise.race([http.fetch(`${site.origin}${AGENT_BASE}/${path}`, {
-				method: init.method,
-				redirect: "error",
-				headers: {
-					"x-api-key": key,
-					"x-emdash-request": "1",
-					accept: "application/json",
-					...init.body ? { "content-type": "application/json" } : {}
-				},
-				...init.body ? { body: init.body } : {},
-				signal: ac.signal
-			}), timeout]);
-		} catch {
-			return ac.signal.aborted ? err(504, "timeout") : err(502, "network");
-		} finally {
-			clearTimeout(timer);
-		}
-		if (res === "timeout") return err(504, "timeout");
-		if (res.status < 200 || res.status > 299) return err(res.status, "http");
-		if (Number(res.headers.get("content-length") ?? 0) > 1048576) return err(res.status, "too_large");
-		const buf = await res.arrayBuffer().catch(() => null);
-		if (!buf) return err(502, "network");
-		if (buf.byteLength > 1048576) return err(res.status, "too_large");
-		let json;
-		try {
-			json = JSON.parse(new TextDecoder().decode(buf));
-		} catch {
-			return err(res.status, "invalid");
-		}
-		if (!json || json.ok !== true || json.data === null || typeof json.data !== "object") return err(res.status, "invalid");
-		const value = {
-			ok: true,
-			data: json.data
-		};
-		if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
-		cache.set(cacheKey, {
-			at: nowMs(),
-			value
-		});
-		return value;
-	}
-	return {
-		sites,
-		find: (id) => id ? byId.get(id) : void 0,
-		ids: () => sites.map((s) => s.id),
-		/** Whether the key env var of a satellite is set; never its value. */
-		keyPresent: (id) => {
-			const s = byId.get(id);
-			return !!s && !!env()[s.keyEnv];
-		},
-		/** `agent/v1/query` with the body; `query.site` is left out so the satellite answers its own site. */
-		query(http, id, body) {
-			const { site: _s, ...query } = body.query;
-			return call(http, id, "query", {
-				method: "POST",
-				body: JSON.stringify({
-					...body,
-					query
-				})
-			});
-		},
-		/** `agent/v1/summary` for a range and compare option. */
-		summary(http, id, p) {
-			return call(http, id, `summary?${new URLSearchParams({
-				from: p.from,
-				to: p.to,
-				...p.compare ? { compare: p.compare } : {}
-			})}`, { method: "GET" });
-		},
-		clearCache: () => cache.clear()
-	};
-}
-const SUMMARY_CONCURRENCY = 3;
-const ROW_METRICS = [
-	"sessions",
-	"pageviews",
-	"visitors",
-	"bounce_rate",
-	"engaged_rate"
-];
-const pick = (o) => {
-	const r = o && typeof o === "object" ? o : {};
-	const m = Object.fromEntries(ROW_METRICS.map((k) => [k, typeof r[k] === "number" ? r[k] : null]));
-	if (m.engaged_rate !== null) m.bounce_rate = bounceRate(m.engaged_rate);
-	return m;
-};
-const revenueOf = (v) => (Array.isArray(v) ? v : []).flatMap((e) => e && typeof e.currency === "string" && typeof e.revenue === "number" && typeof e.orders === "number" ? [{
-	currency: e.currency,
-	revenue: e.revenue,
-	orders: e.orders
-}] : []);
-/**
-* One row per satellite from its `agent/v1/summary`: a failed fetch is a row with `error` and null figures,
-* never a failed page. `skip` holds ids that resolve to a site of this database.
-*/
-async function remoteSummaryRows(remote, http, body, skip = /* @__PURE__ */ new Set()) {
-	const list = remote.sites.filter((s) => !skip.has(s.id)).slice(0, 10);
-	const out = [];
-	let next = 0;
-	const worker = async () => {
-		while (next < list.length) {
-			const i = next++;
-			const s = list[i];
-			const base = {
-				id: s.id,
-				label: s.label,
-				kind: "remote"
-			};
-			const r = await remote.summary(http, s.id, {
-				from: body.from,
-				to: body.to,
-				...body.compare ? { compare: body.compare } : {}
-			});
-			if (!r.ok) {
-				out[i] = {
-					...base,
-					...pick(null),
-					revenue: [],
-					error: r.reason === "http" ? `http_${r.status}` : r.reason
-				};
-				continue;
-			}
-			const d = r.data.data ?? {};
-			const compared = body.compare && body.compare !== "none" && d.compareTotals;
-			const delta = d.delta && typeof d.delta === "object" ? d.delta : {};
-			out[i] = {
-				...base,
-				...pick(d.totals),
-				revenue: revenueOf(d.revenue),
-				...compared ? {
-					previous: pick(d.compareTotals),
-					delta: Object.fromEntries(ROW_METRICS.map((k) => [k, typeof delta[k] === "number" ? delta[k] : null]))
-				} : {}
-			};
-		}
-	};
-	await Promise.all(Array.from({ length: Math.min(SUMMARY_CONCURRENCY, list.length) }, worker));
-	return out;
 }
 // src/index.ts
 /** Plugin descriptor (for `emdash({ plugins: [...] })`) and the native runtime `createPlugin`. */
@@ -20232,4 +20748,4 @@ function scoped(plugin) {
 		hooks: each(plugin.hooks)
 	};
 }
-export { resetCronTurns as _, CRON_JOBS as a, KV_CRON_OWED as c, STORAGE as d, TURN_REQUESTS as f, ensureCron as g, cronDispatcher as h, CAPABILITIES as i, PLUGIN_LABELS as l, createPlugin as m, ADMIN_WIDGETS as n, CRON_TIMEOUT_MS as o, cookielessAnalytics as p, ALLOWED_HOSTS as r, HEAVY_JOBS as s, ADMIN_PAGES as t, SAME_INVOCATION_MS as u };
+export { ADMIN_PAGES, ADMIN_WIDGETS, ALLOWED_HOSTS, CAPABILITIES, CRON_JOBS, CRON_TIMEOUT_MS, HEAVY_JOBS, KV_CRON_OWED, PLUGIN_LABELS, SAME_INVOCATION_MS, STORAGE, TURN_REQUESTS, cookielessAnalytics, createPlugin, cronDispatcher, ensureCron, resetCronTurns };
