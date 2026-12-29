@@ -14,6 +14,7 @@
  *
  * Judgment: the arrow shows the raw direction; better, worse or neutral comes from `LOWER_IS_BETTER` and
  * `NO_JUDGMENT` below. Every other metric is higher-is-better (traffic volume, engagement, revenue, orders).
+ * A change under `TINY_PERCENT` or `TINY_POINTS`, as printed, is neutral: the arrow and the figure, no word or color.
  */
 import { fmt, type Format } from "./geometry.js";
 
@@ -38,6 +39,11 @@ export const LOWER_IS_BETTER: ReadonlySet<string> = new Set([
  * of Satisfaction (how much of the traffic the rates rest on, a coverage figure, not an outcome).
  */
 export const NO_JUDGMENT: ReadonlySet<string> = new Set(["realtime", "measured_rate"]);
+
+/** A relative change under this many percent is neither better nor worse. */
+export const TINY_PERCENT = 1;
+/** The same for a rate (percentage points) and a score (points). A position keeps its judgment: its label is that word. */
+export const TINY_POINTS = 0.5;
 
 /** A count whose previous value is under this is small numbers: the change shows muted. */
 export const SMALL_COUNT = 30;
@@ -134,7 +140,8 @@ export function describeChange(metric: string, current: unknown, previous: unkno
 	const shown = unit === "pp" ? abs * 100 : unit === "points" ? Math.round(abs * 100) : unit === "positions" ? abs : prev === 0 ? abs : (abs / Math.abs(prev)) * 100;
 	const direction = Math.abs(shown) < 0.05 ? "flat" : abs > 0 ? "up" : "down";
 	const lower = opts.lowerIsBetter ?? LOWER_IS_BETTER.has(metric);
-	const judgment = direction === "flat" || NO_JUDGMENT.has(metric) ? "neutral" : (direction === "up") !== lower ? "better" : "worse";
+	const limit = unit === "pp" || unit === "points" ? TINY_POINTS : unit === "positions" || prev === 0 ? 0 : TINY_PERCENT;
+	const judgment = direction === "flat" || NO_JUDGMENT.has(metric) || Number(Math.abs(shown).toFixed(1)) < limit ? "neutral" : (direction === "up") !== lower ? "better" : "worse";
 	const small = unit === "count" ? Math.abs(prev) < SMALL_COUNT : opts.base != null && opts.base < SMALL_BASE;
 	const from = `from ${fmt(prev, f)}`;
 	const why = opts.fullDay ? "today is not over" : small ? "small numbers" : null;

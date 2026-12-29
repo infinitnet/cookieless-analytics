@@ -112,6 +112,21 @@ describe("describeChange", () => {
 		expect(describeChange("bounce_rate", 0.6, 0.2, { format: "percent" }).muted).toBe(false);
 	});
 
+	it("a change under 1% or 0.5 points, as printed, is neither better nor worse; the arrow and the figure stay", () => {
+		const j = (metric: string, cur: number, prev: number, format: "number" | "percent" | "duration" | "points" | "money:EUR") => describeChange(metric, cur, prev, { format, base: 5000 }).judgment;
+		const c = describeChange("ctr", 0.035, 0.034, { format: "percent", base: 5000 });
+		expect(c).toMatchObject({ direction: "up", judgment: "neutral", label: "+0.1 pp", detail: "from 3.4%", muted: false });
+		expect([c.words, changeText(c)]).toEqual(["up 0.1 percentage points", "\u2191 +0.1 pp, from 3.4%"]);
+		// The limits themselves count as a change, on both sides and for lower is better.
+		expect([j("ctr", 0.039, 0.034, "percent"), j("ctr", 0.038, 0.034, "percent"), j("bounce_rate", 0.415, 0.41, "percent"), j("bounce_rate", 0.414, 0.41, "percent")]).toEqual(["better", "neutral", "worse", "neutral"]);
+		expect([j("visitors", 1010, 1000, "number"), j("visitors", 1009, 1000, "number"), j("visitors", 990, 1000, "number"), j("visitors", 991, 1000, "number")]).toEqual(["better", "neutral", "worse", "neutral"]);
+		// 0.96% prints as 1.0% and reads like one.
+		expect([describeChange("visitors", 100_960, 100_000, { format: "number" }).label, j("visitors", 100_960, 100_000, "number")]).toEqual(["+1.0%", "better"]);
+		expect([j("avg_duration", 201, 200, "duration"), j("revenue", 1005, 1000, "money:EUR"), j("revenue", 1020, 1000, "money:EUR")]).toEqual(["neutral", "neutral", "better"]);
+		// One point of the score, a new figure and a position keep their judgment.
+		expect([j("score", 0.21, 0.2, "points"), j("orders", 5, 0, "number"), describeChange("position", 8, 8.2, { format: "decimal" }).label]).toEqual(["better", "better", "0.2 better"]);
+	});
+
 	it("judgment table: lower is better, neutral, and an explicit override", () => {
 		for (const k of ["position", "bounce_rate", "exit_rate", "pct_bad", "pct_short", "pogo_stick_rate", "refunds"]) expect(LOWER_IS_BETTER.has(k)).toBe(true);
 		expect(NO_JUDGMENT.has("realtime")).toBe(true);
@@ -195,7 +210,7 @@ describe("Search Satisfaction score on tiles", () => {
 		const down = describeChange("score", 0.204, 0.205, { format: "points", base: 300 });
 		expect(changeText(down)).toBe("\u2193 -1 point worse, from 21");
 		// The same for a rate: 41.0% against 41.1% is -0.1 pp.
-		expect(changeText(describeChange("engaged_rate", 0.41049, 0.41051, { format: "percent", base: 300 }))).toBe("\u2193 -0.1 pp worse, from 41.1%");
+		expect(changeText(describeChange("engaged_rate", 0.41049, 0.41051, { format: "percent", base: 300 }))).toBe("\u2193 -0.1 pp, from 41.1%");
 		// Two figures that print alike are no change.
 		expect(describeChange("score", 0.2049, 0.1951, { format: "points", base: 300 })).toMatchObject({ label: "No change", detail: "from 20" });
 	});

@@ -3,10 +3,10 @@
  * in any row are left out; the body is one tab stop with arrow keys between its controls (roving tabindex).
  */
 import { Button } from "@cloudflare/kumo";
-import { type KeyboardEvent, useEffect, useId, useMemo, useState } from "react";
+import { type KeyboardEvent, type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Dim } from "../../query/filters.js";
 import { isBool, readPref, recordOf, writePref } from "../prefs.js";
-import { ChangeCell } from "./Change.js";
+import { cellChange, ChangeSlot, slotSize } from "./Change.js";
 import { matchesText, SearchBox } from "./SearchBox.js";
 import { count, fmt, type Format } from "./format.js";
 import { type Caveat, type MenuCheck, Empty, InfoMark, Loading, ROW_MAIN, rowLink } from "./ui.js";
@@ -123,6 +123,26 @@ function SortMark({ dir }: { dir: "asc" | "desc" | null }) {
 /** Alignment by column type: text (the first column is the row's name) reads from the left, numbers line up on the right. */
 const numCell = (c: Column, i: number) => (i > 0 && c.format !== "text" ? "ca-num" : undefined);
 
+/** Under this width (px) a table marks changes in its first numeric column only: short previews and phones. */
+const NARROW = 640;
+
+/** Whether the element is narrower than `NARROW`; false where nothing is laid out (tests). */
+function useNarrow(): [RefObject<HTMLDivElement | null>, boolean] {
+	const ref = useRef<HTMLDivElement | null>(null);
+	const [narrow, setNarrow] = useState(false);
+	useLayoutEffect(() => {
+		const el = ref.current;
+		if (!el) return;
+		const read = () => el.clientWidth > 0 && setNarrow(el.clientWidth < NARROW);
+		read();
+		if (typeof ResizeObserver === "undefined") return;
+		const ro = new ResizeObserver(read);
+		ro.observe(el);
+		return () => ro.disconnect();
+	}, []);
+	return [ref, narrow];
+}
+
 function compare(a: unknown, b: unknown): number {
 	if (typeof a === "number" && typeof b === "number") return a - b;
 	if (a == null) return b == null ? 0 : -1;
@@ -170,8 +190,14 @@ export function DataTable({ label, columns: all, rows, pageSize = 25, truncated,
 		setSort((s) => (s?.key === key ? { key, desc: !s.desc } : { key, desc: true }));
 	};
 	const filterable = (c: Column, v: unknown): v is string => !!(c.dim && onFilter && typeof v === "string" && v !== "" && v !== NOT_SET);
-	// Controls per row: the row itself when it opens something, then each filterable value.
-	const stops = shown.map((r) => (action ? 1 : 0) + columns.filter((c) => filterable(c, r[c.key])).length);
+	// The changes of each column, one per row shown. Two segments stack both values and the difference, so they need no room beside the number.
+	const [box, narrow] = useNarrow();
+	const changes = columns.map((c, i) => (i > 0 ? shown.map((r) => cellChange(c.key, r[c.key], r.previous, c.format ?? "number", fullDay)) : []));
+	const first = changes.findIndex((col) => col.some(Boolean));
+	const marks = changes.map((col, i) => (narrow && !compareNames && i !== first ? [] : col));
+	const sizes = marks.map(slotSize);
+	// Controls per row: the row itself when it opens something, then each filterable value and each change mark.
+	const stops = shown.map((r, ri) => (action ? 1 : 0) + columns.filter((c) => filterable(c, r[c.key])).length + marks.filter((col) => col[ri]).length);
 	const ar = stops[cur[0]] ? cur[0] : stops.findIndex((n) => n > 0);
 	const ac = Math.min(cur[1], (stops[ar] ?? 1) - 1);
 	const stop = (r: number, c: number) => ({ "data-c": c, tabIndex: r === ar && c === ac ? 0 : -1 });
@@ -202,7 +228,7 @@ export function DataTable({ label, columns: all, rows, pageSize = 25, truncated,
 	};
 
 	return (
-		<div className="ca-table">
+		<div className="ca-table" ref={box}>
 			{compareNames && rows.length > 0 && (
 				<p className="ca-compare-names ca-small">
 					Values of {compareNames[0]}, then {compareNames[1]} and the difference.
@@ -257,6 +283,8 @@ export function DataTable({ label, columns: all, rows, pageSize = 25, truncated,
 										const text = fmt(v, c.format);
 										const note = c.note?.(r);
 										const muted = c.quiet?.(r) === true;
+										const change = marks[i]?.[ri] ?? null;
+										const mark = sizes[i] && <ChangeSlot c={change} size={compareNames ? undefined : sizes[i]} stop={change ? stop(ri, n++) : undefined} />;
 										return (
 											<td key={c.key} className={muted ? `${numCell(c, i) ?? ""} ca-muted`.trim() : numCell(c, i)} data-quiet={muted ? "true" : undefined}>
 												{filterable(c, v) ? (
@@ -275,13 +303,14 @@ export function DataTable({ label, columns: all, rows, pageSize = 25, truncated,
 														</span>
 													</>
 												)}
+												{!compareNames && mark}
 												{note ? <div className="ca-cell-note">{note}</div> : null}
 												{compareNames && typeof v === "number" && (
 													<div className="ca-side-b">
 														{compareNames[1]}: {fmt(r.previous?.[c.key] ?? null, c.format)}
 													</div>
 												)}
-												{i > 0 && <ChangeCell metric={c.key} value={v} prev={r.previous} format={c.format ?? "number"} fullDay={fullDay} />}
+												{compareNames && change && mark}
 											</td>
 										);
 									})}

@@ -69,11 +69,11 @@ export const ADMIN_CSS = `@layer components {
 .ca-root :where(textarea):where(:not([class*="kumo"])) { padding: var(--ca-2) var(--ca-3); width: 100%; resize: vertical; }
 .ca-root :where(select, input, textarea):disabled { opacity: .6; cursor: not-allowed; }
 .ca-root :where(input[type=checkbox], input[type=radio]) { accent-color: var(--ca-accent); width: 16px; height: 16px; margin: 0; flex: none; }
-.ca-root :where(button):where(:not([data-kumo-component], .ca-linkbtn, .ca-tab, .ca-seg-btn, .ca-kpi-value, .ca-info-btn, .ca-sort)) {
+.ca-root :where(button):where(:not([data-kumo-component], .ca-linkbtn, .ca-tab, .ca-seg-btn, .ca-kpi-value, .ca-info-btn, .ca-sort, .ca-delta)) {
 	font: inherit; font-size: 13px; font-weight: 500; color: var(--ca-fg); background: var(--ca-surface);
 	border: 1px solid var(--ca-field-border); border-radius: var(--ca-radius); height: 32px; padding: 0 var(--ca-3); cursor: pointer;
 }
-.ca-root :where(button):where(:not([data-kumo-component], .ca-linkbtn, .ca-tab, .ca-seg-btn, .ca-kpi-value, .ca-info-btn, .ca-sort)):hover:not(:disabled) { background: var(--ca-hover); }
+.ca-root :where(button):where(:not([data-kumo-component], .ca-linkbtn, .ca-tab, .ca-seg-btn, .ca-kpi-value, .ca-info-btn, .ca-sort, .ca-delta)):hover:not(:disabled) { background: var(--ca-hover); }
 .ca-root :where(button):disabled { opacity: .55; cursor: not-allowed; }
 
 /* Plain sections, tab panels and forms stack with the spacing scale; inline controls keep their width. */
@@ -271,6 +271,20 @@ export const ADMIN_CSS = `@layer components {
 .ca-sort:hover { color: var(--ca-strong); }
 .ca-cell-note, .ca-side-b { font-size: 11px; color: var(--ca-muted); }
 .ca-root td .ca-delta { margin-left: var(--ca-1); font-size: 11px; white-space: nowrap; }
+/* The slot after a number: hidden text of the column's longest mark makes it equally wide in every row, so the digits align. */
+.ca-change-slot { display: inline-grid; justify-items: start; margin-left: var(--ca-1); font-size: 11px; font-weight: 500; white-space: nowrap; }
+.ca-change-slot[data-size]::after { content: attr(data-size); visibility: hidden; height: 0; padding-right: 2px; }
+/* A table with marks gives the room of the slot back between its columns, so a short preview still shows its last one whole. */
+.ca-root :where(table):has(.ca-change-slot) .ca-num { padding-left: var(--ca-2); }
+@media (max-width: 640px) { .ca-root :where(table):has(.ca-change-slot) td:first-child { min-width: 110px; } }
+/* The mark is a button that looks like text; its 24 px target spills over the line, so rows keep their height. */
+.ca-root td button.ca-delta { font: inherit; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.5; background: none; border: 0; border-radius: 2px; padding: 4px 0; margin: -4px 0; cursor: help; }
+.ca-root td button.ca-delta:is(:hover, :focus-visible) { text-decoration: underline dotted; text-underline-offset: 3px; }
+.ca-root td button.ca-delta:focus-visible { outline-offset: -1px; }
+/* The previous value of a mark, in the top layer: no table box clips it. Placed by script. */
+.ca-change-tip { position: fixed; inset: auto; margin: 0; overflow: visible; gap: 0; font-weight: 400; text-align: left; white-space: normal; pointer-events: auto; }
+/* All sites on a phone: marks on its first figure only, as in every narrow table. */
+@media (max-width: 640px) { .ca-sites-summary td:nth-child(n+3) .ca-change-slot { display: none; } }
 .ca-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ca-2); font-size: 12px; color: var(--ca-muted); }
 .ca-table-foot { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: var(--ca-2); }
 .ca-tile .ca-kpi, .ca-tile .ca-kpi .ca-kpi-btn { border: 0; padding: 0; background: none; box-shadow: none; }

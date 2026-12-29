@@ -1,18 +1,21 @@
 /** The change of a figure against the comparison (`describeChange`): arrow, label, judgment word, detail line. */
-import { createContext, useContext, useEffect, useId } from "react";
+import { createContext, type PointerEvent, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReportResult } from "../../query/reports/index.js";
-import { ARROW } from "../../charts/change.js";
+import { ARROW, SMALL_BASE } from "../../charts/change.js";
 import { noticeText } from "../../charts/caveats.js";
 import { compareRangeText } from "../../charts/geometry.js";
 import { type Change, changeText, describeChange, type Format, rateBase } from "./format.js";
 
+/** `better` or `worse` when the label does not say it already. */
+const wordOf = (c: Change) => (c.kind === "change" && c.unit !== "positions" && c.judgment !== "neutral" ? c.judgment : null);
+
 /**
- * `compact` (table cells, tooltip): arrow and label only, the judgment word for screen readers, nothing for
+ * `compact` (chart tooltip, widget): arrow and label only, the judgment word for screen readers, nothing for
  * no change or a missing side. Otherwise (cards) the word is visible and the detail sits on a second line.
  */
 export function ChangeMark({ c, compact = false }: { c: Change; compact?: boolean }) {
 	if (compact && (c.kind === "none" || c.direction === "flat")) return null;
-	const word = c.kind === "change" && c.unit !== "positions" && c.judgment !== "neutral" && c.judgment !== null ? c.judgment : null;
+	const word = wordOf(c);
 	return (
 		<span className="ca-delta" data-judge={c.muted ? undefined : (c.judgment ?? undefined)} data-muted={c.muted ? "true" : undefined} title={changeText(c)}>
 			<span className="ca-delta-main">
@@ -30,10 +33,132 @@ export function ChangeMark({ c, compact = false }: { c: Change; compact?: boolea
 	);
 }
 
-/** The change cell of a table row: `prev` is the row's `previous` record (absent with no comparison); `fullDay` as in `describeChange`. */
+/** Rates, averages and positions: a table marks them only on a solid base. */
+const QUIET_UNITS: ReadonlySet<string> = new Set(["pp", "points", "positions", "duration", "decimal"]);
+
+/** The change a table cell marks; null without a comparison, for no change, and for a rate or average on small numbers. */
+export function cellChange(metric: string, value: unknown, prev: Record<string, unknown> | null | undefined, format: Format, fullDay?: boolean): Change | null {
+	if (!prev) return null;
+	const base = rateBase(prev);
+	const c = describeChange(metric, value, prev[metric], { format, base, fullDay });
+	if (c.kind === "none" || c.direction === "flat") return null;
+	return QUIET_UNITS.has(c.unit) && base !== undefined && base < SMALL_BASE ? null : c;
+}
+
+/** The text that sizes the slot of a column: the longest label, its sign drawn as the wider plus. Undefined with no mark. */
+export function slotSize(changes: ReadonlyArray<Change | null>): string | undefined {
+	const longest = changes.reduce((a, c) => (c && c.label.length > a.length ? c.label : a), "");
+	return longest ? `${ARROW.up}${longest.replace("-", "+")}` : undefined;
+}
+
+/** Closes the note that is open: one at a time on the page. */
+let closeOpen: (() => void) | null = null;
+/** Rest of the mouse on a mark before its note opens, so moving across a table opens none. */
+const HOVER_MS = 200;
+
+/**
+ * The mark of a table cell: a button named with the whole change (`-13.8% worse, -439, from 3,184`), which shows the
+ * same as a note on focus, tap, or a resting mouse. Escape, a tap elsewhere and leaving it close the note. The note is
+ * in the top layer, since a table box clips and fades what is inside it.
+ */
+function ChangeButton({ c, stop }: { c: Change; stop?: Record<string, number> | undefined }) {
+	const [open, setOpen] = useState(false);
+	const btn = useRef<HTMLButtonElement>(null);
+	const tip = useRef<HTMLSpanElement>(null);
+	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+	useEffect(() => () => clearTimeout(timer.current), []);
+	useLayoutEffect(() => {
+		const [b, t] = [btn.current, tip.current];
+		if (!open || !b || !t) return;
+		const close = () => setOpen(false);
+		closeOpen?.();
+		closeOpen = close;
+		const place = () => {
+			const r = b.getBoundingClientRect();
+			const box = b.closest(".ca-table-scroll")?.getBoundingClientRect();
+			t.style.left = `${Math.max(8, Math.min(r.right - t.offsetWidth, document.documentElement.clientWidth - t.offsetWidth - 8))}px`;
+			// Edge to edge with the mark, so the mouse can move onto it; below when there is no room above.
+			t.style.top = `${r.top - t.offsetHeight < 8 ? r.bottom : r.top - t.offsetHeight}px`;
+			// Scrolled out of its table, the mark takes the note along.
+			t.style.visibility = box && (r.bottom < box.top || r.top > box.bottom || r.right < box.left || r.left > box.right) ? "hidden" : "";
+		};
+		const outside = (e: Event) => !b.contains(e.target as Node) && !t.contains(e.target as Node) && close();
+		const escape = (e: KeyboardEvent) => e.key === "Escape" && close();
+		t.showPopover?.();
+		place();
+		window.addEventListener("scroll", place, true);
+		window.addEventListener("resize", place);
+		document.addEventListener("pointerdown", outside);
+		document.addEventListener("keydown", escape);
+		return () => {
+			if (closeOpen === close) closeOpen = null;
+			window.removeEventListener("scroll", place, true);
+			window.removeEventListener("resize", place);
+			document.removeEventListener("pointerdown", outside);
+			document.removeEventListener("keydown", escape);
+			t.hidePopover?.();
+		};
+	}, [open]);
+	const leave = (e: PointerEvent) => {
+		clearTimeout(timer.current);
+		// React names the window here when the mouse leaves for something outside the app.
+		const to = e.relatedTarget instanceof Node ? e.relatedTarget : null;
+		// While the mark has focus the note stays, as it does for the keyboard.
+		if (e.pointerType === "mouse" && !btn.current?.contains(to) && !tip.current?.contains(to) && document.activeElement !== btn.current) setOpen(false);
+	};
+	const word = wordOf(c);
+	return (
+		<>
+			<button
+				ref={btn}
+				type="button"
+				className="ca-delta"
+				data-judge={c.muted ? undefined : (c.judgment ?? undefined)}
+				data-muted={c.muted ? "true" : undefined}
+				{...stop}
+				onFocus={() => setOpen(true)}
+				onBlur={() => setOpen(false)}
+				onClick={() => setOpen(true)}
+				onPointerEnter={(e) => {
+					if (e.pointerType !== "mouse") return;
+					clearTimeout(timer.current);
+					timer.current = setTimeout(() => setOpen(true), HOVER_MS);
+				}}
+				onPointerLeave={leave}
+			>
+				{c.direction && (
+					<span className="ca-delta-arrow" aria-hidden="true">
+						{ARROW[c.direction]}
+					</span>
+				)}
+				{`${c.label}${word ? " " : ""}`}
+				<span className="ca-sr-only">{`${word ?? ""}${c.detail ? `, ${c.detail}` : ""}${c.why ? ` (${c.why})` : ""}`}</span>
+			</button>
+			{open && (
+				<span ref={tip} popover="manual" className="ca-tip ca-change-tip" aria-hidden="true" onPointerLeave={leave}>
+					<span className="ca-tip-head">{changeText(c, true)}</span>
+					{c.detail && <span>{c.detail}</span>}
+				</span>
+			)}
+		</>
+	);
+}
+
+/**
+ * The place of a mark after the number of a table cell. With `size` it is as wide as that text in every row, with or
+ * without a mark, so the digits of the column align.
+ */
+export function ChangeSlot({ c, size, stop }: { c: Change | null; size?: string | undefined; stop?: Record<string, number> | undefined }) {
+	return (
+		<span className="ca-change-slot" data-size={size}>
+			{c && <ChangeButton c={c} stop={stop} />}
+		</span>
+	);
+}
+
+/** The change cell of a plain table: `prev` is the row's `previous` record (absent with no comparison); `fullDay` as in `describeChange`. */
 export function ChangeCell({ metric, value, prev, format, fullDay }: { metric: string; value: unknown; prev: Record<string, unknown> | null | undefined; format: Format; fullDay?: boolean | undefined }) {
-	if (prev === undefined || typeof value !== "number") return null;
-	return <ChangeMark c={describeChange(metric, value, prev?.[metric], { format, base: rateBase(prev), fullDay })} compact />;
+	return prev === undefined ? null : <ChangeSlot c={cellChange(metric, value, prev, format, fullDay)} size={`${ARROW.up}+000.0%`} />;
 }
 
 type Compared = Pick<ReportResult, "compare" | "compareRange" | "compareSegment"> & { notices?: readonly string[] };

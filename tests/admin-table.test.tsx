@@ -126,7 +126,7 @@ describe("DataTable", () => {
 	it("formats values and shows compare deltas with the right tone", () => {
 		const { container } = render(<DataTable label="Pages" columns={columns} rows={rows} />);
 		const first = container.querySelector("tbody tr") as HTMLElement;
-		expect(first.textContent).toBe("/a5\u2191+1 better50.0%\u2193-10.0 pp better");
+		expect(first.textContent).toBe("/a5\u2191+1 better, from 4 (small numbers)50.0%\u2193-10.0 pp better, from 60.0%");
 		const deltas = [...first.querySelectorAll(".ca-delta")] as HTMLElement[];
 		// 4 visitors before is small numbers: muted, no color, the plain difference instead of a percent; a lower bounce rate is good, in percentage points.
 		expect(deltas.map((d) => d.getAttribute("data-judge"))).toEqual([null, "better"]);
@@ -155,7 +155,137 @@ describe("DataTable", () => {
 		const { container } = render(<DataTable label="Pages" columns={columns} rows={rows} fullDay />);
 		const deltas = [...container.querySelectorAll(".ca-delta")];
 		expect(deltas.map((d) => [d.getAttribute("data-muted"), d.getAttribute("data-judge")])).toEqual([["true", null], ["true", null]]);
-		expect(deltas[1]?.getAttribute("title")).toContain("(today is not over)");
+		expect(deltas[1]?.textContent).toContain("(today is not over)");
+	});
+
+	describe("change marks", () => {
+		const cols: Column[] = [
+			{ key: "key", label: "Page", format: "text" },
+			{ key: "visitors", label: "Visitors" },
+			{ key: "pageviews", label: "Pageviews" },
+			{ key: "bounce_rate", label: "Bounce rate", format: "percent" },
+		];
+		const data: TableRow[] = [
+			{ key: "/a", visitors: 120, pageviews: 300, bounce_rate: 0.5, previous: { visitors: 100, pageviews: 200, bounce_rate: 0.4, sessions: 99 } },
+			{ key: "/b", visitors: 80, pageviews: 100, bounce_rate: 0.5, previous: { visitors: 100, pageviews: 100, bounce_rate: 0.4, sessions: 100 } },
+			{ key: "/c", visitors: 7, pageviews: 9, bounce_rate: 0.1, previous: null },
+			{ key: "/d", visitors: null, pageviews: 9, bounce_rate: 0.1, previous: { visitors: 100, pageviews: 9 } },
+		];
+		const col = (c: HTMLElement, i: number) => [...c.querySelectorAll<HTMLElement>(`tbody td:nth-child(${i})`)];
+		const slots = (c: HTMLElement, i: number) => col(c, i).map((td) => td.querySelector(".ca-change-slot"));
+		const marked = (c: HTMLElement) => [2, 3, 4].map((i) => col(c, i).filter((td) => td.querySelector(".ca-delta")).length);
+		const tip = (c: HTMLElement) => c.querySelector(".ca-change-tip");
+		/** Lays every box out `width` px wide. */
+		const wide = (width: number) => vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
+		afterEach(() => {
+			vi.restoreAllMocks();
+			vi.useRealTimers();
+		});
+
+		it("every row of a marked column carries a slot of one size, so the digits align; no comparison, no slot", () => {
+			const { container } = render(<DataTable label="Pages" columns={cols} rows={data} />);
+			// The longest label sizes the slot, a minus sign counted as the wider plus.
+			expect(slots(container, 2).map((s) => s?.getAttribute("data-size"))).toEqual(Array(4).fill("\u2191+20.0%"));
+			expect(slots(container, 3).map((s) => s?.getAttribute("data-size"))).toEqual(Array(4).fill("\u2191+50.0%"));
+			// No row before, no figure now, no change: an empty slot.
+			expect(slots(container, 2).map((s) => s?.childElementCount)).toEqual([1, 1, 0, 0]);
+			expect(slots(container, 3).map((s) => s?.childElementCount)).toEqual([1, 0, 0, 0]);
+			cleanup();
+			const plain = render(<DataTable label="Pages" columns={cols} rows={data.map((r) => ({ ...r, previous: undefined }) as unknown as TableRow)} />);
+			expect(plain.container.querySelector(".ca-change-slot")).toBeNull();
+		});
+
+		it("the slot follows the number, before a note line", () => {
+			const { container } = render(<DataTable label="Pages" columns={cols.map((c) => (c.key === "visitors" ? { ...c, note: () => "low sample" } : c))} rows={data} />);
+			expect([...(col(container, 2)[0]?.children ?? [])].map((e) => e.className)).toEqual(["ca-change-slot", "ca-cell-note"]);
+		});
+
+		it("a rate, average or position is marked only on at least 100 previous sessions", () => {
+			const { container } = render(<DataTable label="Pages" columns={cols} rows={data} />);
+			expect(slots(container, 4).map((s) => s?.childElementCount)).toEqual([0, 1, 0, 0]);
+		});
+
+		it("a table under 640 px marks its first numeric column only, a wider one every column", () => {
+			wide(639);
+			const narrow = render(<DataTable label="Pages" columns={cols} rows={data} />).container;
+			expect(marked(narrow)).toEqual([2, 0, 0]);
+			expect(slots(narrow, 3)).toEqual([null, null, null, null]);
+			cleanup();
+			wide(640);
+			expect(marked(render(<DataTable label="Pages" columns={cols} rows={data} />).container)).toEqual([2, 1, 1]);
+		});
+
+		it("two segments keep both values and the difference on lines of their own, without a slot", () => {
+			wide(300);
+			const { container } = render(<DataTable label="Pages" columns={cols} rows={data} compareNames={["Direct", "Organic"]} />);
+			expect(container.querySelector("[data-size]")).toBeNull();
+			expect(marked(container)).toEqual([2, 1, 1]);
+		});
+
+		it("the previous value is in the name of the mark, and visible on focus and on tap", () => {
+			const { container, getByRole } = render(<DataTable label="Pages" columns={cols} rows={data} />);
+			const a = getByRole("button", { name: "+20.0% better, +20, from 100" });
+			const b = getByRole("button", { name: "-20.0% worse, -20, from 100" });
+			expect(a.hasAttribute("title")).toBe(false);
+			expect(tip(container)).toBeNull();
+			act(() => a.focus());
+			expect(tip(container)?.textContent).toBe("\u2191 +20.0% better+20, from 100");
+			// Assistive technology has the same words in the name.
+			expect(tip(container)?.getAttribute("aria-hidden")).toBe("true");
+			fireEvent.keyDown(a, { key: "Escape" });
+			expect(tip(container)).toBeNull();
+			// A tap: no hover, and on iOS no focus either. A second tap keeps it.
+			fireEvent.click(b);
+			fireEvent.click(b);
+			expect(container.querySelectorAll(".ca-change-tip")).toHaveLength(1);
+			expect(tip(container)?.textContent).toContain("-20, from 100");
+			fireEvent.pointerDown(document.body);
+			expect(tip(container)).toBeNull();
+		});
+
+		it("the mouse opens it after a moment and may move onto it; opening one closes the other", () => {
+			vi.useFakeTimers();
+			const { container, getByRole } = render(<DataTable label="Pages" columns={cols} rows={data} />);
+			const a = getByRole("button", { name: /^\+20\.0%/ });
+			const mouse = (type: string, el: Element, other: Element) => fireEvent(el, Object.assign(new MouseEvent(type, { bubbles: true, relatedTarget: other }), { pointerType: "mouse" }));
+			const wait = () => act(() => void vi.advanceTimersByTime(300));
+			mouse("pointerover", a, document.body);
+			expect(tip(container)).toBeNull();
+			wait();
+			mouse("pointerout", a, tip(container) as Element);
+			expect(tip(container)).not.toBeNull();
+			mouse("pointerout", tip(container) as Element, document.body);
+			expect(tip(container)).toBeNull();
+			// Only passing over: nothing opens.
+			mouse("pointerover", a, document.body);
+			mouse("pointerout", a, document.body);
+			wait();
+			expect(tip(container)).toBeNull();
+			act(() => a.focus());
+			mouse("pointerover", getByRole("button", { name: /^-20\.0%/ }), document.body);
+			wait();
+			expect(container.querySelectorAll(".ca-change-tip")).toHaveLength(1);
+			expect(tip(container)?.textContent).toContain("-20.0%");
+		});
+
+		it("marks join the one tab stop of the body and never open the row", () => {
+			const open = vi.fn();
+			const { container, getByRole } = render(<DataTable label="Pages" columns={cols} rows={data} action={{ label: "Queries", onClick: open }} />);
+			const tbody = container.querySelector("tbody") as HTMLElement;
+			const mark = getByRole("button", { name: /^\+20\.0%/ });
+			expect(tbody.querySelectorAll("[tabindex='0']")).toHaveLength(1);
+			const row = tbody.querySelector("tr") as HTMLElement;
+			act(() => row.focus());
+			fireEvent.keyDown(row, { key: "ArrowRight" });
+			expect(document.activeElement).toBe(mark);
+			expect([...tbody.querySelectorAll("[tabindex='0']")]).toEqual([mark]);
+			fireEvent.keyDown(mark, { key: "Enter" });
+			fireEvent.click(mark);
+			expect(open).not.toHaveBeenCalled();
+			fireEvent.keyDown(mark, { key: "ArrowDown" });
+			expect(document.activeElement?.textContent).toContain("-20.0%");
+			expect(container.querySelectorAll(".ca-change-tip")).toHaveLength(1);
+		});
 	});
 
 	it("pages through rows and notes truncation", () => {
@@ -235,8 +365,9 @@ describe("DataTable", () => {
 
 	it("puts the value buttons out of the tab order but one when rows have no action", () => {
 		const { container } = render(<DataTable label="Pages" columns={columns} rows={rows} onFilter={vi.fn()} />);
-		const buttons = [...container.querySelectorAll<HTMLElement>("tbody button")];
+		const buttons = [...container.querySelectorAll<HTMLElement>("tbody .ca-cell-filter")];
 		expect(buttons.map((b) => b.tabIndex)).toEqual([0, -1, -1]);
+		expect(container.querySelectorAll("tbody [tabindex='0']")).toHaveLength(1);
 		act(() => buttons[0]?.focus());
 		fireEvent.keyDown(buttons[0] as HTMLElement, { key: "ArrowDown" });
 		expect(document.activeElement).toBe(buttons[1]);

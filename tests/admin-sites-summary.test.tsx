@@ -109,6 +109,8 @@ describe("All sites", () => {
 		expect(shop.textContent).toContain("+50.0%");
 		// The shared change cell: its own element with the judgment, not gray text glued to the figure.
 		expect(shop.querySelector("td .ca-delta")?.getAttribute("data-judge")).toBe("better");
+		// The figures of every row and of the total keep a slot for the mark, so the digits align.
+		expect([...container.querySelectorAll("tbody td:nth-child(2), tfoot td:nth-child(2)")].map((td) => td.querySelector(".ca-change-slot")?.getAttribute("data-size"))).toEqual(Array(4).fill("\u2191+000.0%"));
 		const total = container.querySelector("tfoot tr") as HTMLElement;
 		expect(total.textContent).toContain("700");
 		expect(total.textContent).toContain("+20.0%");

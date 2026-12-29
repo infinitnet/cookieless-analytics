@@ -81,6 +81,15 @@ describe("stylesheet", () => {
 		for (const f of sources("src/admin/pages")) expect(readFileSync(join("src/admin/pages", f), "utf8"), f).not.toMatch(/className="ca-row-end">\s*<label>\s*\w/);
 	});
 
+	it("a change mark in a table: a slot sized by hidden text, a 24 px target without a button look, a note above every box", () => {
+		expect(ADMIN_CSS).toMatch(/\.ca-change-slot\[data-size\]::after \{ content: attr\(data-size\); visibility: hidden; height: 0;/);
+		// 11 px text at line height 1.5 with 4 px above and below: 24.5 px.
+		expect(ADMIN_CSS).toMatch(/\.ca-root td button\.ca-delta \{[^}]*line-height: 1\.5;[^}]*padding: 4px 0; margin: -4px 0;/);
+		// Both shared button rules leave the mark alone.
+		expect(ADMIN_CSS.match(/:where\(:not\(\[data-kumo-component\][^)]*\.ca-delta\)\)/g)).toHaveLength(2);
+		expect(ADMIN_CSS).toMatch(/\.ca-change-tip \{ position: fixed; inset: auto; margin: 0;[^}]*pointer-events: auto;/);
+	});
+
 	it("a table row with action buttons centers every cell, so its text sits level with the buttons", () => {
 		expect(ADMIN_CSS).toContain(".ca-root :where(table) tr:has(> td > .ca-row-actions, > td:last-child > button) > :where(td, th) { vertical-align: middle; }");
 	});
