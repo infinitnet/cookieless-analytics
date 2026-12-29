@@ -1,19 +1,23 @@
 /** All-sites summary: one table over every site, shown on the Overview when the switcher reads "All sites". */
 import { useEffect, useState } from "react";
+import type { CompareRange } from "../../query/reports/compare.js";
 import type { RevenueEntry } from "../../query/reports/sites-summary.js";
 import type { SummaryRow } from "../../routes/sites.js";
 import { call } from "../api.js";
-import { ChangeCell } from "../components/Change.js";
-import { fmt, type Format } from "../components/format.js";
+import { ChangeCell, useCompareUsed } from "../components/Change.js";
+import { fmt, type Format, isFullDay } from "../components/format.js";
 import type { View } from "../components/Header.js";
+import { ReportNotices } from "../components/ReportNotices.js";
 import { InfoMark, Notice, Loading, ROW_MAIN, rowLink } from "../components/ui.js";
 import { PANEL_DEFINITIONS } from "../../charts/definitions.js";
 
 export interface SummaryResult {
 	from: string;
 	to: string;
-	compareRange: { from: string; to: string } | null;
+	compareRange: CompareRange | null;
 	watermark: string | null;
+	/** What the comparison leaves out (`compare_unavailable:<reason>`, `compare_new_sites`, `compare_full_day`). */
+	notices?: string[];
 	rows: SummaryRow[];
 	totals: { sessions: number; pageviews: number; visitors: null; revenue: RevenueEntry[]; previous?: Record<string, unknown> | null };
 }
@@ -40,8 +44,8 @@ function Revenue({ list }: { list: readonly RevenueEntry[] }) {
 export function SitesSummary({ state, update }: Pick<View, "state" | "update">) {
 	const [res, setRes] = useState<SummaryResult | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	// Period comparisons only: a segment does not exist across sites.
-	const compare = state.compare === "previous" || state.compare === "year" ? state.compare : "none";
+	// A table, so it compares while "Changes in tables" is on. Period comparisons only: a segment does not exist across sites.
+	const compare = state.tables !== false && (state.compare === "previous" || state.compare === "year") ? state.compare : "none";
 	useEffect(() => {
 		let live = true;
 		setError(null);
@@ -53,14 +57,18 @@ export function SitesSummary({ state, update }: Pick<View, "state" | "update">) 
 			live = false;
 		};
 	}, [state.from, state.to, compare]);
+	useCompareUsed(res);
 	if (error) return <Notice tone="error">{error}</Notice>;
 	if (!res) return <Loading />;
+	const fullDay = isFullDay(res.notices);
+	const used = res.compareRange;
 	return (
 		<section className="ca-sites-summary ca-table ca-panel" aria-label="All sites">
 			<h3>
 				All sites
 				<InfoMark text={PANEL_DEFINITIONS.sites_summary} />
 			</h3>
+			<ReportNotices notices={res.notices ?? []} />
 			<div className="ca-table-scroll">
 			<table className="ca-grid">
 				<thead>
@@ -90,7 +98,7 @@ export function SitesSummary({ state, update }: Pick<View, "state" | "update">) 
 							{COLUMNS.map(([k, , f]) => (
 								<td key={k} className="ca-num">
 									{fmt(r[k], f)}
-									<ChangeCell metric={k} value={r[k]} prev={r.previous} format={f} />
+									<ChangeCell metric={k} value={r[k]} prev={r.previous} format={f} fullDay={fullDay} />
 								</td>
 							))}
 							<td className="ca-num">
@@ -106,11 +114,11 @@ export function SitesSummary({ state, update }: Pick<View, "state" | "update">) 
 						</th>
 						<td className="ca-num">
 							{fmt(res.totals.sessions)}
-							<ChangeCell metric="sessions" value={res.totals.sessions} prev={res.totals.previous} format="number" />
+							<ChangeCell metric="sessions" value={res.totals.sessions} prev={res.totals.previous} format="number" fullDay={fullDay} />
 						</td>
 						<td className="ca-num">
 							{fmt(res.totals.pageviews)}
-							<ChangeCell metric="pageviews" value={res.totals.pageviews} prev={res.totals.previous} format="number" />
+							<ChangeCell metric="pageviews" value={res.totals.pageviews} prev={res.totals.previous} format="number" fullDay={fullDay} />
 						</td>
 						<td className="ca-num" title="A visitor of two sites is two visitors; cross-site uniques are never counted.">
 							not summed
@@ -125,7 +133,7 @@ export function SitesSummary({ state, update }: Pick<View, "state" | "update">) 
 			</div>
 			<p className="ca-watermark ca-small">
 				{res.watermark ? `Daily summaries, complete up to ${res.watermark}.` : "Daily summaries; the first one is not stored yet."}
-				{res.compareRange && ` Compared with ${res.compareRange.from} to ${res.compareRange.to}.`}
+				{used && ` Compared with ${used.from} to ${used.to}${used.until ? `, until ${used.until}` : ""}.`}
 			</p>
 		</section>
 	);

@@ -947,6 +947,35 @@ describe("segment comparison on views that never compare", () => {
 	});
 });
 
+describe("a fresh view compares cards and charts, not lists", () => {
+	const fresh = (path: string) => {
+		window.sessionStorage.clear();
+		window.history.replaceState(null, "", `/_emdash/admin/plugins/x/${path}`);
+	};
+	const sent = (pick: (b: ReturnType<typeof queries>[number]) => boolean) => [...new Set(queries().filter(pick).map((b) => b.query.compare))];
+
+	it("Search Satisfaction: totals and trend compare; the ranked lists and the breakdown wait for the switch", async () => {
+		fresh("satisfaction");
+		const { getByLabelText } = render(<Satisfaction />);
+		await waitFor(() => expect(queries().filter((b) => b.report === "satisfaction").length).toBeGreaterThanOrEqual(4));
+		const list = (b: { report: string; limit?: number }) => b.report === "satisfaction" && b.limit !== 1;
+		expect(sent((b) => b.report === "satisfaction_series" || (b.report === "satisfaction" && !list(b)))).toEqual(["previous"]);
+		expect(sent(list)).toEqual(["none"]);
+		calls = [];
+		fireEvent.click(getByLabelText("Changes in tables"));
+		await waitFor(() => expect(queries().filter(list)).toHaveLength(3));
+		expect(queries().every((b) => list(b) && b.query.compare === "previous")).toBe(true);
+	});
+
+	it("Pages: the question whether the site has revenue is never compared, also with changes in tables", async () => {
+		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/pages?from=2026-03-01&to=2026-03-07&cmp=previous");
+		render(<Pages />);
+		await waitFor(() => expect(queries().some((b) => b.report === "pages")).toBe(true));
+		expect(sent((b) => b.report === "pages" || b.report === "timeseries")).toEqual(["previous"]);
+		expect(sent((b) => b.report === "revenue")).toEqual(["none"]);
+	});
+});
+
 describe("page trend cards on an hourly range", () => {
 	it("Visitors reads one overview request on a range of up to 2 days, and none on a longer range", async () => {
 		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/pages?from=2026-03-01&to=2026-03-01");

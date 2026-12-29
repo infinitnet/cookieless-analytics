@@ -52,9 +52,12 @@ const SUMMARY = {
 	},
 };
 const ok = (data: unknown) => new Response(JSON.stringify({ success: true, data }), { status: 200, headers: { "content-type": "application/json" } });
+/** What the summary answers besides `SUMMARY`. */
+let more: Record<string, unknown> = {};
 
 beforeEach(() => {
 	calls = [];
+	more = {};
 	vi.stubGlobal(
 		"fetch",
 		vi.fn(async (url: string, init: RequestInit) => {
@@ -62,7 +65,7 @@ beforeEach(() => {
 			const body = JSON.parse(String(init.body ?? "{}")) as Body;
 			calls.push({ route, body });
 			if (route === "sites/list") return ok({ sites: SITES });
-			if (route === "sites/summary") return ok(SUMMARY);
+			if (route === "sites/summary") return ok({ ...SUMMARY, ...more });
 			if (route.endsWith("/list")) return ok({ items: [] });
 			if (route === "search/status") return ok({ sources: [] });
 			return ok({ report: body.report, range: body.query, compare: "none", compareRange: null, notices: [], data: { rows: [], totals: {}, series: [] } });
@@ -116,11 +119,43 @@ describe("All sites", () => {
 		await waitFor(() => expect(calls.some((c) => c.route === "data/query" && c.body.query?.site === "blog")).toBe(true));
 	});
 
+	it("a fresh view asks for the table without comparison; the switch Changes in tables adds it", async () => {
+		window.sessionStorage.clear();
+		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/?site=all");
+		const { findByText, getByLabelText } = render(<Overview />);
+		await findByText("not summed");
+		const sent = () => calls.filter((c) => c.route === "sites/summary").map((c) => c.body.compare);
+		expect(sent()).toEqual(["none"]);
+		fireEvent.click(getByLabelText("Changes in tables"));
+		await waitFor(() => expect(sent()).toEqual(["none", "previous"]));
+	});
+
+	it("shows the notices of the comparison, the time it is cut at, and the same range in the header", async () => {
+		more = { notices: ["compare_new_sites"], compareRange: { from: "2026-02-22", to: "2026-02-28", until: "12:00" } };
+		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/?from=2026-03-01&to=2026-03-07&cmp=previous&site=all");
+		const { findByText, container } = render(<Overview />);
+		await findByText("Some sites have no complete earlier period yet: they and the totals show no change.");
+		expect(container.querySelector(".ca-watermark")?.textContent).toContain("Compared with 2026-02-22 to 2026-02-28, until 12:00.");
+		await waitFor(() => expect(container.querySelector(".ca-header")?.textContent).toContain("vs 2026-02-22 to 2026-02-28, until 12:00"));
+		expect(container.querySelector("tbody .ca-delta")?.getAttribute("data-judge")).toBe("better");
+	});
+
+	it("compare_full_day mutes every change of the table", async () => {
+		more = { notices: ["compare_full_day"] };
+		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/?from=2026-03-01&to=2026-03-07&cmp=previous&site=all");
+		const { findByText, container } = render(<Overview />);
+		await findByText(/^Today is not over, but the last day/);
+		const marks = [...container.querySelectorAll("table .ca-delta")];
+		expect(marks.length).toBeGreaterThan(3);
+		expect(marks.every((m) => m.getAttribute("data-muted") === "true")).toBe(true);
+	});
+
 	it("shows the local site with a banner offering the choice on every other page", async () => {
-		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/pages?from=2026-03-01&to=2026-03-07&site=all");
+		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/pages?from=2026-03-01&to=2026-03-07&cmp=previous&ct=0&site=all");
 		const { findByText, getByRole } = render(<Pages />);
 		await findByText(/All sites is a table on the Overview page; this page shows This site\./);
-		expect(getByRole("link", { name: "Open the All sites table" }).getAttribute("href")).toContain("?site=all&from=2026-03-01&to=2026-03-07");
+		// The link keeps the comparison: a range without one would mean "No comparison".
+		expect(getByRole("link", { name: "Open the All sites table" }).getAttribute("href")).toMatch(/\?site=all&from=2026-03-01&to=2026-03-07&cmp=previous&ct=0$/);
 		await waitFor(() => expect(calls.some((c) => c.route === "data/query")).toBe(true));
 		// The local site is the id "main": its id travels in the query, never "all".
 		expect(calls.filter((c) => c.route === "data/query").every((c) => c.body.query?.site !== "all")).toBe(true);

@@ -209,11 +209,12 @@ export interface MenuCheck {
 /**
  * Kebab button with a small action menu (Kumo `DropdownMenu`, Base UI menu): `aria-haspopup="menu"` and
  * `aria-expanded` on the button, `menu` and `menuitem` roles, arrow keys, Escape, outside click and focus return.
- * `checks` follow under a "Columns" label and keep the menu open. A menu of one action is that action as a button.
+ * `toggle` (one switch of the table) and `checks` under a "Columns" label follow and keep the menu open. A menu of one
+ * action is that action as a button.
  */
-export function KebabMenu({ label, items, checks = [] }: { label: string; items: ReadonlyArray<{ label: string; onSelect: () => void }>; checks?: readonly MenuCheck[] }) {
+export function KebabMenu({ label, items, toggle, checks = [] }: { label: string; items: ReadonlyArray<{ label: string; onSelect: () => void }>; toggle?: MenuCheck | undefined; checks?: readonly MenuCheck[] }) {
 	const [only] = items;
-	if (only && items.length === 1 && !checks.length)
+	if (only && items.length === 1 && !toggle && !checks.length)
 		return (
 			<Button variant="ghost" size="sm" className="ca-kebab" onClick={only.onSelect}>
 				{only.label}
@@ -230,6 +231,14 @@ export function KebabMenu({ label, items, checks = [] }: { label: string; items:
 						{it.label}
 					</DropdownMenu.Item>
 				))}
+				{toggle && (
+					<>
+						{items.length > 0 && <DropdownMenu.Separator />}
+						<DropdownMenu.CheckboxItem checked={toggle.checked} disabled={toggle.disabled ?? false} onCheckedChange={toggle.onChange}>
+							{toggle.label}
+						</DropdownMenu.CheckboxItem>
+					</>
+				)}
 				{checks.length > 0 && (
 					<>
 						{items.length > 0 && <DropdownMenu.Separator />}

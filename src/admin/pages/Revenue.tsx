@@ -9,7 +9,7 @@ import { type ReportState, useReport } from "../api.js";
 import { type Column, DataTable, type TableRow } from "../components/DataTable.js";
 import { addIs } from "../components/FilterBar.js";
 import { Shell, toPlainQuery, type View } from "../components/Header.js";
-import { type Format } from "../components/format.js";
+import { type Format, isFullDay } from "../components/format.js";
 import { KpiCard } from "../components/KpiCard.js";
 import { type MetricDef, MetricChart } from "../components/MetricChart.js";
 import { ErrorScope, ReportError } from "../components/ReportNotices.js";
@@ -61,7 +61,7 @@ export function RevenueKpis({ res, metrics = REVENUE_KPIS.map((k) => k[0]) }: { 
 			{/* No compare note: the Overview prints it once above its cards, for the same range. */}
 			<section className="ca-kpis" aria-label={`Revenue in ${code}`}>
 				{REVENUE_KPIS.filter(([k]) => shown.includes(k)).map(([k, label, money]) => (
-					<KpiCard key={k} metric={k} label={money ? `${label} (${code})` : label} format={(money ? `money:${code}` : "number") as Format} value={figure(d?.totals?.[k])} compare={previous} />
+					<KpiCard key={k} metric={k} label={money ? `${label} (${code})` : label} format={(money ? `money:${code}` : "number") as Format} value={figure(d?.totals?.[k])} compare={previous} fullDay={isFullDay(res.data?.notices)} />
 				))}
 			</section>
 			{refunds && <Notice label="Refunds">{REFUNDS_NOTE}</Notice>}
@@ -230,8 +230,7 @@ export function RevenueBody({ view }: { view: View }) {
 				defaults={["revenue"]}
 				report="revenue_series"
 				params={state.cur ? { currency: state.cur } : undefined}
-				totals={d.totals}
-				compareTotals={d.compareTotals as Record<string, unknown> | null | undefined}
+				cards={res.data}
 				title={`Revenue in ${code}`}
 			/>
 			{refunds && <Notice label="Refunds">{REFUNDS_NOTE}</Notice>}

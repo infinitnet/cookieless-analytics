@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeText, describeChange, LOWER_IS_BETTER, MISSING_NOTE, NO_JUDGMENT, rateBase, SMALL_NOTE } from "../src/charts/change.js";
+import { changeText, describeChange, FULL_DAY_NOTE, isFullDay, LOWER_IS_BETTER, MISSING_NOTE, NO_JUDGMENT, rateBase, SMALL_NOTE } from "../src/charts/change.js";
 import { metricFormat } from "../src/dashboards/schema.js";
 import { LOW_SAMPLE_COMPARE, LOW_SAMPLE_WINDOW, lineAxes, lowSampleRow, metricLabel, scoreNote, tableColumnKeys, tileChange, tileData } from "../src/dashboards/tiles.js";
 import { fmt } from "../src/charts/geometry.js";
@@ -84,6 +84,17 @@ describe("describeChange", () => {
 		}
 		expect(describeChange("clicks", 10, null, { format: "number", reason: "Bing is not connected." }).note).toBe("Bing is not connected.");
 		expect(changeText(describeChange("clicks", 10, null, { format: "number" }), true)).toBe("No comparison");
+	});
+
+	it("a whole day against today so far mutes the change and says so, before small numbers; no change stays plain", () => {
+		const c = describeChange("visitors", 100, 200, { format: "number", fullDay: true });
+		expect(c).toMatchObject({ label: "-50.0%", muted: true, why: "today is not over", note: FULL_DAY_NOTE, judgment: "worse" });
+		expect(c.words).toBe("down 50.0 percent, worse, today is not over");
+		expect(changeText(c, true)).toBe("\u2193 -50.0% worse (today is not over)");
+		expect(describeChange("visitors", 5, 10, { format: "number", fullDay: true })).toMatchObject({ label: "-5", muted: true, why: "today is not over" });
+		expect(describeChange("bounce_rate", 0.4, 0.5, { format: "percent", base: 500, fullDay: true })).toMatchObject({ label: "-10.0 pp", muted: true });
+		expect(describeChange("visitors", 200, 200, { format: "number", fullDay: true })).toMatchObject({ label: "No change", muted: false, why: null });
+		expect([isFullDay(["summary", "compare_full_day"]), isFullDay(["summary"]), isFullDay(undefined)]).toEqual([true, false, false]);
 	});
 
 	it("small numbers: a count under 30 before, or a rate on under 100 sessions, is muted and shows the plain difference", () => {

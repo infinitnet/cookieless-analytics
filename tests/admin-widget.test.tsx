@@ -10,12 +10,14 @@ import { metricDefinition } from "../src/charts/definitions.js";
 type Body = { report: string; query: Record<string, unknown>; limit?: number };
 let calls: Body[] = [];
 let fail = false;
+let notices: string[] = [];
 let prevTotals: Record<string, unknown> | null = { visitors: 8, pageviews: 40 };
 const ok = (data: unknown) => new Response(JSON.stringify({ success: true, data }), { status: 200, headers: { "content-type": "application/json" } });
 
 beforeEach(() => {
 	calls = [];
 	fail = false;
+	notices = [];
 	prevTotals = { visitors: 8, pageviews: 40 };
 	vi.stubGlobal(
 		"fetch",
@@ -24,7 +26,7 @@ beforeEach(() => {
 			const body = JSON.parse(String(init.body)) as Body;
 			calls.push(body);
 			if (fail) return new Response(JSON.stringify({ error: { code: "x", message: "Query failed." } }), { status: 500 });
-			if (body.report === "overview") return ok({ data: { totals: { visitors: 12, pageviews: 30 }, compareTotals: prevTotals, realtime: 2 }, notices: [] });
+			if (body.report === "overview") return ok({ data: { totals: { visitors: 12, pageviews: 30 }, compareTotals: prevTotals, realtime: 2 }, notices });
 			return ok({ data: { rows: [{ key: "/hello", pageviews: 9 }] }, notices: [] });
 		}),
 	);
@@ -44,18 +46,18 @@ describe("TodayWidget", () => {
 		expect(container.querySelector(".ca-delta")).toBeNull();
 	});
 
-	it("cf13: compares today with all of yesterday in the site timezone and shows realtime and the top page", async () => {
+	it("compares today with yesterday until now in the site timezone and shows realtime and the top page", async () => {
 		const { container, findByText } = render(<TodayWidget />);
 		expect(await findByText("Top page today: /hello (9)")).toBeTruthy();
 		await waitFor(() => expect(container.querySelector('[data-metric="visitors"]')?.textContent).toContain("12"));
-		expect(container.querySelector('[data-metric="visitors"]')?.textContent).toContain("\u2191+4 better vs all of yesterday");
+		expect(container.querySelector('[data-metric="visitors"]')?.textContent).toContain("\u2191+4 better vs yesterday until now");
 		// 8 visitors yesterday is small numbers: muted.
 		expect(container.querySelector('[data-metric="visitors"] .ca-delta')?.getAttribute("data-muted")).toBe("true");
 		expect(container.querySelector('[data-metric="pageviews"] .ca-delta')?.getAttribute("data-judge")).toBe("worse");
-		expect(container.querySelector('[data-metric="pageviews"]')?.textContent).toContain("\u2193-25.0% worse vs all of yesterday");
+		expect(container.querySelector('[data-metric="pageviews"]')?.textContent).toContain("\u2193-25.0% worse vs yesterday until now");
 		expect(container.querySelector('[data-metric="realtime"]')?.textContent).toContain("2");
-		// cf13: today so far is compared with the whole of yesterday, and the label says so; Active now has its definition.
-		expect(container.textContent).not.toMatch(/vs yesterday/);
+		// The server cuts yesterday at the current clock time, and the label says so; Active now has its definition.
+		expect(container.textContent).not.toMatch(/all of yesterday/);
 		expect(container.querySelector('[data-metric="realtime"] .ca-info-btn')?.getAttribute("title")).toBe(metricDefinition("realtime"));
 		const today = dayInZone(Math.floor(Date.now() / 1000), "Pacific/Auckland");
 		const ov = calls.find((c) => c.report === "overview");
@@ -66,6 +68,15 @@ describe("TodayWidget", () => {
 		for (const c of calls) expect(c.query.site).toBeUndefined();
 		expect(container.querySelector("a")?.getAttribute("href")).toBe(DASHBOARD_HREF);
 		expect(DASHBOARD_HREF).toBe(`/_emdash/admin/plugins/${PLUGIN_ID}/`);
+	});
+
+	it("a yesterday kept as daily figures only counts whole: muted, and the label does not claim a cut", async () => {
+		notices = ["compare_full_day"];
+		const { container } = render(<TodayWidget />);
+		await waitFor(() => expect(container.querySelector('[data-metric="pageviews"] .ca-delta')).not.toBeNull());
+		expect(container.querySelector('[data-metric="pageviews"] .ca-delta')?.getAttribute("data-muted")).toBe("true");
+		expect(container.querySelector('[data-metric="pageviews"]')?.textContent).toContain("vs yesterday, whole day");
+		expect(container.textContent).not.toContain("until now");
 	});
 
 	it("shows the error and keeps the link", async () => {

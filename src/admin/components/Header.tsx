@@ -4,7 +4,8 @@ import { createContext, Fragment, type ReactNode, useCallback, useContext, useEf
 import type { SiteEntry } from "../../routes/sites.js";
 import { listSegments, saveSegment, type SegmentItem, setApiSite } from "../api.js";
 import { ALL_SITES, selectedSite, useSite } from "../site.js";
-import { type Compare, compareRange, matchPreset, PRESETS, type Preset, presetRange, type QueryState, useQueryState, validRange } from "../state.js";
+import { chooseCompare, type Compare, encodeState, matchPreset, PRESETS, type Preset, presetRange, type QueryState, useQueryState, validRange } from "../state.js";
+import { CompareUsed, type UsedRange, usedText } from "./Change.js";
 import { chipText, FilterBar } from "./FilterBar.js";
 import type { Filter } from "../../query/filters.js";
 import { OffFilters } from "./ReportNotices.js";
@@ -43,12 +44,14 @@ export function SiteSwitcher({ sites, value, onChange }: { sites: readonly SiteE
 	);
 }
 
-/** `segments`: offered as "Another segment" in the compare menu; absent or empty hides the option. */
-export function DateRange({ state, tz, onChange, segments = [] }: { state: QueryState; tz: string; onChange: (next: Partial<QueryState>) => void; segments?: readonly SegmentItem[] | undefined }) {
+/**
+ * `segments`: offered as "Another segment" in the compare menu; absent or empty hides the option. `used`: the days the
+ * server compared the page's figures with, shown behind the menu.
+ */
+export function DateRange({ state, tz, onChange, segments = [], used }: { state: QueryState; tz: string; onChange: (next: Partial<QueryState>) => void; segments?: readonly SegmentItem[] | undefined; used?: string | null | undefined }) {
 	// Picking "Custom" keeps the range and opens From and To; any preset closes them again.
 	const [custom, setCustom] = useState(false);
 	const preset = (custom ? null : matchPreset(state, tz)) ?? "custom";
-	const cmp = compareRange(state);
 	return (
 		<div className="ca-daterange">
 			<Field label="Date range">
@@ -88,9 +91,9 @@ export function DateRange({ state, tz, onChange, segments = [] }: { state: Query
 				value={state.compare}
 				onChange={(e) => {
 					const compare = e.target.value as Compare;
-					if (compare !== "segment") return onChange({ compare });
+					if (compare !== "segment") return onChange(chooseCompare(state, { compare }));
 					const cseg = state.cseg ?? (segments.find((s) => s.id !== state.segment) ?? segments[0])?.id;
-					if (cseg) onChange({ compare, cseg });
+					if (cseg) onChange(chooseCompare(state, { compare, cseg }));
 				}}
 			>
 				<option value="none">No comparison</option>
@@ -111,9 +114,14 @@ export function DateRange({ state, tz, onChange, segments = [] }: { state: Query
 				</select>
 				</Field>
 			)}
-			{cmp && (
+			{state.compare !== "none" && (
+				<label className="ca-check">
+					<input type="checkbox" checked={state.tables !== false} onChange={(e) => onChange(chooseCompare(state, { tables: e.target.checked }))} /> Changes in tables
+				</label>
+			)}
+			{used && (state.compare === "previous" || state.compare === "year") && (
 				<span className="ca-compare-range">
-					vs {cmp.from} to {cmp.to}
+					vs {used}
 				</span>
 			)}
 		</div>
@@ -306,6 +314,10 @@ function ShellBody({
 	const [offBy, setOffBy] = useState<Record<string, Record<string, string>>>({});
 	const reportOff = useCallback((id: string, o: Record<string, string> | null) => setOffBy(({ [id]: _, ...rest }) => (o ? { ...rest, [id]: o } : rest)), []);
 	const off = new Map(Object.values(offBy).flatMap((o) => Object.entries(o)));
+	// The days the page's reports were compared with, per report: the server decides them (today is cut at the current
+	// time, Search ends at its newest day), so the header repeats the answers instead of computing a range.
+	const [usedBy, setUsedBy] = useState<Record<string, UsedRange>>({});
+	const reportUsed = useCallback((id: string, u: UsedRange | null) => setUsedBy(({ [id]: _, ...rest }) => (u ? { ...rest, [id]: u } : rest)), []);
 	// A chip of a fixed dim (carried over from another page) is kept in the view but not applied here.
 	for (const f of fixedFilters ?? []) off.set(f.dim, `${chipText(f)} is fixed on this page`);
 	// The All-sites table takes no filters and no segment.
@@ -350,7 +362,7 @@ function ShellBody({
 					value={all ? ALL_SITES : site.id}
 					onChange={(id) => update({ site: id === local.id ? undefined : id, segment: undefined, dash: undefined, ...(state.compare === "segment" ? { compare: "none" as const } : {}) })}
 				/>
-				{controls === "full" && <DateRange state={state} tz={tz} onChange={update} segments={inDb && !table ? segments : []} />}
+				{controls === "full" && <DateRange state={state} tz={tz} onChange={update} segments={inDb && !table ? segments : []} used={usedText(Object.values(usedBy))} />}
 				{controls === "full" && inDb && !table && <SegmentPicker segments={segments} value={state.segment} onChange={(segment) => update({ segment })} canCreate={listed} />}
 				</div>
 				{/* Saving needs the applied segment's filters, so it is offered only when that segment is listed. */}
@@ -380,7 +392,8 @@ function ShellBody({
 					tone="info"
 					action={
 						<>
-							<a href={`${DASHBOARD_HREF}?site=${ALL_SITES}&from=${state.from}&to=${state.to}`}>Open the All sites table</a>
+							{/* A segment does not exist across sites, so only a period comparison goes along. */}
+							<a href={`${DASHBOARD_HREF}?site=${ALL_SITES}&${encodeState({ from: state.from, to: state.to, filters: [], compare: state.compare === "segment" ? "none" : state.compare, ...(state.tables === false ? { tables: false } : {}) })}`}>Open the All sites table</a>
 							<Button size="sm" onClick={() => update({ site: undefined })}>
 								Stay on {local.label}
 							</Button>
@@ -393,7 +406,9 @@ function ShellBody({
 			{/* Keyed by site so every page reloads its lists when the site changes. */}
 			<HeadContext.Provider value={setHead}>
 			<OffFilters.Provider value={reportOff}>
+			<CompareUsed.Provider value={reportUsed}>
 				<Fragment key={all ? ALL_SITES : site.id}>{children({ state, update, site, sites, tz, all })}</Fragment>
+			</CompareUsed.Provider>
 			</OffFilters.Provider>
 			</HeadContext.Provider>
 			<footer className="ca-footer">
@@ -415,3 +430,6 @@ export function toPlainQuery(s: QueryState) {
 	const { compareSegment: _c, ...q } = toQuery(s);
 	return { ...q, compare: "none" as const };
 }
+
+/** The `Query` of a table, a ranked list or an export: it compares only while "Changes in tables" is on. */
+export const toTableQuery = (s: QueryState, report?: string) => (s.tables === false ? toPlainQuery(s) : toQuery(s, report));

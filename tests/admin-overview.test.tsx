@@ -265,11 +265,79 @@ describe("Overview", () => {
 
 	it("writes the default view into the URL on first load", async () => {
 		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/");
+		window.sessionStorage.clear();
 		const { findByText } = render(<Overview />);
 		await findByText("/a");
 		const q = new URLSearchParams(window.location.search);
 		expect(q.get("from")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 		expect(q.get("to")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+		expect([q.get("cmp"), q.get("ct")]).toEqual(["previous", "0"]);
+	});
+
+	const TABLES = ["channels", "countries", "devices", "goals", "pages", "sources"];
+	const compared = () => Object.fromEntries(queries().map((b) => [b.report, b.query.compare]));
+
+	it("a fresh view compares cards, chart and revenue strip, and asks for the tables without comparison", async () => {
+		hasRevenue = true;
+		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/");
+		window.sessionStorage.clear();
+		const { findByText, container } = render(<Overview />);
+		await findByText("/a");
+		await findByText("goals one");
+		expect(queries().map((b) => b.report).sort()).toEqual(PANELS);
+		expect(compared()).toEqual({ overview: "previous", timeseries: "previous", revenue: "previous", ...Object.fromEntries(TABLES.map((t) => [t, "none"])) });
+		expect(container.querySelector('[data-metric="visitors"] .ca-delta-main')?.textContent).toBe("\u2191+20.0% better");
+		expect(container.querySelector("table .ca-delta")).toBeNull();
+	});
+
+	it("a URL with a range and no cmp compares nothing and offers the comparison above the cards", async () => {
+		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/?from=2026-03-01&to=2026-03-02");
+		const { findByText, getByRole } = render(<Overview />);
+		await findByText("/a");
+		await findByText("goals one");
+		expect(new Set(Object.values(compared()))).toEqual(new Set(["none"]));
+		calls = [];
+		fireEvent.click(getByRole("button", { name: "Compare with previous period" }));
+		await waitFor(() => expect(compared()).toMatchObject({ overview: "previous", timeseries: "previous" }));
+		// The tables keep their answers: their request did not change.
+		expect(queries().some((b) => TABLES.includes(b.report))).toBe(false);
+		expect(window.location.search).toContain("&cmp=previous&ct=0");
+	});
+
+	it("Show changes in a table's menu turns the tables on, from no comparison too, and off again", async () => {
+		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/?from=2026-03-01&to=2026-03-02");
+		const { findByRole, container, getByLabelText } = render(<Overview />);
+		await findByRole("button", { name: "/a" });
+		const menu = within(container.querySelector('[data-report="pages"]') as HTMLElement).getByRole("button", { name: "Export and columns: Top pages" });
+		fireEvent.click(menu);
+		const item = await screen.findByRole("menuitemcheckbox", { name: "Show changes" });
+		expect(item.getAttribute("aria-checked")).toBe("false");
+		calls = [];
+		fireEvent.click(item);
+		await waitFor(() => expect(compared()).toMatchObject(Object.fromEntries([...TABLES, "overview", "timeseries"].map((t) => [t, "previous"]))));
+		expect(window.location.search).toMatch(/&cmp=previous$/);
+		expect((getByLabelText("Changes in tables") as HTMLInputElement).checked).toBe(true);
+		await waitFor(() => expect(screen.getByRole("menuitemcheckbox", { name: "Show changes" }).getAttribute("aria-checked")).toBe("true"));
+		calls = [];
+		fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Show changes" }));
+		await waitFor(() => expect(compared()).toEqual(Object.fromEntries(TABLES.map((t) => [t, "none"]))));
+	});
+
+	it("an earlier period without data: the reason once in the comparison line, not in a notice box", async () => {
+		notices = ["compare_unavailable:data_start:2026-02-20"];
+		const { findByText, container } = render(<Overview />);
+		await findByText("/a");
+		const reason = "Data starts on 20 Feb 2026, so there is no complete earlier period to compare with.";
+		expect((await findByText(reason)).className).toBe("ca-kpi-cmp");
+		expect(container.querySelector(".ca-notice")).toBeNull();
+	});
+
+	it("compare_full_day mutes the changes on the cards and in the revenue strip", async () => {
+		notices = ["compare_full_day"];
+		const { findByText, container } = render(<Overview />);
+		await findByText("/a");
+		await waitFor(() => expect(container.querySelector('[data-metric="visitors"] .ca-delta')?.getAttribute("data-muted")).toBe("true"));
+		expect(container.querySelector('.ca-kpis .ca-delta:is([data-judge="better"], [data-judge="worse"])')).toBeNull();
 	});
 
 	it("exports the table and reports export errors", async () => {

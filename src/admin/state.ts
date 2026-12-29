@@ -1,13 +1,13 @@
 /**
- * Admin view state in the URL: `?from=&to=&f=<base64url json>&cmp=&seg=&site=&tab=&src=&m=`, so every
+ * Admin view state in the URL: `?from=&to=&f=<base64url json>&cmp=&ct=&seg=&site=&tab=&src=&m=`, so every
  * view is a link. The range, comparison, segment, filters and site are also kept for the browser session
  * (`ca.view.v1`), so they carry over to the next admin page, whose sidebar link has no query string.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { daysBetween, previousPeriod, samePeriodLastYear } from "../core/time.js";
+import { daysBetween } from "../core/time.js";
 import { DEFAULT_PRESET, type Preset, PRESETS, presetRange } from "../core/presets.js";
 import { normalizeCurrency } from "../core/currency.js";
-import { readPref, writePref } from "./prefs.js";
+import { type CompareChoice, compareChoice, DEFAULT_COMPARE, readPref, rememberCompare, writePref } from "./prefs.js";
 import { type Filter, FilterSchema, MAX_FILTERS, MAX_RANGE_DAYS } from "../query/filters.js";
 
 export type Compare = "none" | "previous" | "year" | "segment";
@@ -20,6 +20,8 @@ export interface QueryState {
 	segment?: string;
 	/** Side B of `compare: "segment"` (`?cmp=seg&cseg=<id>`). */
 	cseg?: string;
+	/** Changes in tables while a comparison is on; absent means on, `ct=0` in the URL when off. */
+	tables?: boolean;
 	site?: string;
 	/** Open dashboard (`?d=`). */
 	dash?: string;
@@ -59,11 +61,17 @@ export function matchPreset(r: { from: string; to: string }, tz: string, nowSec?
 	return null;
 }
 
-/** The range the server compares against (same functions as the report dispatcher). */
-export function compareRange(s: Pick<QueryState, "from" | "to" | "compare">): { from: string; to: string } | null {
-	if (s.compare === "previous") return previousPeriod(s);
-	if (s.compare === "year") return samePeriodLastYear(s);
-	return null;
+/**
+ * The view change of a choice in the Comparison menu, the tables switch or a table's menu, remembered for the next
+ * fresh view of this browser. Not remembered: a segment comparison (the segment can be deleted) and choices on an open
+ * dashboard, whose comparison is its own. A comparison turned on takes the remembered tables choice.
+ */
+export function chooseCompare(s: Pick<QueryState, "compare" | "tables" | "dash">, next: { compare?: Compare; cseg?: string; tables?: boolean }): Partial<QueryState> {
+	const { compare, cseg, tables } = next;
+	const period = compare === "segment" ? undefined : compare;
+	if (!s.dash && (period || tables !== undefined)) rememberCompare({ ...(period ? { compare: period } : {}), ...(tables === undefined ? {} : { tables }) });
+	const on = tables ?? (s.compare === "none" && !s.dash ? compareChoice().tables : s.tables !== false);
+	return { ...(compare ? { compare } : {}), ...(cseg ? { cseg } : {}), tables: on ? undefined : false };
 }
 
 const DAY_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -91,6 +99,7 @@ export function encodeState(s: QueryState): string {
 		if (s.cseg) q.set("cmp", "seg");
 		if (s.cseg) q.set("cseg", s.cseg);
 	} else if (s.compare !== "none") q.set("cmp", s.compare);
+	if (s.compare !== "none" && s.tables === false) q.set("ct", "0");
 	if (s.segment) q.set("seg", s.segment);
 	if (s.site) q.set("site", s.site);
 	if (s.dash) q.set("d", s.dash);
@@ -112,8 +121,9 @@ export const validRange = (from: string, to: string) => DAY_RE.test(from) && DAY
 /**
  * State from a (pasted) query string. A URL without a valid `from` and `to` (a sidebar link) takes the
  * session view `stored` under its own parameters. Anything invalid falls back to the default range or is dropped.
+ * A fresh view (no range from either, no `cmp`) opens with the comparison `fresh`; a range without `cmp` means none.
  */
-export function decodeState(search: string, tz: string, nowSec?: number, stored?: StoredView): QueryState {
+export function decodeState(search: string, tz: string, nowSec?: number, stored?: StoredView, fresh: CompareChoice = DEFAULT_COMPARE): QueryState {
 	let q = new URLSearchParams(search);
 	if (stored && !validRange(q.get("from") ?? "", q.get("to") ?? "")) {
 		const base = new URLSearchParams(stored.q);
@@ -125,11 +135,13 @@ export function decodeState(search: string, tz: string, nowSec?: number, stored?
 	const from = q.get("from") ?? "";
 	const to = q.get("to") ?? "";
 	const range = validRange(from, to) ? { from, to } : presetRange(DEFAULT_PRESET, tz, nowSec);
-	const cmp = q.get("cmp");
+	const opening = !validRange(from, to) && !q.has("cmp") ? fresh : null;
+	const cmp = opening?.compare ?? q.get("cmp");
 	const cseg = q.get("cseg");
 	const segCompare = cmp === "seg" && !!cseg && SEG_RE.test(cseg);
 	const s: QueryState = { ...range, compare: cmp === "previous" || cmp === "year" ? cmp : segCompare ? "segment" : "none", filters: decodeFilters(q.get("f")) };
 	if (segCompare && cseg) s.cseg = cseg;
+	if (s.compare !== "none" && (q.get("ct") === "0" || opening?.tables === false)) s.tables = false;
 	const seg = q.get("seg");
 	if (seg && SEG_RE.test(seg)) s.segment = seg;
 	const site = q.get("site");
@@ -159,7 +171,7 @@ export function decodeState(search: string, tz: string, nowSec?: number, stored?
 
 /** The part of the view that follows the user from page to page in this browser session. */
 export interface StoredView {
-	/** Query string of from, to, f, cmp, cseg, seg and site, through the same codec. */
+	/** Query string of from, to, f, cmp, cseg, ct, seg and site, through the same codec. */
 	q: string;
 	/** The relative preset the range matched when stored; it wins over the stored dates. */
 	preset?: Preset;
@@ -169,9 +181,9 @@ const isPreset = (p: unknown): p is Preset => PRESETS.some(([k]) => k === p);
 
 /** The session view to store for `s`: the page-only fields (tab, new, metrics, source, dashboard, open annotation, window, currency, annotations) stay out. */
 export function viewToStore(s: QueryState, tz: string, nowSec?: number): StoredView {
-	const { from, to, compare, filters, segment, cseg, site } = s;
+	const { from, to, compare, filters, segment, cseg, tables, site } = s;
 	const preset = matchPreset(s, tz, nowSec);
-	return { q: encodeState({ from, to, compare, filters, segment, cseg, site }), ...(preset ? { preset } : {}) };
+	return { q: encodeState({ from, to, compare, filters, segment, cseg, tables, site }), ...(preset ? { preset } : {}) };
 }
 
 /** The stored session view, or undefined when there is none, storage is blocked or the value is malformed. */
@@ -180,6 +192,9 @@ export const readStoredView = (): StoredView | undefined =>
 		const o = v as Partial<StoredView> | null;
 		return o && typeof o.q === "string" && (o.preset === undefined || isPreset(o.preset)) ? { q: o.q, ...(o.preset ? { preset: o.preset } : {}) } : undefined;
 	});
+
+/** The view a page opens with: the URL, else the session view, else the default range with this browser's comparison. */
+export const openingView = (search: string, tz: string): QueryState => decodeState(search, tz, undefined, readStoredView(), compareChoice());
 
 function decodeFilters(f: string | null): Filter[] {
 	if (!f) return [];
@@ -201,7 +216,7 @@ function decodeFilters(f: string | null): Filter[] {
  * Both leave the host router alone.
  */
 export function useQueryState(tz: string): [QueryState, (next: Partial<QueryState>) => void] {
-	const [state, setState] = useState(() => decodeState(window.location.search, tz, undefined, readStoredView()));
+	const [state, setState] = useState(() => openingView(window.location.search, tz));
 	// The newest state, written by `update` the moment it changes the URL.
 	const latest = useRef(state);
 	// The first view becomes a link too: write the decoded (cleaned) state once, without the one-shot `new`.
@@ -209,7 +224,7 @@ export function useQueryState(tz: string): [QueryState, (next: Partial<QueryStat
 	// changed the tab, and writing the first render's state then would drop the new tab from the URL.
 	useEffect(() => writeUrl({ ...latest.current, new: undefined }, tz), []);
 	useEffect(() => {
-		const onPop = () => setState(decodeState(window.location.search, tz));
+		const onPop = () => setState(decodeState(window.location.search, tz, undefined, undefined, compareChoice()));
 		window.addEventListener("popstate", onPop);
 		return () => window.removeEventListener("popstate", onPop);
 	}, [tz]);
@@ -221,6 +236,7 @@ export function useQueryState(tz: string): [QueryState, (next: Partial<QueryStat
 			for (const k of ["segment", "cseg", "site", "dash", "a", "win", "q", "cur", "tab", "src", "new"] as const) if (!s[k]) delete s[k];
 			if (!s.m?.length) delete s.m;
 			if (s.annotations !== false) delete s.annotations;
+			if (s.tables !== false || s.compare === "none") delete s.tables;
 			writeUrl(s, tz, s.tab !== cur.tab);
 			latest.current = s;
 			return s;
@@ -230,7 +246,7 @@ export function useQueryState(tz: string): [QueryState, (next: Partial<QueryStat
 }
 
 /** Rewrite the page URL through the codec, which drops every parameter it does not own (the OAuth return's `code` and `state`). */
-export const cleanUrl = (tz: string) => writeUrl(decodeState(window.location.search, tz, undefined, readStoredView()), tz);
+export const cleanUrl = (tz: string) => writeUrl(openingView(window.location.search, tz), tz);
 
 function writeUrl(s: QueryState, tz: string, push = false): void {
 	const search = `?${encodeState(s)}`;

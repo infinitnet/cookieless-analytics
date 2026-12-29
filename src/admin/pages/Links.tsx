@@ -6,7 +6,7 @@ import type { Column } from "../components/DataTable.js";
 import { Shell, type View } from "../components/Header.js";
 import { type MetricDef, MetricChart } from "../components/MetricChart.js";
 import { ErrorScope } from "../components/ReportNotices.js";
-import { ReportPanel, useRevenue } from "./report.js";
+import { ReportPanel, useRevenueProbe } from "./report.js";
 import { Segmented } from "./SearchSeo.js";
 import { LINK_DEFINITIONS } from "../../charts/definitions.js";
 
@@ -54,7 +54,7 @@ function LinksView({ view }: { view: View }) {
 	const [slug, setSlug] = useState<string | null>(null);
 	const [drillBy, setDrillBy] = useState<By>("place");
 	// Revenue columns only when the site records revenue at all, in the view's currency.
-	const rev = useRevenue(view);
+	const rev = useRevenueProbe(view);
 	const code = rev.data?.data.hasRevenue ? String(rev.data.data.currency ?? "") || null : null;
 	const money = code ? { withRevenue: true, ...(state.cur ? { currency: state.cur } : {}) } : {};
 	// The trend counts the sessions with a short link click: the page's filters plus that event.

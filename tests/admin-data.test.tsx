@@ -486,6 +486,22 @@ describe("Data page", () => {
 		clicks.mockRestore();
 	});
 
+	it("export: a comparison goes into the file only while changes in tables are on", async () => {
+		vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() }));
+		const clicks = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+		const panel = await openTab("Export");
+		const download = async (n: number) => {
+			fireEvent.click(within(panel).getByRole("button", { name: "Download CSV" }));
+			await waitFor(() => expect(routeCalls("data/export")).toHaveLength(n));
+			return (routeCalls("data/export").at(-1)?.query as { compare: string }).compare;
+		};
+		fireEvent.change(screen.getByLabelText("Compare"), { target: { value: "previous" } });
+		expect(await download(1)).toBe("none");
+		fireEvent.click(screen.getByLabelText("Changes in tables"));
+		expect(await download(2)).toBe("previous");
+		clicks.mockRestore();
+	});
+
 	it("delete: needs the typed confirmation, then repeats until done", async () => {
 		deleteAnswers = [
 			{ deleted: { hits: 40000, sessions: 0 }, done: false },

@@ -153,7 +153,8 @@ describe("compare menu: another segment", () => {
 		const onChange = vi.fn();
 		const { getByLabelText, rerender, queryByRole } = render(<DateRange state={state} tz="UTC" onChange={onChange} segments={segs} />);
 		fireEvent.change(getByLabelText("Compare"), { target: { value: "segment" } });
-		expect(onChange).toHaveBeenCalledWith({ compare: "segment", cseg: "s2" });
+		// Turned on from "No comparison": tables wait for their switch, as for a period comparison.
+		expect(onChange).toHaveBeenCalledWith({ compare: "segment", cseg: "s2", tables: false });
 		rerender(<DateRange state={{ ...state, compare: "segment", cseg: "s2" }} tz="UTC" onChange={onChange} segments={segs} />);
 		fireEvent.change(getByLabelText("Compare with segment"), { target: { value: "s1" } });
 		expect(onChange).toHaveBeenLastCalledWith({ cseg: "s1" });

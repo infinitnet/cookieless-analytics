@@ -119,11 +119,14 @@ describe("MetricChart", () => {
 			data: { granularity: "day", series, ...(compare ? { compareSeries: series } : {}) },
 		},
 	});
-	const setup = (m: string[] | undefined, compare = false) => {
+	/** The answer the cards come from (`overview`), cut at 12:00 unlike the whole days of the chart. */
+	const cardsOf = (compare: boolean, more: Record<string, unknown> = {}) =>
+		({ report: "overview", range: { from: "2026-03-01", to: "2026-03-03" }, compare: compare ? "previous" : "none", compareRange: compare ? { from: "2026-02-26", to: "2026-02-28", until: "12:00" } : null, notices: [], data: { totals: { visitors: 820, pageviews: 900 }, compareTotals: { visitors: 732, pageviews: 1000 } }, ...more }) as unknown as NonNullable<ReportState["data"]>;
+	const setup = (m: string[] | undefined, compare = false, more: Record<string, unknown> = {}) => {
 		const update = vi.fn();
 		const state = { from: "2026-03-01", to: "2026-03-03", filters: [], compare: compare ? "previous" : "none", ...(m ? { m } : {}) } as unknown as QueryState;
 		const view = { state, update, site: { id: "" }, sites: [], tz: "UTC" } as unknown as View;
-		const r = render(<MetricChart id="overview" view={view} metrics={M} defaults={["visitors"]} result={result(compare)} totals={{ visitors: 820 }} compareTotals={{ visitors: 732 }} />);
+		const r = render(<MetricChart id="overview" view={view} metrics={M} defaults={["visitors"]} result={result(compare)} cards={cardsOf(compare, more)} />);
 		return { ...r, update };
 	};
 	const card = (c: HTMLElement, k: string) => c.querySelector(`[data-metric="${k}"] button`) as HTMLElement;
@@ -165,24 +168,71 @@ describe("MetricChart", () => {
 		expect(hint(container).textContent).toBe(HINTS.last);
 	});
 
-	it("comparison on with 3 selected: the first 2 in card order, with a hint; Reset returns to the default", () => {
-		const { container, update, getByRole } = setup(["pageviews", "visitors", "sessions"], true);
-		expect(container.querySelectorAll("[data-series]")).toHaveLength(2);
-		expect(container.querySelector('[data-series="pageviews"]')).toBeNull();
-		expect(container.querySelector('[data-compare="visitors"]')).not.toBeNull();
-		expect(hint(container).textContent).toContain(HINTS.trimmedCompare);
-		expect(container.querySelector(".ca-legend")?.textContent).toContain("26 Feb to 28 Feb");
+	it("comparison on with 2 selected draws their dashed lines, named by the whole days they cover", () => {
+		const { container } = setup(["visitors", "sessions"], true);
+		expect([...container.querySelectorAll("[data-compare]")].map((e) => e.getAttribute("data-compare"))).toEqual(["visitors", "sessions"]);
+		expect(container.querySelector("[data-legend-compare]")?.textContent).toBe("Dashed lines: 26 Feb to 28 Feb");
+		expect(hint(container).textContent).not.toContain(HINTS.overlay);
+	});
+
+	it("comparison on with 3 or 4 selected: every line stays, no dashed lines, the cards keep their change; Reset returns to the default", () => {
+		const { container, update, getByRole } = setup(["pageviews", "visitors", "sessions", "bounce_rate"], true);
+		expect(container.querySelectorAll("[data-series]")).toHaveLength(4);
+		expect(container.querySelector("[data-compare]")).toBeNull();
+		expect(container.querySelector("[data-legend-compare]")).toBeNull();
+		expect(container.querySelector('[data-metric="visitors"] .ca-delta-main')?.textContent).toBe("\u2191+12.0% better");
+		expect(hint(container).textContent).toContain(HINTS.overlay);
 		fireEvent.click(getByRole("button", { name: "Reset" }));
 		expect(update).toHaveBeenCalledWith({ m: undefined });
 	});
 
-	it("a click while the selection is trimmed changes this view only, not the personal default", () => {
+	it("a third metric can be switched on under a comparison, and becomes the personal default", () => {
+		const { container, update } = setup(["visitors", "sessions"], true);
+		fireEvent.click(card(container, "pageviews"));
+		expect(update).toHaveBeenCalledWith({ m: ["visitors", "sessions", "pageviews"] });
+		expect(JSON.parse(window.localStorage.getItem("ca.metrics.v1") ?? "{}")).toEqual({ overview: ["visitors", "sessions", "pageviews"] });
+	});
+
+	it("a small screen shows the first 2; a click while trimmed changes this view only, not the personal default", () => {
+		vi.stubGlobal("matchMedia", (media: string) => ({ media, matches: true, addEventListener() {}, removeEventListener() {} }));
 		window.localStorage.setItem("ca.metrics.v1", JSON.stringify({ overview: ["pageviews", "visitors", "sessions", "bounce_rate"] }));
 		const { container, update } = setup(undefined, true);
 		expect(container.querySelectorAll("[data-series]")).toHaveLength(2);
+		expect(hint(container).textContent).toContain(HINTS.trimmedNarrow);
 		fireEvent.click(card(container, "visitors"));
 		expect(update).toHaveBeenCalledTimes(1);
 		expect(JSON.parse(window.localStorage.getItem("ca.metrics.v1") ?? "{}")).toEqual({ overview: ["pageviews", "visitors", "sessions", "bounce_rate"] });
+	});
+
+	it("the comparison line names the range of the cards, with the time it is cut at", () => {
+		const { container } = setup(undefined, true);
+		expect(container.querySelector(".ca-kpi-cmp")?.textContent).toBe("vs previous period (26 Feb to 28 Feb, until 12:00)");
+	});
+
+	it("compare_full_day: every card change is muted and the line says why", () => {
+		const { container } = setup(undefined, true, { compareRange: { from: "2026-02-26", to: "2026-02-28" }, notices: ["compare_full_day"] });
+		const mark = container.querySelector('[data-metric="visitors"] .ca-delta');
+		expect([mark?.getAttribute("data-muted"), mark?.getAttribute("data-judge")]).toEqual(["true", null]);
+		expect(mark?.querySelector(".ca-delta-main")?.textContent).toBe("\u2191+12.0% better, today is not over");
+		expect(container.querySelector(".ca-kpi-cmp")?.textContent).toMatch(/^vs previous period \(26 Feb to 28 Feb\)\. Today is not over, but the last day/);
+	});
+
+	it("no comparable period: no change on the cards, and the reason in place of the comparison line", () => {
+		const { container } = setup(undefined, true, { compareRange: null, notices: ["compare_unavailable:data_start:2026-02-06"], data: { totals: { visitors: 820 } } });
+		expect(container.querySelector(".ca-kpi-value")?.textContent).toBe("820");
+		expect(container.querySelector(".ca-delta")).toBeNull();
+		expect(container.querySelector(".ca-kpi-cmp")?.textContent).toBe("Data starts on 6 Feb 2026, so there is no complete earlier period to compare with.");
+	});
+
+	it("without a comparison the line offers one, and a trend that sums its cards shows no empty change", () => {
+		const { getByRole, update } = setup(undefined, false, { data: { totals: { visitors: 820 } } });
+		fireEvent.click(getByRole("button", { name: "Compare with previous period" }));
+		expect(update).toHaveBeenCalledWith({ compare: "previous", tables: false });
+		cleanup();
+		const view = { state: { from: "2026-03-01", to: "2026-03-03", filters: [], compare: "none" }, update, site: { id: "" }, sites: [], tz: "UTC" } as unknown as View;
+		const { container } = render(<MetricChart id="pages" view={view} metrics={M.slice(0, 2)} defaults={["visitors"]} result={result(false)} />);
+		expect(container.querySelector('[data-metric="visitors"] .ca-kpi-value')?.textContent).toBe("303");
+		expect(container.textContent).not.toContain("No comparison");
 	});
 
 	it("Shift click on a card selects only it; the legend toggles too", () => {

@@ -214,7 +214,9 @@ describe("Dashboards page", () => {
 		fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Columns" } });
 		click("Save dashboard");
 		await waitFor(() => expect(routeCalls("dashboards/save")).toHaveLength(1));
-		const saved = routeCalls("dashboards/save")[0]?.dashboard as { tiles: Array<{ kind: string; columns?: string[] }> };
+		const saved = routeCalls("dashboards/save")[0]?.dashboard as { defaults: { compare: string }; tiles: Array<{ kind: string; columns?: string[] }> };
+		// A new dashboard starts compared with the previous period.
+		expect(saved.defaults.compare).toBe("previous");
 		expect(saved.tiles[0]).toMatchObject({ kind: "table", columns: ["visitors", "sessions"] });
 	});
 
@@ -312,6 +314,32 @@ describe("Dashboards page", () => {
 		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/dashboards?d=abcdefabcdef&from=2026-01-05&to=2026-01-11");
 		render(<Dashboards />);
 		await waitFor(() => expect(routeCalls("data/query").at(-1)?.query).toMatchObject({ from: "2026-01-05", to: "2026-01-11", compare: "previous" }));
+	});
+
+	it("a stored dashboard keeps its own comparison in every tile, whatever a fresh view opens with; the switch drops it from its tables", async () => {
+		const m = new Map<string, string>();
+		vi.stubGlobal("sessionStorage", { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) });
+		const sent = (report: string) => routeCalls("data/query").filter((b) => b.report === report).map((b) => b.query?.compare);
+		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/dashboards");
+		render(<Dashboards />);
+		fireEvent.click(await screen.findByRole("button", { name: "Weekly" }));
+		await screen.findByRole("cell", { name: "Direct" });
+		expect(sent("channels")).toEqual(["previous"]);
+		expect(new URLSearchParams(window.location.search).get("ct")).toBeNull();
+		fireEvent.click(screen.getByLabelText("Changes in tables"));
+		await waitFor(() => expect(sent("channels")).toEqual(["previous", "none"]));
+		expect(new Set(sent("overview"))).toEqual(new Set(["previous"]));
+		// Leaving returns to the session view: compared, tables without changes.
+		fireEvent.click(screen.getByRole("button", { name: "All dashboards" }));
+		await waitFor(() => expect(new URLSearchParams(window.location.search).get("d")).toBeNull());
+		expect(window.location.search).toContain("&cmp=previous&ct=0");
+		cleanup();
+		calls = [];
+		dash = { ...DASH, defaults: { ...DASH.defaults, compare: "none" } };
+		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/dashboards?d=abcdefabcdef");
+		render(<Dashboards />);
+		await screen.findByRole("cell", { name: "Direct" });
+		expect(new Set([...sent("overview"), ...sent("channels")])).toEqual(new Set(["none"]));
 	});
 
 	it("keeps Edit and Share in the head, Share primary with no link, the rest in More with Delete last", async () => {

@@ -15,7 +15,7 @@ import { annotationMarkers, LineChart } from "../components/Chart.js";
 import type { Column, TableRow } from "../components/DataTable.js";
 import { addIs } from "../components/FilterBar.js";
 import { fmt } from "../components/format.js";
-import { Shell, toQuery, type View } from "../components/Header.js";
+import { Shell, toQuery, toTableQuery, type View } from "../components/Header.js";
 import { annotationAction } from "../components/AnnotationPopover.js";
 import { PANEL_DEFINITIONS, SATISFACTION_DEFINITIONS, satisfactionDefinition } from "../../charts/definitions.js";
 import { AnnotationsToggle, Empty, InfoMark, Loading, Notice, Segmented, Tabs } from "../components/ui.js";
@@ -181,10 +181,10 @@ function Trend({ view, query, metric, onMetric, title }: { view: View; query: Re
 	);
 }
 
-/** Best or worst landing pages by score; each row is one button that opens the page drawer. */
+/** Best or worst landing pages by score; each row is one button that opens the page drawer. A list, so it compares when tables do. */
 export function RankList({ view, rank, onOpen }: { view: View; rank: "best" | "worst"; onOpen: (page: string) => void }) {
 	const { state, site } = view;
-	const res = useReport(site.id, { report: "satisfaction", query: toQuery(state, "satisfaction"), params: { rank }, limit: 5 });
+	const res = useReport(site.id, { report: "satisfaction", query: toTableQuery(state, "satisfaction"), params: { rank }, limit: 5 });
 	const rows = (res.data?.data.rows ?? []) as TableRow[];
 	const min = minMeasuredOf(res.data?.data);
 	const title = rank === "best" ? "Best pages" : "Worst pages";
@@ -322,8 +322,7 @@ function SatisfactionReport({ view }: { view: View }) {
 				metrics={SAT_METRICS}
 				defaults={["pct_long"]}
 				report="satisfaction_series"
-				totals={totals.data?.data.totals}
-				compareTotals={totals.data?.data.compareTotals as Record<string, unknown> | null | undefined}
+				cards={totals.data}
 				title="Rates over time"
 				annotations
 				markerActions={annotationAction}

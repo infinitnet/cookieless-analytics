@@ -5,13 +5,14 @@
  */
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { formatFamily, type Format, rangeText } from "../../charts/geometry.js";
-import type { Params, ReportName } from "../../query/reports/index.js";
+import type { Params, ReportName, ReportResult } from "../../query/reports/index.js";
 import type { Granularity } from "../../query/reports/timeseries.js";
 import { type ReportState, useReport } from "../api.js";
 import { chartMetrics, MAX_METRICS, setChartMetrics } from "../prefs.js";
+import { chooseCompare } from "../state.js";
 import { annotationMarkers, type ChartSeries, LineChart, type Marker } from "./Chart.js";
-import { CompareNote } from "./Change.js";
-import { LOWER_IS_BETTER } from "./format.js";
+import { CompareNote, useCompareUsed } from "./Change.js";
+import { isFullDay, LOWER_IS_BETTER } from "./format.js";
 import { type View, toQuery } from "./Header.js";
 import { KpiCard } from "./KpiCard.js";
 import { usePageError } from "./ReportNotices.js";
@@ -37,14 +38,17 @@ export const HINTS = {
 	narrow: "Up to 2 metrics on a small screen.",
 	scales: "These metrics use two scales already. Turn one off first.",
 	last: "One metric stays on.",
-	trimmedCompare: "Comparison on: showing the first 2 metrics.",
+	overlay: "The chart draws the comparison with up to 2 metrics; the cards show every change.",
 	trimmedNarrow: "Small screen: showing the first 2 metrics.",
 } as const;
 
 /** Scale family of a metric: its format family, and a separate one for an inverted axis. */
 export const familyOf = (m: Pick<MetricDef, "format" | "invert">) => (m.invert ? "rank" : formatFamily(m.format));
 
-/** Most series on at once: 2 with a comparison (each has a dashed twin) or on a small screen, else 4. */
+/** Most metrics whose dashed comparison lines a chart draws; with more on, the lines stay and only the cards compare. */
+const OVERLAY_METRICS = 2;
+
+/** Most series on at once: 2 with a comparison (dashboard line tiles, each line has a dashed twin) or on a small screen, else 4. */
 export const seriesLimit = (compare: boolean, narrow: boolean) => (compare || narrow ? 2 : MAX_METRICS);
 
 /** Slot per selected key: a kept key keeps its slot, a new key takes the lowest free one. */
@@ -150,9 +154,12 @@ export interface MetricChartProps {
 	params?: Params;
 	/** The page ran the report already (it shares the result): no second call. */
 	result?: ReportState;
-	/** Card figures and the comparison's figures; else the report's own `totals` and `compareTotals`; else the sums of the summed counts over the buckets (`seriesTotals`). */
-	totals?: Record<string, unknown> | undefined;
-	compareTotals?: Record<string, unknown> | null | undefined;
+	/**
+	 * The answer the card figures come from when it is not the chart's: its `totals` and `compareTotals`, the range it
+	 * was compared with and its notices. Else the chart's own totals; else the sums of the summed counts over the
+	 * buckets (`seriesTotals`).
+	 */
+	cards?: ReportResult | null | undefined;
 	/** Panel heading; "Visitors and Sessions per day" by default. */
 	title?: string;
 	/** Annotation markers and their toggle. */
@@ -168,13 +175,17 @@ export interface MetricChartProps {
 const join = (labels: readonly string[]) => (labels.length < 2 ? (labels[0] ?? "") : `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`);
 
 /** Cards that toggle series, the hint line, and the chart in a panel. */
-export function MetricChart({ id, view, metrics, defaults, report = "timeseries", info, params, result, totals, compareTotals, title, annotations = false, markerActions, trend = false, extraCards, height }: MetricChartProps) {
+export function MetricChart({ id, view, metrics, defaults, report = "timeseries", info, params, result, cards, title, annotations = false, markerActions, trend = false, extraCards, height }: MetricChartProps) {
 	const { state, update, site, tz } = view;
 	const own = useReport(site.id, result ? null : { report, query: toQuery(state, report), ...(params ? { params } : {}) });
 	const res = result ?? own;
 	// Inside a page's error scope the error shows once on top; the chart area says "Not loaded.".
 	usePageError(res.error);
 	const data = res.data?.data;
+	// The comparison line, the muting and the header's range follow the figures on the cards.
+	const compared = cards ?? res.data;
+	useCompareUsed(compared, true);
+	const fullDay = isFullDay(compared?.notices);
 	const series = (data?.series ?? []) as Array<Record<string, unknown>>;
 	const compareSeries = data?.compareSeries as Array<Record<string, unknown>> | undefined;
 	const gran = (data?.granularity ?? "day") as Granularity;
@@ -186,32 +197,35 @@ export function MetricChart({ id, view, metrics, defaults, report = "timeseries"
 	const selectable = metrics.filter((m) => m.selectable !== false);
 	const keys = selectable.map((m) => m.key);
 	const picked = chartMetrics(id, state.m, keys, defaults);
-	const limit = seriesLimit(compare, narrow);
-	// Too many for a comparison or a small screen: the first in card order.
+	const limit = seriesLimit(false, narrow);
+	// Too many for a small screen: the first in card order.
 	const shown = picked.length > limit ? keys.filter((k) => picked.includes(k)).slice(0, limit) : picked;
-	const trimmed = picked.length > limit ? (compare ? HINTS.trimmedCompare : HINTS.trimmedNarrow) : undefined;
+	const trimmed = picked.length > limit ? HINTS.trimmedNarrow : undefined;
+	// A comparison never takes a chosen line away: with more than 2 the dashed lines are left out instead.
+	const overlay = compare && shown.length <= OVERLAY_METRICS ? compareSeries : undefined;
 	const slotsRef = useRef<Record<string, number>>({});
 	const slots = nextSlots(slotsRef.current, shown);
 	slotsRef.current = slots;
 	const ordered = [...shown].sort((a, b) => (slots[a] ?? 0) - (slots[b] ?? 0));
 	const defs = ordered.flatMap((k) => selectable.filter((m) => m.key === k));
-	const maxOf = (k: string) => Math.max(0, ...series.map((p) => Number(p[k] ?? 0)), ...(compareSeries ?? []).map((p) => Number(p[k] ?? 0)));
+	const maxOf = (k: string) => Math.max(0, ...series.map((p) => Number(p[k] ?? 0)), ...(overlay ?? []).map((p) => Number(p[k] ?? 0)));
 	const axes = assignAxes(defs, maxOf);
 	const twoAxes = Object.values(axes.axis).includes("right");
 	const [refused, setRefused] = useState<string | null>(null);
 	const loading = res.loading && !res.data;
 	const empty = !!res.data && series.length === 0;
+	const totals = cards?.data.totals;
 	const summed = !totals && !data?.totals && res.data ? seriesTotals(series, compareSeries, gran) : undefined;
 	const figures = totals ?? data?.totals ?? summed?.totals;
-	const previous = compareTotals !== undefined ? compareTotals : ((data?.compareTotals as Record<string, unknown> | null | undefined) ?? summed?.compareTotals);
+	const previous = (cards ? cards.data.compareTotals : (data?.compareTotals ?? summed?.compareTotals ?? undefined)) as Record<string, unknown> | null | undefined;
 
 	const toggle = (key: string, e: { shiftKey: boolean; altKey: boolean }) => {
-		const r = toggleMetric(shown, key, selectable, { compare, narrow, only: e.shiftKey || e.altKey });
+		const r = toggleMetric(shown, key, selectable, { compare: false, narrow, only: e.shiftKey || e.altKey });
 		if ("refused" in r) return setRefused(r.refused);
 		setRefused(null);
 		const next = nextSlots(slots, r.selected);
 		const list = [...r.selected].sort((a, b) => (next[a] ?? 0) - (next[b] ?? 0));
-		// While the selection is trimmed (comparison, small screen) a click changes this view only, not the personal default.
+		// While the selection is trimmed (small screen) a click changes this view only, not the personal default.
 		update({ m: picked.length > limit ? list : setChartMetrics(id, list, defaults) });
 	};
 	const reset = () => {
@@ -219,7 +233,7 @@ export function MetricChart({ id, view, metrics, defaults, report = "timeseries"
 		update({ m: setChartMetrics(id, defaults, defaults) });
 	};
 	const isDefault = shown.length === defaults.length && shown.every((k) => defaults.includes(k));
-	const hint = refused ?? trimmed ?? axes.hint ?? "";
+	const hint = refused ?? trimmed ?? axes.hint ?? (compare && !overlay ? HINTS.overlay : "");
 
 	const lines: ChartSeries[] = defs.map((m) => ({
 		key: m.key,
@@ -227,7 +241,7 @@ export function MetricChart({ id, view, metrics, defaults, report = "timeseries"
 		format: m.format,
 		slot: slots[m.key] ?? 0,
 		values: series.map((p) => (p[m.key] as number | null | undefined) ?? null),
-		compare: compareSeries?.map((p) => (p[m.key] as number | null | undefined) ?? null),
+		compare: overlay?.map((p) => (p[m.key] as number | null | undefined) ?? null),
 		axis: axes.axis[m.key] ?? "left",
 		...(m.invert ? { invert: true } : {}),
 	}));
@@ -238,7 +252,7 @@ export function MetricChart({ id, view, metrics, defaults, report = "timeseries"
 
 	return (
 		<div className="ca-stack">
-			<CompareNote result={res.data} />
+			<CompareNote result={compared} onCompare={state.compare === "none" ? () => update(chooseCompare(state, { compare: "previous" })) : undefined} />
 			<section className="ca-kpis" aria-label="Key figures">
 				{metrics.map((m) => {
 					const on = shown.includes(m.key);
@@ -251,6 +265,7 @@ export function MetricChart({ id, view, metrics, defaults, report = "timeseries"
 							format={m.format}
 							value={figures ? (figures[m.key] as number | null | undefined) : undefined}
 							compare={previous}
+							fullDay={fullDay}
 							trend={trend ? series.map((p) => Number(p[m.key] ?? 0)) : undefined}
 							lowerIsBetter={m.lowerIsBetter ?? LOWER_IS_BETTER.has(m.key)}
 							info={m.info}

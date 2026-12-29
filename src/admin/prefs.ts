@@ -76,6 +76,27 @@ export const recordOf =
 		return out;
 	};
 
+// ── Comparison of a fresh view (`ca.compare.v1`) ──
+
+/** What a view opens with when neither its URL nor the session says: the comparison, and whether tables show it too. */
+export interface CompareChoice {
+	compare: "none" | "previous" | "year";
+	tables: boolean;
+}
+/** Cards and charts compare with the previous period; tables wait for a click, since they cause most of the extra reads. */
+export const DEFAULT_COMPARE: CompareChoice = { compare: "previous", tables: false };
+const COMPARE_KEY = "compare.v1";
+
+/** The comparison last chosen in this browser, else the default. */
+export const compareChoice = (): CompareChoice =>
+	readPref("local", COMPARE_KEY, (v) => {
+		const o = v as Partial<CompareChoice> | null;
+		return (o?.compare === "none" || o?.compare === "previous" || o?.compare === "year") && typeof o.tables === "boolean" ? { compare: o.compare, tables: o.tables } : undefined;
+	}) ?? DEFAULT_COMPARE;
+
+/** Remember the part of the comparison the user chose; the other part keeps its value. */
+export const rememberCompare = (next: Partial<CompareChoice>): void => writePref("local", COMPARE_KEY, { ...compareChoice(), ...next });
+
 // ── Chart metrics per page (`m` in the URL, the personal default in `ca.metrics.v1`) ──
 
 /** Most metrics a chart shows at once; the page's own rules may allow fewer. */

@@ -10,6 +10,7 @@
 import { Badge, Button, Input, InputArea } from "@cloudflare/kumo";
 import { useDialog } from "../components/useDialog.js";
 import { BingImport } from "../components/BingImport.js";
+import { besideCompareLine } from "../components/Change.js";
 import { count } from "../components/format.js";
 import { BingSignIn } from "../components/BingSignIn.js";
 import { ExternalLink, SETUP_LINKS, SetupSteps } from "../components/SetupSteps.js";
@@ -903,7 +904,7 @@ export function SearchOverview({ view, source }: { view: View; source: SourceSwi
 	return (
 		<ErrorScope view={view}>
 			<div className="ca-stack">
-				<ReportNotices notices={allNotices(res.data)} view={view} />
+				<ReportNotices notices={empty ? allNotices(res.data) : besideCompareLine(allNotices(res.data))} view={view} />
 				{empty ? (
 					<section className="ca-panel" aria-label="Search trend">
 						<Empty hint="Search data arrives two to three days late. Pick an older range, or load older days in Connections." />

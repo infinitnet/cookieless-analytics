@@ -6,7 +6,7 @@ import { addDays } from "../../core/time.js";
 import type { DropKind } from "../../core/drops.js";
 import type { buildReceipt, capacityOf } from "../../routes/privacy.js";
 import { call, errorText, exportReport, withApiSite } from "../api.js";
-import { isRemote, Shell, siteKind, toQuery, useShellHead, type View } from "../components/Header.js";
+import { isRemote, Shell, siteKind, toTableQuery, useShellHead, type View } from "../components/Header.js";
 import { count } from "../components/format.js";
 import { PANEL_DEFINITIONS } from "../../charts/definitions.js";
 import { Disclosure, Empty, InfoMark, Loading, Notice, Tabs, TONE_ICON, TONE_LABEL, type Tone } from "../components/ui.js";
@@ -14,7 +14,7 @@ import { Field, RemoteNotice } from "./Config.js";
 import { FilteredDelete, PROFILE_LABELS } from "./DataDelete.js";
 import { SETTINGS_HREF } from "../components/ReportNotices.js";
 import { wikiUrl } from "../docs-links.js";
-import { activeTab, tabParam, useRevenue } from "./report.js";
+import { activeTab, tabParam, useRevenueProbe } from "./report.js";
 import { BUDGET_TEXT, budgetText } from "./Settings.js";
 import { MoveData } from "./data/MoveData.js";
 
@@ -342,7 +342,7 @@ function Export({ view }: { view: View }) {
 	const [error, setError] = useState<string | null>(null);
 	const go = (format: "csv" | "json") => {
 		setError(null);
-		exportReport(view.site.id, { report, query: toQuery(view.state) }, format).catch((e: unknown) => setError(errorText(e)));
+		exportReport(view.site.id, { report, query: toTableQuery(view.state) }, format).catch((e: unknown) => setError(errorText(e)));
 	};
 	return (
 		<section className="ca-panel" aria-label="Export">
@@ -584,7 +584,7 @@ export function VoidRevenue({ client }: { client: string | null }) {
 }
 
 function RevenueVoidIfAny({ view, client }: { view: View; client: string | null }) {
-	const rev = useRevenue(view);
+	const rev = useRevenueProbe(view);
 	return rev.data?.data.hasRevenue === true ? <VoidRevenue client={client} /> : null;
 }
 

@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DateRange, headSummary, Shell, useShellHead, type Controls } from "../src/admin/components/Header.js";
+import { usedText, useCompareUsed } from "../src/admin/components/Change.js";
 import { presetRange, type QueryState } from "../src/admin/state.js";
 import type { SiteEntry } from "../src/routes/sites.js";
 import { metricDefinition } from "../src/charts/definitions.js";
@@ -63,6 +64,54 @@ describe("DateRange", () => {
 		const { getByLabelText } = render(<DateRange state={base} tz="UTC" onChange={() => {}} />);
 		expect((getByLabelText("Date range") as HTMLSelectElement).value).toBe("custom");
 		expect((getByLabelText("From") as HTMLInputElement).value).toBe("2026-03-01");
+	});
+});
+
+describe("comparison controls", () => {
+	it("the switch Changes in tables stands beside a comparison only, and follows ct", () => {
+		const onChange = vi.fn();
+		const { queryByLabelText, getByLabelText, rerender } = render(<DateRange state={base} tz="UTC" onChange={onChange} />);
+		expect(queryByLabelText("Changes in tables")).toBeNull();
+		rerender(<DateRange state={{ ...base, compare: "previous", tables: false }} tz="UTC" onChange={onChange} />);
+		const box = getByLabelText("Changes in tables") as HTMLInputElement;
+		expect(box.checked).toBe(false);
+		fireEvent.click(box);
+		expect(onChange).toHaveBeenLastCalledWith({ tables: undefined });
+		rerender(<DateRange state={{ ...base, compare: "previous" }} tz="UTC" onChange={onChange} />);
+		expect((getByLabelText("Changes in tables") as HTMLInputElement).checked).toBe(true);
+		fireEvent.click(getByLabelText("Changes in tables"));
+		expect(onChange).toHaveBeenLastCalledWith({ tables: false });
+	});
+
+	it("shows the range it is given, never one of its own", () => {
+		const { container, rerender } = render(<DateRange state={{ ...base, compare: "previous" }} tz="UTC" onChange={() => {}} />);
+		expect(container.textContent).not.toContain("vs ");
+		rerender(<DateRange state={{ ...base, compare: "previous" }} tz="UTC" onChange={() => {}} used="2026-02-15 to 2026-02-28, until 12:00" />);
+		expect(container.textContent).toContain("vs 2026-02-15 to 2026-02-28, until 12:00");
+		// The answer of the earlier request is still on screen right after the comparison is turned off.
+		rerender(<DateRange state={base} tz="UTC" onChange={() => {}} used="2026-02-15 to 2026-02-28" />);
+		expect(container.textContent).not.toContain("vs ");
+	});
+
+	it("names the range of the key figures, else the one all tables share, and none when they differ", () => {
+		const u = (text: string, cards = false) => ({ text, cards });
+		expect(usedText([])).toBeNull();
+		expect(usedText([u("a"), u("a")])).toBe("a");
+		expect(usedText([u("a"), u("b")])).toBeNull();
+		expect(usedText([u("a"), u("b", true), u("c")])).toBe("b");
+	});
+
+	it("the shell repeats the range a report of the page answered, and drops it with the report", async () => {
+		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/?from=2026-03-01&to=2026-03-14&cmp=previous");
+		const Used = ({ range }: { range: { from: string; to: string; until?: string } | null }) => {
+			useCompareUsed({ compare: "previous", compareRange: range }, true);
+			return <p>body</p>;
+		};
+		const page = (range: Parameters<typeof Used>[0]["range"]) => <Shell title="Pages">{() => <Used range={range} />}</Shell>;
+		const { container, rerender } = render(page({ from: "2026-02-15", to: "2026-02-26", until: "09:30" }));
+		await waitFor(() => expect(container.querySelector(".ca-header")?.textContent).toContain("vs 2026-02-15 to 2026-02-26, until 09:30"));
+		rerender(page(null));
+		await waitFor(() => expect(container.querySelector(".ca-header")?.textContent).not.toContain("vs 2026"));
 	});
 });
 

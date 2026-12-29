@@ -6,7 +6,7 @@ import { METRICS } from "../src/admin/components/format.js";
 import { renderEmail } from "../src/dashboards/email.js";
 import { renderShared } from "../src/dashboards/render.js";
 import { type Dashboard, metricFamily, readDashboard, TileSchema, tileMetricsProblem } from "../src/dashboards/schema.js";
-import { lineAxes, metricLabel, TABLE_TILE_COLUMNS, type TileData, tileData, tileTitle, TRIMMED_COMPARE } from "../src/dashboards/tiles.js";
+import { lineAxes, metricLabel, TABLE_TILE_COLUMNS, type TileData, tileChange, tileData, tileTitle, TRIMMED_COMPARE } from "../src/dashboards/tiles.js";
 
 const line = (metrics: unknown, o: Record<string, unknown> = {}) => TileSchema.safeParse({ id: "abc123", report: "search_overview", kind: "line", w: 3, metrics, ...o });
 const result = (data: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ report: "timeseries", range: { from: "2026-03-01", to: "2026-03-14" }, compare: "none", compareRange: null, notices: [], data, ...extra }) as never;
@@ -52,6 +52,15 @@ describe("tile lines", () => {
 		]);
 		expect(d.compareLabel).toBe("15 Feb to 16 Feb");
 		expect(tileTitle(tile)).toBe("Visitors and Sessions over time");
+		const cut = tileData(tile, result({ series, compareSeries: series }, { compare: "previous", compareRange: { from: "2026-02-15", to: "2026-02-16", until: "12:00" } }));
+		expect(cut.compareLabel).toBe("15 Feb to 16 Feb, until 12:00");
+	});
+
+	it("a number tile whose comparison counts a whole day against today so far shows its change muted", () => {
+		const tile = TileSchema.parse({ id: "abc123", report: "overview", kind: "kpi", w: 1, metric: "visitors" });
+		const change = (notices: string[]) => tileChange(tileData(tile, result({ totals: { visitors: 100 }, compareTotals: { visitors: 200 } }, { compare: "previous", notices })));
+		expect(change(["compare_full_day"])).toMatchObject({ label: "-50.0%", muted: true, why: "today is not over" });
+		expect(change([])).toMatchObject({ label: "-50.0%", muted: false });
 	});
 
 	it("puts the axes where the report pages put them", () => {

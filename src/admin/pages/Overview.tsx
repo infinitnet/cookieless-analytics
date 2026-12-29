@@ -5,6 +5,7 @@ import type { HostEntry } from "../../routes/sites.js";
 import { CompanionNotice } from "../companion.js";
 import { annotationAction } from "../components/AnnotationPopover.js";
 import { call, useReport, useSearchStatus } from "../api.js";
+import { besideCompareLine } from "../components/Change.js";
 import { Donut } from "../components/Chart.js";
 import { METRICS } from "../components/format.js";
 import { Shell, siteKind, toQuery, useShellHead, type View } from "../components/Header.js";
@@ -52,7 +53,6 @@ function OverviewReport(view: View) {
 	const ts = useReport(site.id, { report: "timeseries", query });
 	usePageError(ov.error);
 	const totals = ov.data?.data.totals;
-	const compareTotals = ov.data?.data.compareTotals as Record<string, unknown> | null | undefined;
 	const notices = [...new Set([...allNotices(ov.data), ...allNotices(ts.data)])];
 	const realtime = ov.data?.data.realtime;
 	// "Active now" is not a figure of the range: a live badge in the page head.
@@ -86,15 +86,14 @@ function OverviewReport(view: View) {
 
 	return (
 		<div className="ca-overview ca-stack">
-			<ReportNotices notices={notices} view={view} />
+			<ReportNotices notices={besideCompareLine(notices)} view={view} />
 			<MetricChart
 				id="overview"
 				view={view}
 				metrics={KPIS.map((k) => ({ key: k, ...(METRICS[k] ?? { label: k, format: "number" as const }) }))}
 				defaults={["visitors"]}
 				result={ts}
-				totals={totals}
-				compareTotals={compareTotals}
+				cards={ov.data}
 				trend
 				annotations
 				markerActions={annotationAction}

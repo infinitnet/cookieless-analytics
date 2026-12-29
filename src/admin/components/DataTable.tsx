@@ -86,6 +86,13 @@ export interface DataTableProps {
 	action?: { label: string; onClick: (row: TableRow) => void } | undefined;
 	/** Segment comparison: the names of sides A and B; numeric cells add the B value under the A value. */
 	compareNames?: readonly [string, string] | undefined;
+	/**
+	 * Period comparison, `data.compareComplete`: true when the comparison list was read whole, so a row without a match
+	 * is new; false when it was cut, and such a row may have ranked below the rows read.
+	 */
+	compareComplete?: boolean | undefined;
+	/** The comparison counts a whole day against today so far (`isFullDay`): every change shows muted. */
+	fullDay?: boolean | undefined;
 	/** The one action of the empty state (for example "Clear filters"). */
 	emptyAction?: { label: string; onClick: () => void } | undefined;
 	/** False hides the search box (dashboard tiles); otherwise it shows when the rows fill more than one page. */
@@ -98,6 +105,9 @@ export const TABLE_SEARCH_TEXT = {
 	truncated: "Searching the rows shown; narrow the date range or add a filter to search the rest.",
 	matches: (n: number, m: number) => `${count(n)} of ${count(m)} rows match`,
 	noMatch: (q: string) => `No rows match "${q}".`,
+	isNew: "New",
+	newTitle: "This row has no figures in the comparison period.",
+	unmatched: "Rows without a change are not in the list read for the comparison period; they are new or ranked lower then.",
 } as const;
 
 /** Sort direction mark of a header; drawn, not a glyph. */
@@ -120,8 +130,11 @@ function compare(a: unknown, b: unknown): number {
 	return String(a).localeCompare(String(b));
 }
 
-export function DataTable({ label, columns: all, rows, pageSize = 25, truncated, onFilter, loading, action, compareNames, emptyAction, search = true }: DataTableProps) {
+export function DataTable({ label, columns: all, rows, pageSize = 25, truncated, onFilter, loading, action, compareNames, compareComplete, fullDay, emptyAction, search = true }: DataTableProps) {
 	const columns = withData(all, rows);
+	// Two segments are two groups, not an earlier and a later one: nothing in them is new.
+	const unmatched = (r: TableRow) => !compareNames && r.previous === null;
+	const isNew = (r: TableRow) => compareComplete === true && unmatched(r);
 	const headId = useId();
 	const [picked, setSort] = useState<{ key: string; desc: boolean } | null>(null);
 	// A sort on a column the visitor hid is dropped.
@@ -254,13 +267,21 @@ export function DataTable({ label, columns: all, rows, pageSize = 25, truncated,
 												) : (
 													text
 												)}
+												{i === 0 && isNew(r) && (
+													<>
+														{" "}
+														<span className="ca-delta" data-muted="true" title={TABLE_SEARCH_TEXT.newTitle}>
+															{TABLE_SEARCH_TEXT.isNew}
+														</span>
+													</>
+												)}
 												{note ? <div className="ca-cell-note">{note}</div> : null}
 												{compareNames && typeof v === "number" && (
 													<div className="ca-side-b">
 														{compareNames[1]}: {fmt(r.previous?.[c.key] ?? null, c.format)}
 													</div>
 												)}
-												{i > 0 && <ChangeCell metric={c.key} value={v} prev={r.previous} format={c.format ?? "number"} />}
+												{i > 0 && <ChangeCell metric={c.key} value={v} prev={r.previous} format={c.format ?? "number"} fullDay={fullDay} />}
 											</td>
 										);
 									})}
@@ -278,6 +299,7 @@ export function DataTable({ label, columns: all, rows, pageSize = 25, truncated,
 					</table>
 				</div>
 			)}
+			{compareComplete === false && shown.some(unmatched) && <p className="ca-small">{TABLE_SEARCH_TEXT.unmatched}</p>}
 			{truncated && pages <= 1 && (
 				<div className="ca-table-foot">
 					<div className="ca-pager">

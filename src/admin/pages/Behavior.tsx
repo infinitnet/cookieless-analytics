@@ -7,7 +7,7 @@ import { isRemote, toPlainQuery, type View } from "../components/Header.js";
 import { fmt } from "../components/format.js";
 import { Notice, Empty, Field, Loading } from "../components/ui.js";
 import { SetupEmpty } from "../setup.js";
-import { metricColumn, OtherCurrencies, ReportPanel, TabPage, TableSkeleton, useRevenue } from "./report.js";
+import { metricColumn, OtherCurrencies, ReportPanel, TabPage, TableSkeleton, useRevenueProbe } from "./report.js";
 import { COLUMN_DEFINITIONS } from "../../charts/definitions.js";
 
 /** The scroll table columns: each row holds the page views whose deepest scroll reached its depth and stayed below the next. */
@@ -76,7 +76,7 @@ const funnelMoney = (code: string): Column[] => {
 
 export function FunnelsTab({ view }: { view: View }) {
 	// The site's revenue probe (cached with the page's other reports) decides whether the funnel asks for revenue.
-	const rev = useRevenue(view);
+	const rev = useRevenueProbe(view);
 	const code = rev.data?.data.hasRevenue === true ? String(rev.data.data.currency ?? "") : "";
 	const [items, setItems] = useState<FunnelItem[] | null>(null);
 	const [error, setError] = useState<string | null>(null);

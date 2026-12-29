@@ -5,9 +5,9 @@ import { createElement } from "react";
 import { TabPage } from "../src/admin/pages/report.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { call, resetSearchStatus, retryFailedReports, searchConfigured, summarizeSearch, type SearchStatus, useReport, useSearchStatus } from "../src/admin/api.js";
-import { chartMetrics, readPref, setChartMetrics, stringList, writePref } from "../src/admin/prefs.js";
-import { compareRange, decodeState, encodeState, matchPreset, presetRange, type QueryState, readStoredView, useQueryState, viewToStore } from "../src/admin/state.js";
-import { previousPeriod, samePeriodLastYear, zonedToEpoch } from "../src/core/time.js";
+import { chartMetrics, compareChoice, readPref, setChartMetrics, stringList, writePref } from "../src/admin/prefs.js";
+import { chooseCompare, decodeState, encodeState, matchPreset, openingView, presetRange, type QueryState, readStoredView, useQueryState, viewToStore } from "../src/admin/state.js";
+import { zonedToEpoch } from "../src/core/time.js";
 
 // 02:00 UTC on 1 March 2026: still 28 February in Los Angeles, already 1 March in Berlin.
 const NOW = zonedToEpoch("2026-03-01", 2, "UTC");
@@ -42,7 +42,6 @@ describe("URL codec", () => {
 		expect(decodeState("from=2026-02-01&to=2026-02-28&cmp=seg&cseg=bad%20id", "UTC", NOW)).not.toHaveProperty("cseg");
 		expect(decodeState("from=2026-02-01&to=2026-02-28&cmp=year&cseg=seg_2", "UTC", NOW)).toMatchObject({ compare: "year" });
 		expect(decodeState("from=2026-02-01&to=2026-02-28&cmp=year&cseg=seg_2", "UTC", NOW)).not.toHaveProperty("cseg");
-		expect(compareRange(s)).toBeNull();
 	});
 
 	it("encodes the annotations toggle as ann=0 only when off; absent means on", () => {
@@ -93,15 +92,6 @@ describe("date presets in the site timezone", () => {
 	it("recognizes a preset range and treats others as custom", () => {
 		expect(matchPreset({ from: "2026-02-22", to: "2026-02-28" }, LA, NOW)).toBe("7d");
 		expect(matchPreset({ from: "2026-02-21", to: "2026-02-28" }, LA, NOW)).toBeNull();
-	});
-
-	it("compare asks for the shifted range the server uses", () => {
-		const r = { from: "2026-02-22", to: "2026-02-28" };
-		expect(compareRange({ ...r, compare: "previous" })).toEqual({ from: "2026-02-15", to: "2026-02-21" });
-		expect(compareRange({ ...r, compare: "previous" })).toEqual(previousPeriod(r));
-		expect(compareRange({ ...r, compare: "year" })).toEqual({ from: "2025-02-22", to: "2025-02-28" });
-		expect(compareRange({ ...r, compare: "year" })).toEqual(samePeriodLastYear(r));
-		expect(compareRange({ ...r, compare: "none" })).toBeNull();
 	});
 });
 
@@ -259,6 +249,112 @@ const memoryStorage = (): Storage => {
 	const m = new Map<string, string>();
 	return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, String(v)), removeItem: (k) => void m.delete(k), clear: () => m.clear(), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } };
 };
+
+describe("comparison of a fresh view", () => {
+	beforeEach(() => {
+		vi.stubGlobal("localStorage", memoryStorage());
+		sessionStorage.clear();
+		window.history.replaceState(null, "", "/_emdash/admin/plugins/x/");
+	});
+	afterEach(() => {
+		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
+	});
+	const RANGE = "from=2026-02-01&to=2026-02-28";
+	const on = (s: QueryState) => [s.compare, s.tables !== false];
+
+	it("no range in the URL and no session view: previous period, without changes in tables", () => {
+		expect(on(decodeState("", "UTC", NOW))).toEqual(["previous", false]);
+		// A sidebar link to a tab, a filter link and an unusable range are fresh too.
+		expect(on(decodeState("?tab=queries", "UTC", NOW))).toEqual(["previous", false]);
+		expect(on(decodeState("?from=2026-13-01&to=x", "UTC", NOW))).toEqual(["previous", false]);
+		expect(on(decodeState("", "UTC", NOW, { q: "from=2026-02-30&to=2026-02-01" }))).toEqual(["previous", false]);
+	});
+
+	it("a URL or a session view with a range and no cmp stays without comparison; cmp=previous alone still marks tables", () => {
+		expect(on(decodeState(`?${RANGE}`, "UTC", NOW))).toEqual(["none", true]);
+		expect(on(decodeState("", "UTC", NOW, { q: RANGE }))).toEqual(["none", true]);
+		expect(on(decodeState("", "UTC", NOW, { q: "from=2020-01-01&to=2020-01-02", preset: "7d" }))).toEqual(["none", true]);
+		for (const cmp of ["previous", "year"]) expect(on(decodeState(`?${RANGE}&cmp=${cmp}`, "UTC", NOW))).toEqual([cmp, true]);
+		expect(on(decodeState("?cmp=previous", "UTC", NOW))).toEqual(["previous", true]);
+		expect(on(decodeState(`?${RANGE}&cmp=seg&cseg=s1`, "UTC", NOW))).toEqual(["segment", true]);
+	});
+
+	it("ct=0 round-trips next to a comparison, is dropped without one, and travels in the session view", () => {
+		const s: QueryState = { from: "2026-02-01", to: "2026-02-28", compare: "previous", tables: false, filters: [] };
+		expect(encodeState(s)).toBe(`${RANGE}&cmp=previous&ct=0`);
+		expect(decodeState(encodeState(s), "UTC", NOW)).toEqual(s);
+		expect(encodeState({ ...s, compare: "none" })).toBe(RANGE);
+		expect(decodeState(`${RANGE}&ct=0`, "UTC", NOW)).not.toHaveProperty("tables");
+		expect(encodeState({ ...s, tables: true })).toBe(`${RANGE}&cmp=previous`);
+		expect(viewToStore(s, "UTC", NOW).q).toBe(`${RANGE}&cmp=previous&ct=0`);
+	});
+
+	it("a choice survives a restart of the browser: only what was chosen is stored, and a new session opens with it", () => {
+		const { result, unmount } = renderHook(() => useQueryState("UTC"));
+		expect(on(result.current[0])).toEqual(["previous", false]);
+		expect(window.location.search).toContain("&cmp=previous&ct=0");
+		// Opening a view chooses nothing.
+		expect(window.localStorage.getItem("ca.compare.v1")).toBeNull();
+		act(() => result.current[1](chooseCompare(result.current[0], { compare: "year" })));
+		expect(JSON.parse(window.localStorage.getItem("ca.compare.v1") ?? "")).toEqual({ compare: "year", tables: false });
+		act(() => result.current[1](chooseCompare(result.current[0], { tables: true })));
+		expect(window.location.search).toMatch(/&cmp=year$/);
+		unmount();
+		sessionStorage.clear();
+		expect(on(openingView("", "UTC"))).toEqual(["year", true]);
+		// The menu on an old link chooses the comparison only: the link's marked tables are not remembered.
+		window.localStorage.clear();
+		chooseCompare(decodeState(`?${RANGE}&cmp=previous`, "UTC", NOW), { compare: "year" });
+		expect(compareChoice()).toEqual({ compare: "year", tables: false });
+	});
+
+	it("No comparison is remembered; turned on again, the tables follow the remembered choice", () => {
+		const { result } = renderHook(() => useQueryState("UTC"));
+		act(() => result.current[1](chooseCompare(result.current[0], { compare: "none" })));
+		expect(result.current[0]).not.toHaveProperty("tables");
+		expect(on(openingView("", "UTC"))[0]).toBe("none");
+		sessionStorage.clear();
+		expect(decodeState("", "UTC", NOW, undefined, compareChoice()).compare).toBe("none");
+		act(() => result.current[1](chooseCompare(result.current[0], { compare: "previous" })));
+		expect(on(result.current[0])).toEqual(["previous", false]);
+		// "Show changes" of a table turns both on at once.
+		act(() => result.current[1](chooseCompare(result.current[0], { compare: "none" })));
+		act(() => result.current[1](chooseCompare(result.current[0], { compare: "previous", tables: true })));
+		expect(on(result.current[0])).toEqual(["previous", true]);
+	});
+
+	it("a segment comparison and the choices on an open dashboard are never remembered", () => {
+		const none = { compare: "none" as const };
+		expect(chooseCompare(none, { compare: "segment", cseg: "s1" })).toEqual({ compare: "segment", cseg: "s1", tables: false });
+		expect(window.localStorage.getItem("ca.compare.v1")).toBeNull();
+		// The switch under a segment comparison is a choice of its own, the segment still is not.
+		chooseCompare({ compare: "segment" }, { tables: true });
+		expect(window.localStorage.getItem("ca.compare.v1")).toBe('{"compare":"previous","tables":true}');
+		window.localStorage.clear();
+		expect(chooseCompare({ ...none, dash: "abcdefabcdef" }, { compare: "year" })).toEqual({ compare: "year", tables: undefined });
+		chooseCompare({ compare: "year", dash: "abcdefabcdef" }, { tables: false });
+		expect(window.localStorage.getItem("ca.compare.v1")).toBeNull();
+	});
+
+	it("blocked storage and a malformed value fall back to the default", () => {
+		for (const bad of ["{not json", '"previous"', '{"compare":"segment","tables":true}', '{"compare":"year"}', "null"]) {
+			window.localStorage.setItem("ca.compare.v1", bad);
+			expect(compareChoice(), bad).toEqual({ compare: "previous", tables: false });
+		}
+		const blocked = () => {
+			throw new DOMException("blocked", "SecurityError");
+		};
+		vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked, removeItem: blocked });
+		vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
+		vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
+		const { result } = renderHook(() => useQueryState("UTC"));
+		expect(on(result.current[0])).toEqual(["previous", false]);
+		// The choice still applies to this view.
+		act(() => result.current[1](chooseCompare(result.current[0], { compare: "none" })));
+		expect(result.current[0].compare).toBe("none");
+	});
+});
 
 describe("prefs.ts", () => {
 	beforeEach(() => {

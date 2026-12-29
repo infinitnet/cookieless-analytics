@@ -136,6 +136,28 @@ describe("DataTable", () => {
 		expect(container.querySelectorAll("tbody tr")[2]?.textContent).toBe("/c1-");
 	});
 
+	it("a row without a match is New only when the comparison list was read whole; a cut list says so once", () => {
+		const text = (complete: boolean | undefined, names?: readonly [string, string]) => {
+			cleanup();
+			return render(<DataTable label="Pages" columns={columns} rows={rows} compareComplete={complete} compareNames={names} />).container;
+		};
+		// `/b` has no match (`previous: null`); `/c` carries no comparison at all.
+		expect(firstCol(text(true))).toEqual(["/a", "/b New", "/c"]);
+		expect(text(true).textContent).not.toContain("ranked lower then");
+		expect(firstCol(text(false))).toEqual(["/a", "/b", "/c"]);
+		expect(text(false).textContent).toContain("Rows without a change are not in the list read for the comparison period; they are new or ranked lower then.");
+		expect(firstCol(text(undefined))).toEqual(["/a", "/b", "/c"]);
+		// Two segments: a row only side A has is not new.
+		expect(firstCol(text(true, ["Direct", "Organic"]))).toEqual(["/a", "/b", "/c"]);
+	});
+
+	it("mutes every change of a comparison that counts a whole day against today so far", () => {
+		const { container } = render(<DataTable label="Pages" columns={columns} rows={rows} fullDay />);
+		const deltas = [...container.querySelectorAll(".ca-delta")];
+		expect(deltas.map((d) => [d.getAttribute("data-muted"), d.getAttribute("data-judge")])).toEqual([["true", null], ["true", null]]);
+		expect(deltas[1]?.getAttribute("title")).toContain("(today is not over)");
+	});
+
 	it("pages through rows and notes truncation", () => {
 		const many = Array.from({ length: 5 }, (_, i) => ({ key: `/p${i}`, visitors: 10 - i, bounce_rate: 0 }));
 		const { container, getByRole, getByText } = render(<DataTable label="Pages" columns={columns} rows={many} pageSize={2} truncated />);

@@ -166,6 +166,7 @@ export const ADMIN_CSS = `@layer components {
 .ca-row-end > button { margin-bottom: var(--ca-1); }
 /* A checkbox in such a row sits level with the 36 px fields. */
 .ca-row-end > .ca-check { min-height: 36px; }
+.ca-daterange > .ca-check { min-height: 36px; }
 
 /* Panels, KPI cards, charts */
 .ca-panel { background: var(--ca-surface); border: 1px solid var(--ca-line); border-radius: var(--ca-radius); padding: var(--ca-4); display: grid; gap: var(--ca-3); min-width: 0; align-content: start; }
@@ -476,7 +477,7 @@ export const ADMIN_CSS = `@layer components {
 	.ca-header { padding: var(--ca-3); }
 	.ca-panel { padding: var(--ca-3); }
 	.ca-header-row > .ca-field, .ca-daterange > .ca-field { flex: 1 1 140px; }
-	.ca-header-row select, .ca-daterange select, .ca-daterange input { width: 100%; }
+	.ca-header-row select, .ca-daterange select, .ca-daterange input:not([type=checkbox]) { width: 100%; }
 	.ca-compare-range { padding-top: 0; flex-basis: 100%; }
 	.ca-head-toggle { display: flex; }
 	.ca-header[data-open=false] > .ca-head-body { display: none; }

@@ -32,7 +32,8 @@ import { UNSEEN_TEXT } from "../src/admin/components/ValueInput.js";
 import { SETTINGS_TEXT } from "../src/admin/pages/Settings.js";
 import { fieldMeta, SETTINGS_SECTIONS, validateSettings } from "../src/routes/settings.js";
 import { headSummary } from "../src/admin/components/Header.js";
-import { changeText, describeChange, MISSING_NOTE, SMALL_NOTE } from "../src/charts/change.js";
+import { changeText, describeChange, FULL_DAY_NOTE, MISSING_NOTE, SMALL_NOTE } from "../src/charts/change.js";
+import { WIDGET_COMPARE } from "../src/admin/widget.js";
 import { compareText } from "../src/admin/components/Change.js";
 import { describeSpec, DeleteSpecSchema } from "../src/query/filtered-delete.js";
 
@@ -649,15 +650,20 @@ describe("change words", () => {
 			...cases.flatMap((c) => [c.label, c.detail, c.words, changeText(c), changeText(c, true)]),
 			SMALL_NOTE,
 			MISSING_NOTE,
+			FULL_DAY_NOTE,
+			changeText(describeChange("visitors", 100, 200, { format: "number", fullDay: true })),
 			", small numbers",
-			"vs yesterday",
+			WIDGET_COMPARE,
+			"vs yesterday, whole day",
 			...[
 				{ compare: "previous", compareRange: range },
+				{ compare: "previous", compareRange: { ...range, until: "12:00" } },
 				{ compare: "year", compareRange: range },
 				{ compare: "segment", compareRange: range, compareSegment: { id: "s", name: "Returning visitors" } },
 			].map((r) => compareText(r as never) ?? ""),
 		];
 		expect(strings).toContain("vs previous period (1 Oct to 28 Oct)");
+		expect(strings).toContain("vs previous period (1 Oct to 28 Oct, until 12:00)");
 		for (const t of strings) {
 			expect(DASHES.some((d) => t.includes(d)), t).toBe(false);
 			for (const w of FORBIDDEN_PUBLIC_WORDS) expect(t.toLowerCase().includes(w), `${t}: ${w}`).toBe(false);
@@ -710,6 +716,11 @@ describe("report notices", () => {
 			"Region is not kept in summary data.",
 		]);
 		expect(noticeText(["compare_summary"])).toEqual(["The comparison range is answered from daily summaries."]);
+		// Every reason has a sentence of its own, not the general one.
+		const general = noticeCopy("compare_unavailable:unknown");
+		const reasons = ["data_start:2026-02-06", "search_start:2026-02-06", "not_delivered", "raw_only", "narrow_range", "funnel_cap", "journey_cap"].map((r) => noticeCopy(`compare_unavailable:${r}`));
+		expect(new Set([general, ...reasons, noticeCopy("compare_full_day"), noticeCopy("compare_new_sites")]).size).toBe(10);
+		expect(reasons[0]).toContain("6 Feb 2026");
 		expect(noticeText(["coverage", "unknown_code"])).toEqual([]);
 	});
 });

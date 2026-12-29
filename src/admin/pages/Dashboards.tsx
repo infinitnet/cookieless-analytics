@@ -17,9 +17,10 @@ import { annotationMarkers, BarList, type ChartSeries, Donut, LineChart, SlotSha
 import { type MetricDef, nextSlots, seriesLimit, toggleMetric } from "../components/MetricChart.js";
 import { DataTable, type TableRow } from "../components/DataTable.js";
 import { FilterBar } from "../components/FilterBar.js";
-import { fmt } from "../components/format.js";
+import { useCompareUsed } from "../components/Change.js";
+import { fmt, isFullDay } from "../components/format.js";
 import { isRemote, Shell, type View } from "../components/Header.js";
-import { decodeState, readStoredView } from "../state.js";
+import { openingView } from "../state.js";
 import { SuggestInput } from "../components/ValueInput.js";
 import { KpiCard } from "../components/KpiCard.js";
 import { TileList } from "../components/TileList.js";
@@ -43,7 +44,7 @@ export const SATISFACTION_RANKS: ReadonlyArray<readonly [string, string]> = [
 	["worst", "Worst pages by score"],
 ];
 const KIND_LABELS: Record<TileKind, string> = { kpi: "Number", line: "Line", area: "Area", bars: "Bars", donut: "Donut", table: "Table", stacked: "Stacked bars" };
-const blank = (): Draft => ({ name: "New dashboard", tiles: [], defaults: { range: "30d", compare: "none", filters: [] }, viewer: { ranges: ["7d", "30d", "90d"], compare: true } });
+const blank = (): Draft => ({ name: "New dashboard", tiles: [], defaults: { range: "30d", compare: "previous", filters: [] }, viewer: { ranges: ["7d", "30d", "90d"], compare: true } });
 
 function download(name: string, data: unknown) {
 	const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
@@ -75,10 +76,13 @@ export function tileSetup(tile: Tile, refs: TileRefs): SetupKind | null {
 export function TileView({ tile, view, filters, refs, searchOff }: { tile: Tile; view: View; filters: readonly Filter[]; refs: TileRefs; searchOff: boolean }) {
 	const { state, site, tz } = view;
 	const series = tile.kind === "line" || tile.kind === "area";
-	const req = { ...tileRequest(tile, { from: state.from, to: state.to, compare: state.compare, site: site.id, segment: state.segment, compareSegment: state.cseg, filters: [...filters] }), ...(series ? { withAnnotations: true } : {}) };
+	// The header's "Changes in tables" switch; a dashboard opens with it on, so its own comparison covers every tile.
+	const compare = tile.kind === "table" && state.tables === false ? "none" : state.compare;
+	const req = { ...tileRequest(tile, { from: state.from, to: state.to, compare, site: site.id, segment: state.segment, compareSegment: state.cseg, filters: [...filters] }), ...(series ? { withAnnotations: true } : {}) };
 	const off = searchOff && tileNeedsSearch(tile);
 	const setup = off ? "search" : tileSetup(tile, refs);
 	const res = useReport(site.id, setup ? null : req);
+	useCompareUsed(res.data);
 	const data = res.data && !setup ? tileData(tile, res.data, { goalName: tile.params?.goal ? (refs.goals?.get(tile.params.goal) ?? undefined) : undefined }) : null;
 	const cur = data?.currency;
 	const title = tileTitle(tile, cur);
@@ -128,6 +132,7 @@ export function TileView({ tile, view, filters, refs, searchOff }: { tile: Tile;
 					rows={data.rows as TableRow[]}
 					pageSize={tile.limit ?? 10}
 					search={false}
+					fullDay={isFullDay(data.notices)}
 				/>
 			);
 	}
@@ -530,7 +535,7 @@ function DashboardPage({ view, id, close, deleted, edit, digest, linked }: { vie
 			(r) => {
 				setD(r);
 				// The header controls start from the dashboard's defaults (a link's own from and to win); changes apply on top while it is open.
-				view.update({ ...(linked ? {} : presetRange(r.defaults.range, view.tz)), compare: r.defaults.compare, cseg: r.defaults.compareSegment, segment: r.defaults.segment, filters: [] });
+				view.update({ ...(linked ? {} : presetRange(r.defaults.range, view.tz)), compare: r.defaults.compare, cseg: r.defaults.compareSegment, tables: undefined, segment: r.defaults.segment, filters: [] });
 				if (r.defaults.segment && !isRemote(view.site))
 					listSegments().then((s) => setSegmentMissing(!s.items.some((x: SegmentItem) => x.id === r.defaults.segment)), () => {});
 			},
@@ -1226,8 +1231,8 @@ function Editor({ view, initial, saved, cancel }: { view: View; initial: Draft; 
 
 /** Leaving a dashboard: the header returns to the session view, which the dashboard's defaults never replaced. */
 function leave(view: View): Partial<View["state"]> {
-	const { from, to, compare, cseg, segment, filters } = decodeState("", view.tz, undefined, readStoredView());
-	return { dash: undefined, from, to, compare, cseg, segment, filters };
+	const { from, to, compare, cseg, tables, segment, filters } = openingView("", view.tz);
+	return { dash: undefined, from, to, compare, cseg, tables, segment, filters };
 }
 
 function Body({ view, linked: link }: { view: View; linked: string | null }) {

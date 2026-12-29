@@ -6,7 +6,7 @@ export { type Format, fmt } from "../../charts/geometry.js";
 /** An exact count with thousands separators (61,204): row counts, pagers, budgets. `fmt` compacts from 100,000 up. */
 export const count = (n: number) => n.toLocaleString("en-US");
 /** One change formatter for cards, tables, tiles and email; it lives with the chart kit so the server renderers share it. */
-export { type Change, changeText, describeChange, LOWER_IS_BETTER, rateBase } from "../../charts/change.js";
+export { type Change, changeText, describeChange, isFullDay, LOWER_IS_BETTER, rateBase } from "../../charts/change.js";
 
 /** Metric labels and formats used across pages. */
 export const METRICS: Record<string, { label: string; format: Format }> = {

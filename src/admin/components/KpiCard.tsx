@@ -20,6 +20,8 @@ export interface KpiCardProps {
 	format: Format;
 	/** The comparison's figures (`compareTotals`): absent with no comparison, null when the other side has none. */
 	compare?: Record<string, unknown> | null | undefined;
+	/** The comparison counts a whole day against today so far (`isFullDay`): the change shows muted. */
+	fullDay?: boolean | undefined;
 	trend?: readonly number[] | undefined;
 	active?: boolean;
 	/** Series slot of an active card on a multi series chart: color and shape. */
@@ -40,8 +42,8 @@ export interface KpiCardProps {
 	change?: Change | null | undefined;
 }
 
-export function KpiCard({ metric, label, value, format, compare, trend, active, slot, axis, lowerIsBetter, disabled, onSelect, info, change }: KpiCardProps) {
-	const c = change !== undefined ? change : compare === undefined || value === undefined ? null : describeChange(metric, value, compare?.[metric], { format, base: rateBase(compare), lowerIsBetter });
+export function KpiCard({ metric, label, value, format, compare, fullDay, trend, active, slot, axis, lowerIsBetter, disabled, onSelect, info, change }: KpiCardProps) {
+	const c = change !== undefined ? change : compare === undefined || value === undefined ? null : describeChange(metric, value, compare?.[metric], { format, base: rateBase(compare), lowerIsBetter, fullDay });
 	const chip = active && slot !== undefined;
 	const def = info ?? metricDefinition(metric);
 	const name = [`${label} ${fmt(value, format)}`, c?.words, c?.detail].filter(Boolean).join(", ");

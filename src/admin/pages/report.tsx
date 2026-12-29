@@ -5,11 +5,13 @@ import type { Dim } from "../../query/filters.js";
 import type { Params, ReportName, ReportResult } from "../../query/reports/index.js";
 import { exportReport, type ReportState, useReport } from "../api.js";
 import { otherCurrencies } from "../../dashboards/tiles.js";
+import { useCompareUsed } from "../components/Change.js";
 import { type Column, DataTable, type DataTableProps, type TableRow, useColumns } from "../components/DataTable.js";
-import { METRICS } from "../components/format.js";
+import { isFullDay, METRICS } from "../components/format.js";
 import { type MetricDef, MetricChart } from "../components/MetricChart.js";
 import { addIs } from "../components/FilterBar.js";
-import { isRemote, Shell, toQuery, type View } from "../components/Header.js";
+import { isRemote, Shell, toQuery, toTableQuery, type View } from "../components/Header.js";
+import { chooseCompare } from "../state.js";
 import { type DefinitionKind, SetupEmpty, useDefinitionCount } from "../setup.js";
 import { InfoMark, KebabMenu, Notice, Tabs } from "../components/ui.js";
 import { COLUMN_DEFINITIONS, metricDefinition, type PanelId, PANEL_DEFINITIONS } from "../../charts/definitions.js";
@@ -29,9 +31,7 @@ export function PageTrend({ view, id, metrics, title }: { view: View; id: string
 	// Hourly buckets (2 days or less) cannot sum visitors: the cards read one overview request then, as Overview does.
 	const hourly = daysBetween(view.state.from, view.state.to) <= 2;
 	const ov = useReport(view.site.id, hourly ? { report: "overview", query: toQuery(view.state) } : null);
-	const d = ov.data?.data;
-	const figures = hourly && d?.totals ? { totals: d.totals, compareTotals: (d.compareTotals as Record<string, unknown> | null | undefined) ?? null } : {};
-	return <MetricChart id={id} view={view} metrics={metrics} defaults={metrics.map((m) => m.key)} {...figures} {...(title ? { title } : {})} />;
+	return <MetricChart id={id} view={view} metrics={metrics} defaults={metrics.map((m) => m.key)} cards={hourly ? ov.data : undefined} {...(title ? { title } : {})} />;
 }
 
 /** Notices of a report answer: top level and inside `data`. */
@@ -133,6 +133,8 @@ export function useRevenue(view: View, on = true): ReportState {
 	const { state, site } = view;
 	return useReport(site.id, on ? { report: "revenue", query: toQuery(state), ...(state.cur ? { params: { currency: state.cur } } : {}) } : null);
 }
+/** `useRevenue` for a page that only asks whether, and in which currency, the site has revenue: never compared. */
+export const useRevenueProbe = (view: View, on = true): ReportState => useRevenue({ ...view, state: { ...view.state, compare: "none" } }, on);
 
 /** "Other currencies: 120.00 EUR (3 orders)." under revenue figures; nothing when there are none. */
 export function OtherCurrencies({ data }: { data: ReportResult["data"] | undefined }) {
@@ -152,13 +154,17 @@ export const compareNames = (r: ReportResult | null | undefined): readonly [stri
 /** One report as a table: click a value to filter, export, notices and errors. */
 export function ReportPanel({ view, report, columnsId, columns: baseColumns, title, info, params: baseParams, limit = 100, pageSize, mapRows, showNotices = true, action, extra, revenue, more, moreLabel, setup }: PanelProps) {
 	const { state, update, site } = view;
-	const query = toQuery(state, report);
-	const rev = useRevenue(view, !!revenue);
+	// The one place that drops the comparison for tables; the export holds what the table shows.
+	const query = toTableQuery(state, report);
+	const rev = useRevenueProbe(view, !!revenue);
 	const withRev = !!revenue && rev.data?.data.hasRevenue === true;
 	const params: Params | undefined = withRev ? { ...baseParams, withRevenue: true, ...(state.cur ? { currency: state.cur } : {}) } : baseParams;
 	const req = { report, query, limit, ...(params ? { params } : {}) };
 	// Wait for the revenue probe, so a site with revenue does not load the table twice.
 	const res = useReport(site.id, revenue && rev.loading ? null : req);
+	useCompareUsed(res.data);
+	// A Search table cannot compare segments: no switch there while one is chosen.
+	const comparable = state.compare !== "segment" || toQuery(state, report).compare !== "none";
 	const code = (res.data?.data.currency as string | undefined) ?? (rev.data?.data.currency as string | undefined) ?? "";
 	// Refunds and net revenue next to revenue when the range holds refunds (the revenue probe's totals).
 	const refunds = Number(rev.data?.data.totals?.refunds ?? 0) > 0;
@@ -200,6 +206,15 @@ export function ReportPanel({ view, report, columnsId, columns: baseColumns, tit
 				<KebabMenu
 					label={picked.checks.length ? `Export and columns: ${label}` : `Export ${label}`}
 					items={EXPORT_FORMATS.map(([format, name]) => ({ label: `Export ${name}`, onSelect: () => runExport(format) }))}
+					toggle={
+						comparable
+							? {
+									label: "Show changes",
+									checked: state.compare !== "none" && state.tables !== false,
+									onChange: (tables) => update(chooseCompare(state, { tables, ...(tables && state.compare === "none" ? { compare: "previous" as const } : {}) })),
+								}
+							: undefined
+					}
 					checks={picked.checks}
 				/>
 			</div>
@@ -226,6 +241,8 @@ export function ReportPanel({ view, report, columnsId, columns: baseColumns, tit
 				pageSize={pageSize}
 				action={action}
 				compareNames={compareNames(res.data)}
+				compareComplete={res.data?.data.compareComplete as boolean | undefined}
+				fullDay={isFullDay(res.data?.notices)}
 				// A preview with "Show all" stays short; the full report has the search.
 				search={!more}
 				emptyAction={narrowed ? { label: "Clear filters and segment", onClick: () => update({ filters: [], segment: undefined }) } : undefined}

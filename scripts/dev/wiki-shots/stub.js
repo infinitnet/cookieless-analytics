@@ -107,7 +107,24 @@ function rows(report, tot, params = {}, limit = 0) {
 }
 const SERIES = ["timeseries", "search_overview", "revenue_series", "satisfaction_series"];
 
+const compares = (mode) => mode === "previous" || mode === "year";
+/** The compared figures of a row, from its `delta`. */
+const before = (row) => ({ ...row, previous: Object.fromEntries(Object.entries(row.delta).filter(([k]) => typeof row[k] === "number").map(([k, d]) => [k, Math.round(row[k] / (1 + d))])) });
+
+/** Answers with the comparison the request asks for: none of its figures without one, previous rows with one. */
 function report(body) {
+	const a = answer(body);
+	if (a.compare === "none") return a;
+	if (!compares(body.query?.compare)) {
+		const { compareTotals: _t, compareSeries: _s, delta: _d, ...data } = a.data;
+		if (data.rows) data.rows = data.rows.map(({ delta: _r, ...row }) => row);
+		return { ...a, compare: "none", compareRange: null, data };
+	}
+	const rws = a.data.rows;
+	return rws?.some((x) => x.delta) ? { ...a, data: { ...a.data, rows: rws.map((x) => (x.delta ? before(x) : x)), compareComplete: true } } : a;
+}
+
+function answer(body) {
 	const r = body.report;
 	const from = body.query?.from ?? P.get("from") ?? "2026-06-03";
 	const to = body.query?.to ?? P.get("to") ?? DEMO.end;
@@ -297,10 +314,14 @@ function route(r, body) {
 	if (r === "privacy/receipt") return RECEIPT;
 	if (r === "move/status") return { job: null, dest: RECEIPT.capacity.database };
 	if (r === "sites/summary") {
-		const t = totals(span(body.from ?? "2026-06-03", body.to ?? DEMO.end));
+		const from = body.from ?? "2026-06-03";
+		const to = body.to ?? DEMO.end;
+		const on = compares(body.compare);
+		const t = totals(span(from, to));
 		const row = (id, label, kind, f, d) => ({ id, label, kind, sessions: Math.round(t.sessions * f), pageviews: Math.round(t.pageviews * f), visitors: Math.round(t.visitors * f), bounce_rate: 0.42 + f / 20, engaged_rate: 0.58 - f / 20, revenue: f === 1 ? [{ currency: "EUR", revenue: t.revenue, orders: t.orders }] : [], delta: { pageviews: d, sessions: d, visitors: d } });
-		const rws = [row("main", "This site", "local", 1, 0.12), row("blog", "Blog", "client", 0.41, -0.06), row("shop", "Shop", "client", 0.27, 0.09)];
-		return { from: "2026-06-03", to: DEMO.end, compare: "previous", compareRange: previous("2026-06-03", DEMO.end), watermark: "2026-06-29", rows: rws, totals: { sessions: sum(rws, "sessions"), pageviews: sum(rws, "pageviews"), visitors: null, revenue: rws[0].revenue } };
+		const rws = [row("main", "This site", "local", 1, 0.12), row("blog", "Blog", "client", 0.41, -0.06), row("shop", "Shop", "client", 0.27, 0.09)].map((x) => (on ? before(x) : x));
+		const prev = (k) => rws.reduce((n, x) => n + x.previous[k], 0);
+		return { from, to, compare: on ? "previous" : "none", compareRange: on ? previous(from, to) : null, watermark: "2026-06-29", notices: [], rows: rws, totals: { sessions: sum(rws, "sessions"), pageviews: sum(rws, "pageviews"), visitors: null, revenue: rws[0].revenue, ...(on ? { previous: { sessions: prev("sessions"), pageviews: prev("pageviews") } } : {}) } };
 	}
 	if (r === "editor/traffic") return { path: "/blog/getting-started", range: { from: "2026-06-03", to: DEMO.end }, pageviews: 1234, visitors: 800, avg_time: 42.5, sources: [{ key: "google", sessions: 300 }, { key: "(direct)", sessions: 120 }], search: { clicks: 88, impressions: 2100, position: 7.2 }, annotations: [] };
 	if (r.startsWith("config/goals/list")) return { items: [item("g1", { name: "Signup", type: "event", match: "is", value: "signup" }), item("g2", { name: "Pricing view", type: "page", match: "is", value: "/pricing" }), item("g3", { name: "Contact form", type: "event", match: "is", value: "_form" })] };
@@ -355,6 +376,8 @@ export function installStub() {
 		if (!u.includes("/plugins/")) return real(url, init);
 		const r = u.split("/plugins/")[1]?.split("/").slice(1).join("/").split("?")[0] ?? "";
 		const body = JSON.parse(String(init.body ?? "{}"));
+		// For scripts/dev/compare-check.mjs.
+		(window.__CALLS__ ??= []).push({ route: r, body });
 		await new Promise((res) => setTimeout(res, 5));
 		return new Response(JSON.stringify({ success: true, data: route(r, body) }), { status: 200, headers: { "content-type": "application/json" } });
 	};

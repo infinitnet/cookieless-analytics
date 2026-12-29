@@ -147,6 +147,8 @@ export function rangeText(from: string, to: string): string {
 	const b = bucketText(to, "day", false);
 	return from.slice(0, 4) === to.slice(0, 4) ? `${a} to ${b}` : `${a} ${from.slice(0, 4)} to ${b} ${to.slice(0, 4)}`;
 }
+/** The days a report was compared with; `until` (`HH:MM`, site time): the last day counts up to then. */
+export const compareRangeText = (r: { from: string; to: string; until?: string | undefined }): string => `${rangeText(r.from, r.to)}${r.until ? `, until ${r.until}` : ""}`;
 
 /** Marker shape per series slot, so a line is told apart by more than its color: circle, square, triangle, diamond. */
 export function shapePath(slot: number, cx: number, cy: number, r: number): string {
